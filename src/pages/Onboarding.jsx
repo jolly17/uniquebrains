@@ -17,18 +17,8 @@ function Onboarding() {
     bio: '',
     otherNeurodiversity: '', // Separate field for "other" neurodiversity description
     otherExpertise: '', // Separate field for "other" expertise description
-    role: 'parent' // Default to parent instead of student
+    role: 'student' // Default to student
   })
-
-  const [students, setStudents] = useState([])
-  const [currentStudent, setCurrentStudent] = useState({
-    firstName: '',
-    age: '',
-    neurodiversityProfile: [],
-    otherNeeds: ''
-  })
-
-
 
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -61,7 +51,7 @@ function Onboarding() {
             bio: data.bio || '',
             otherNeurodiversity: '',
             otherExpertise: '',
-            role: data.role || 'parent'
+            role: data.role || 'student'
           })
         }
       } catch (err) {
@@ -111,498 +101,204 @@ function Onboarding() {
     }
   }
 
-  const handleInputChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    })
-  }
-
   const handleRoleChange = (newRole) => {
-    // If switching from parent to instructor, clear students
-    if (formData.role === 'parent' && newRole === 'instructor') {
-      setStudents([])
-      setCurrentStudent({
-        firstName: '',
-        age: '',
-        neurodiversityProfile: [],
-        otherNeeds: ''
-      })
-    }
-    
     setFormData({
       ...formData,
       role: newRole
     })
   }
 
-  const handleStudentChange = (e) => {
-    setCurrentStudent({
-      ...currentStudent,
-      [e.target.name]: e.target.value
-    })
-  }
-
-  const handleStudentNeurodiversityChange = (value) => {
-    const currentProfile = currentStudent.neurodiversityProfile
-    if (currentProfile.includes(value)) {
-      setCurrentStudent({
-        ...currentStudent,
-        neurodiversityProfile: currentProfile.filter(item => item !== value)
-      })
-    } else {
-      setCurrentStudent({
-        ...currentStudent,
-        neurodiversityProfile: [...currentProfile, value]
-      })
-    }
-  }
-
-  const addStudent = () => {
-    if (!currentStudent.firstName || !currentStudent.age) {
-      alert('Please fill in student name and age')
-      return
-    }
-
-    const newStudent = {
-      ...currentStudent,
-      id: Date.now() // Temporary ID
-    }
-
-    setStudents([...students, newStudent])
-    setCurrentStudent({
-      firstName: '',
-      age: '',
-      neurodiversityProfile: [],
-      otherNeeds: ''
-    })
-  }
-
-  const removeStudent = (studentId) => {
-    setStudents(students.filter(s => s.id !== studentId))
-  }
-
   const handleSubmit = async (e) => {
     e.preventDefault()
-    
-    if (!userId) {
-      alert('User not authenticated. Please log in again.')
-      navigate('/login')
-      return
-    }
-    
-    // Validate instructor has provided bio
-    if (formData.role === 'instructor' && (!formData.bio || formData.bio.trim().length === 0)) {
-      alert('Please provide information about your teaching approach.')
-      setIsSubmitting(false)
-      return
-    }
-
-    // Validate parent has added at least one student
-    if (formData.role === 'parent' && students.length === 0) {
-      alert('Please add at least one student to continue.')
-      setIsSubmitting(false)
-      return
-    }
-
-    // Validate instructor doesn't have students (in case of role switching)
-    if (formData.role === 'instructor' && students.length > 0) {
-      alert('Instructors cannot have student profiles. Please change your role to Parent or remove the students.')
-      setIsSubmitting(false)
-      return
-    }
-    
     setIsSubmitting(true)
 
+    if (!userId) {
+      alert('User ID not found. Please try logging in again.')
+      setIsSubmitting(false)
+      return
+    }
+
     try {
-
-
-      // Prepare profile data
-      const profileData = {
-        role: formData.role,
-        bio: formData.bio,
-        neurodiversity_profile: formData.neurodiversityProfile,
-        expertise: formData.expertise || []
+      // Prepare neurodiversity profile
+      let neurodiversityProfile = [...formData.neurodiversityProfile]
+      if (neurodiversityProfile.includes('other') && formData.otherNeurodiversity.trim()) {
+        neurodiversityProfile = neurodiversityProfile.filter(item => item !== 'other')
+        neurodiversityProfile.push(formData.otherNeurodiversity.trim())
       }
 
-      // Update profile with onboarding data
-      const { error } = await supabase
+      // Prepare expertise (for instructors)
+      let expertise = [...(formData.expertise || [])]
+      if (expertise.includes('other') && formData.otherExpertise.trim()) {
+        expertise = expertise.filter(item => item !== 'other')
+        expertise.push(formData.otherExpertise.trim())
+      }
+
+      // Update profile
+      const { error: profileError } = await supabase
         .from('profiles')
-        .update(profileData)
+        .update({
+          role: formData.role,
+          neurodiversity_profile: neurodiversityProfile,
+          expertise: formData.role === 'instructor' ? expertise : [],
+          bio: formData.bio.trim() || null,
+          onboarding_completed: true
+        })
         .eq('id', userId)
 
-      if (error) {
-        console.error('Error updating profile:', error)
+      if (profileError) {
+        console.error('Error updating profile:', profileError)
         alert('Failed to save profile. Please try again.')
         setIsSubmitting(false)
         return
       }
 
-      // Create student profiles if parent
-      if (formData.role === 'parent' && students.length > 0) {
-
-        
-        const studentProfiles = students.map(student => ({
-          parent_id: userId,
-          first_name: student.firstName,
-          last_name: student.lastName || '',
-          age: student.age ? parseInt(student.age) : null,
-          neurodiversity_profile: student.neurodiversityProfile || [],
-          other_needs: student.otherNeeds || '',
-          bio: `Student managed by parent`
-        }))
-
-        const { error: studentsError } = await supabase
-          .from('students')
-          .insert(studentProfiles)
-
-        if (studentsError) {
-          console.error('Error creating student profiles:', studentsError)
-          alert('Profile saved but failed to create student profiles. You can add them later.')
-        } else {
-
-        }
+      // Navigate based on role
+      if (formData.role === 'instructor') {
+        navigate('/teach/dashboard')
+      } else {
+        navigate('/learn/dashboard')
       }
-
-
-
-      // Redirect based on role with small delay to ensure DB operations complete
-      setTimeout(() => {
-        console.log('Redirecting user with role:', formData.role)
-        if (formData.role === 'instructor') {
-          navigate('/teach/dashboard')
-        } else if (formData.role === 'parent') {
-          navigate('/learn/dashboard')
-        } else {
-          navigate('/marketplace')
-        }
-      }, 500) // 500ms delay
-    } catch (err) {
-      console.error('Onboarding error:', err)
-      alert('Something went wrong. Please try again.')
+    } catch (error) {
+      console.error('Onboarding error:', error)
+      alert('An error occurred. Please try again.')
       setIsSubmitting(false)
     }
   }
 
-  const handleSkip = () => {
-    // Skip onboarding and go to marketplace
-    navigate('/marketplace')
-  }
-
-  // Show loading if user not loaded yet
-  if (!user) {
-    return (
-      <div className="onboarding-container">
-        <div className="onboarding-card">
-          <div className="onboarding-header">
-            <h1>Loading...</h1>
-            <p>Please wait while we set up your account.</p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // Show error if no user ID
-  if (!userId) {
-    return (
-      <div className="onboarding-container">
-        <div className="onboarding-card">
-          <div className="onboarding-header">
-            <h1>Authentication Error</h1>
-            <p>Please log in again to continue.</p>
-            <button onClick={() => navigate('/login')} className="btn-primary">
-              Go to Login
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="onboarding-container">
-      <div className="onboarding-card">
+      <div className="onboarding-content">
         <div className="onboarding-header">
           <h1>Welcome to UniqueBrains, {userName}! 🎉</h1>
-          <p className="onboarding-subtitle">
-            Let's personalize your learning experience. This will only take a minute.
-          </p>
+          <p>Let's set up your profile to get started</p>
         </div>
 
         <form onSubmit={handleSubmit} className="onboarding-form">
           {/* Role Selection */}
           <div className="form-section">
-            <h2>I want to use UniqueBrains as a:</h2>
+            <h2>I am a...</h2>
             <div className="role-cards">
               <div 
-                className={`role-card ${formData.role === 'parent' ? 'selected' : ''}`}
-                onClick={() => handleRoleChange('parent')}
+                className={`role-card ${formData.role === 'student' ? 'selected' : ''}`}
+                onClick={() => handleRoleChange('student')}
               >
-                <div className="role-icon">👨‍👩‍👧‍👦</div>
-                <h3>Parent</h3>
-                <p>Manage my children's learning</p>
+                <div className="role-icon">🎓</div>
+                <h3>Student</h3>
+                <p>Enroll in courses and learn</p>
               </div>
+
               <div 
                 className={`role-card ${formData.role === 'instructor' ? 'selected' : ''}`}
                 onClick={() => handleRoleChange('instructor')}
               >
                 <div className="role-icon">👨‍🏫</div>
                 <h3>Instructor</h3>
-                <p>Teach and inspire</p>
+                <p>Create and teach courses</p>
               </div>
             </div>
-            <p className="role-note">
-              <small>Note: Student profiles are created by parents during setup</small>
-            </p>
           </div>
 
-          {/* Bio Section (for all users) */}
+          {/* Teaching Specializations (for instructors) */}
+          {formData.role === 'instructor' && (
+            <div className="form-section">
+              <h2>Your Teaching Specializations</h2>
+              <p className="section-description">
+                What neurodiversity areas do you specialize in or have experience teaching?
+              </p>
+
+              <div className="checkbox-group">
+                {neurodiversityOptions.map(option => (
+                  <label key={option.value} className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={formData.expertise.includes(option.value)}
+                      onChange={() => handleExpertiseChange(option.value)}
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
+
+              {formData.expertise.includes('other') && (
+                <div className="form-group">
+                  <label htmlFor="otherExpertise">Please specify:</label>
+                  <input
+                    type="text"
+                    id="otherExpertise"
+                    value={formData.otherExpertise}
+                    onChange={(e) => setFormData({ ...formData, otherExpertise: e.target.value })}
+                    placeholder="e.g., Sensory Processing Disorder"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Neurodiversity Profile (for all users) */}
           <div className="form-section">
-            <h2>Tell us about yourself</h2>
+            <h2>Your Neurodiversity Profile (Optional)</h2>
+            <p className="section-description">
+              {formData.role === 'instructor' 
+                ? 'Share your own neurodiversity profile if you\'d like. This helps build trust with families.'
+                : 'Help us personalize your learning experience by sharing your neurodiversity profile.'
+              }
+            </p>
+
+            <div className="checkbox-group">
+              {neurodiversityOptions.map(option => (
+                <label key={option.value} className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={formData.neurodiversityProfile.includes(option.value)}
+                    onChange={() => handleCheckboxChange(option.value)}
+                  />
+                  <span>{option.label}</span>
+                </label>
+              ))}
+            </div>
+
+            {formData.neurodiversityProfile.includes('other') && (
+              <div className="form-group">
+                <label htmlFor="otherNeurodiversity">Please specify:</label>
+                <input
+                  type="text"
+                  id="otherNeurodiversity"
+                  value={formData.otherNeurodiversity}
+                  onChange={(e) => setFormData({ ...formData, otherNeurodiversity: e.target.value })}
+                  placeholder="e.g., Sensory Processing Disorder"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Bio */}
+          <div className="form-section">
+            <h2>About You</h2>
+            <p className="section-description">
+              {formData.role === 'instructor'
+                ? 'Tell families about your teaching experience and approach.'
+                : 'Tell us a bit about yourself and your learning goals.'
+              }
+            </p>
+
             <div className="form-group">
-              <label htmlFor="bio">
-                {formData.role === 'instructor' ? 'Teaching Experience & Approach' : 'About You'}
-              </label>
               <textarea
-                id="bio"
-                name="bio"
                 value={formData.bio}
-                onChange={handleInputChange}
-                placeholder={
-                  formData.role === 'instructor' 
-                    ? "Share your teaching experience, approach, and what makes you passionate about education..."
-                    : "Tell us a bit about yourself and your family..."
+                onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                placeholder={formData.role === 'instructor' 
+                  ? "e.g., I'm a certified special education teacher with 10 years of experience..."
+                  : "e.g., I love art and music, and I'm excited to learn new things..."
                 }
                 rows="4"
               />
             </div>
           </div>
 
-          {/* Teaching Specializations (for instructors only) */}
-          {formData.role === 'instructor' && (
-            <div className="form-section">
-              <h2>Your Teaching Specializations</h2>
-              <p className="section-description">
-                What neurodiversity areas do you specialize in or have experience teaching? This helps parents find the right match.
-              </p>
-
-              <div className="form-group">
-                <label>
-                  Neurodiversity areas you specialize in (Optional - Select all that apply)
-                </label>
-                <div className="checkbox-grid">
-                  {neurodiversityOptions.map(option => (
-                    <label key={option.value} className="checkbox-label">
-                      <input
-                        type="checkbox"
-                        checked={formData.expertise?.includes(option.value) || false}
-                        onChange={() => handleExpertiseChange(option.value)}
-                      />
-                      <span>{option.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {formData.expertise?.includes('other') && (
-                <div className="form-group">
-                  <label htmlFor="otherExpertise">Please specify your other specializations</label>
-                  <textarea
-                    id="otherExpertise"
-                    name="otherExpertise"
-                    value={formData.otherExpertise}
-                    onChange={handleInputChange}
-                    rows="3"
-                    placeholder="Describe any other neurodiversity areas you specialize in..."
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Personal Neurodiversity Profile (optional for all) */}
-          {(formData.role === 'parent' || formData.role === 'instructor') && (
-            <div className="form-section">
-              <h2>Your Neurodiversity Profile</h2>
-              <p className="section-description">
-                {formData.role === 'instructor' 
-                  ? "Help parents find instructors who understand their children by sharing your own neurodiversity profile. Many of our best instructors are neurodiverse themselves."
-                  : "Help us understand your own neurodiversity profile. This information helps match you with instructors who understand your perspective and is kept private."
-                }
-              </p>
-
-              <div className="form-group">
-                <label>
-                  Your personal neurodiversity profile (Optional - Select all that apply)
-                </label>
-                <div className="checkbox-grid">
-                  {neurodiversityOptions.map(option => (
-                    <label key={option.value} className="checkbox-label">
-                      <input
-                        type="checkbox"
-                        checked={formData.neurodiversityProfile.includes(option.value)}
-                        onChange={() => handleCheckboxChange(option.value)}
-                      />
-                      <span>{option.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {formData.neurodiversityProfile.includes('other') && (
-                <div className="form-group">
-                  <label htmlFor="otherNeurodiversity">Please specify</label>
-                  <textarea
-                    id="otherNeurodiversity"
-                    name="otherNeurodiversity"
-                    value={formData.otherNeurodiversity}
-                    onChange={handleInputChange}
-                    rows="3"
-                    placeholder="Describe any other aspects of your neurodiversity..."
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Student Creation (for parents) */}
-          {formData.role === 'parent' && (
-            <div className="form-section">
-              <h2>Add Your Children</h2>
-              <p className="section-description">
-                Create profiles for your children so you can enroll them in courses and track their progress.
-              </p>
-
-              {/* Current Student Form */}
-              <div className="student-form">
-                <h3>Add a Student</h3>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label htmlFor="studentFirstName">Student's First Name</label>
-                    <input
-                      id="studentFirstName"
-                      name="firstName"
-                      type="text"
-                      value={currentStudent.firstName}
-                      onChange={handleStudentChange}
-                      placeholder="Enter student's name"
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label htmlFor="studentAge">Age</label>
-                    <input
-                      id="studentAge"
-                      name="age"
-                      type="number"
-                      value={currentStudent.age}
-                      onChange={handleStudentChange}
-                      min="3"
-                      max="18"
-                      placeholder="Age"
-                    />
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label>Student's Learning Profile (Optional)</label>
-                  <p className="field-description">
-                    Help instructors understand your child's unique learning style and needs.
-                  </p>
-                  <div className="checkbox-grid">
-                    {neurodiversityOptions.map(option => (
-                      <label key={option.value} className="checkbox-label">
-                        <input
-                          type="checkbox"
-                          checked={currentStudent.neurodiversityProfile.includes(option.value)}
-                          onChange={() => handleStudentNeurodiversityChange(option.value)}
-                        />
-                        <span>{option.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                {currentStudent.neurodiversityProfile.includes('other') && (
-                  <div className="form-group">
-                    <label htmlFor="otherNeeds">Please specify other needs</label>
-                    <textarea
-                      id="otherNeeds"
-                      name="otherNeeds"
-                      value={currentStudent.otherNeeds}
-                      onChange={handleStudentChange}
-                      rows="3"
-                      placeholder="Describe any specific learning needs, accommodations, or other important information..."
-                    />
-                  </div>
-                )}
-
-                <button 
-                  type="button" 
-                  onClick={addStudent}
-                  className="btn-secondary"
-                  disabled={!currentStudent.firstName || !currentStudent.age}
-                >
-                  Add Student
-                </button>
-              </div>
-
-              {/* Added Students List */}
-              {students.length > 0 && (
-                <div className="students-list">
-                  <h3>Added Students ({students.length})</h3>
-                  {students.map(student => (
-                    <div key={student.id} className="student-card">
-                      <div className="student-info">
-                        <h4>{student.firstName}</h4>
-                        <p>Age: {student.age}</p>
-                        {student.neurodiversityProfile.length > 0 && (
-                          <div className="student-badges">
-                            {student.neurodiversityProfile.map(profile => (
-                              <span key={profile} className="profile-badge">
-                                {neurodiversityOptions.find(opt => opt.value === profile)?.label || profile}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                        {student.otherNeeds && (
-                          <p className="student-notes">{student.otherNeeds}</p>
-                        )}
-                      </div>
-                      <button 
-                        type="button"
-                        onClick={() => removeStudent(student.id)}
-                        className="btn-danger-small"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {students.length === 0 && (
-                <div className="empty-students">
-                  <p>No students added yet. Please add at least one student to continue.</p>
-                </div>
-              )}
-            </div>
-          )}
-
-
-
-          <div className="onboarding-actions">
-            <button 
-              type="button" 
-              onClick={handleSkip} 
-              className="btn-secondary"
-              disabled={isSubmitting}
-            >
-              Skip for now
-            </button>
+          {/* Submit Button */}
+          <div className="form-actions">
             <button 
               type="submit" 
-              className="btn-primary"
+              className="btn-primary btn-full"
               disabled={isSubmitting}
             >
               {isSubmitting ? 'Saving...' : 'Complete Setup'}
