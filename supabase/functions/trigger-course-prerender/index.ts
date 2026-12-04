@@ -15,6 +15,7 @@
  *    - Function: trigger-course-prerender
  */
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+import { isService } from '../_shared/guard.ts'
 
 const GITHUB_PAT = Deno.env.get('GITHUB_PAT')
 const GITHUB_REPO = 'jolly17/uniquebrains'
@@ -54,6 +55,14 @@ serve(async (req) => {
 
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
+  }
+
+  // the db webhook sends the service key. without this anyone could burn our github token
+  if (!isService(req)) {
+    return new Response(JSON.stringify({ error: 'Not allowed' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
   }
 
   try {

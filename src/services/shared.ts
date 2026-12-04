@@ -1,0 +1,68 @@
+import { supabase } from "@/lib/supabase";
+
+export function isValidUrl(url: string) {
+  try {
+    new URL(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// instructor of the course, or a directly enrolled student
+export async function checkCourseAccess(courseId: string, userId: string) {
+  try {
+    const { data: course, error } = await supabase
+      .from("courses")
+      .select("instructor_id")
+      .eq("id", courseId)
+      .single();
+    if (error) return false;
+    if (course.instructor_id === userId) return true;
+
+    const { data: enrollment } = await supabase
+      .from("enrollments")
+      .select("id")
+      .eq("course_id", courseId)
+      .eq("student_id", userId)
+      .single();
+    return !!enrollment;
+  } catch (error) {
+    console.error("Error checking course access:", error);
+    return false;
+  }
+}
+
+// loads the course and throws unless instructorId owns it
+export async function requireOwnCourse(
+  courseId: string,
+  instructorId: string,
+  unauthorized: string,
+  select = "instructor_id, title",
+) {
+  const { data: course, error } = await supabase
+    .from("courses")
+    .select(select)
+    .eq("id", courseId)
+    .single<{ instructor_id: string } & Record<string, unknown>>();
+  if (error) throw new Error(`Course not found: ${error.message}`);
+  if (course.instructor_id !== instructorId) throw new Error(`Unauthorized: ${unauthorized}`);
+  return course;
+}
+
+// posts to one of our edge functions (they all send email) as the signed in user
+export async function callFunction(name: string, body: unknown) {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${name}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`Email function error: ${JSON.stringify(await res.json())}`);
+  return res.json().catch(() => null);
+}

@@ -1,0 +1,54 @@
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
+
+const BASE_URL = "https://uniquebrains.org";
+
+type Props = {
+  title?: string;
+  description?: string;
+  keywords?: string;
+  canonical?: string;
+};
+
+// index.html and the prerender scripts write these tags, so update them in place
+function setMeta(key: string, content: string, attr: "name" | "property" = "name") {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement("meta");
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.content = content;
+}
+
+export default function SEO({
+  title = "UniqueBrains - Where the Neurodiverse Community Connects and Thrives",
+  description = "A platform built for neurodivergent individuals and families. Learn with free courses, connect with supportive community, access curated content, and find care resources—all in one place.",
+  keywords,
+  canonical,
+}: Props) {
+  const { pathname } = useLocation();
+  const url = canonical || `${BASE_URL}${pathname}`;
+
+  useEffect(() => {
+    document.title = title;
+    setMeta("description", description);
+    if (keywords) setMeta("keywords", keywords);
+
+    let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "canonical";
+      document.head.appendChild(link);
+    }
+    link.href = url;
+
+    for (const prefix of ["og", "twitter"]) {
+      setMeta(`${prefix}:title`, title, "property");
+      setMeta(`${prefix}:description`, description, "property");
+      setMeta(`${prefix}:url`, url, "property");
+    }
+  }, [title, description, keywords, url]);
+
+  return null;
+}

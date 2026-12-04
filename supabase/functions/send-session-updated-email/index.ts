@@ -3,11 +3,8 @@
 // Sends email to all enrolled course participants with new date/time in multiple timezones,
 // meeting link, and an option to add to calendar (similar to session reminder emails)
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { activeStudentEmails, db, escapeAll, fullName, handle, HttpError, isAdmin, json, plain, requireUser, sendEmail } from '../_shared/guard.ts'
 
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL')
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
 interface SessionUpdatedData {
   sessionId: string
@@ -27,92 +24,68 @@ interface SessionUpdatedData {
   instructorEmail: string
 }
 
-serve(async (req) => {
-  console.log('=== Session Updated Email Function Invoked ===')
-  console.log('Method:', req.method)
-  console.log('URL:', req.url)
-
-  // CORS headers
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+// the instructor (or an admin) says which session changed. recipients and names come from the db
+serve(handle(async (req) => {
+  const userId = await requireUser(req)
+  const body = await req.json()
+  if (typeof body.sessionId !== 'string' || typeof body.courseId !== 'string' || !body.newSessionDate) {
+    throw new HttpError(400, 'Missing required fields: sessionId, courseId, newSessionDate')
   }
 
-  // Handle CORS preflight requests
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+  const { data: course } = await db
+    .from('courses')
+    .select('title, instructor_id, timezone, meeting_link, profiles!instructor_id(email, full_name, first_name, last_name)')
+    .eq('id', body.courseId)
+    .maybeSingle()
+  if (!course) throw new HttpError(404, 'Course not found')
+  if (course.instructor_id !== userId && !(await isAdmin(userId))) throw new HttpError(403, 'Not allowed')
+
+  const { data: session } = await db
+    .from('sessions')
+    .select('id, title, meeting_link')
+    .eq('id', body.sessionId)
+    .eq('course_id', body.courseId)
+    .maybeSingle()
+  if (!session) throw new HttpError(404, 'Session not found')
+
+  const instructor = course.profiles as { email?: string } | null
+  const data: SessionUpdatedData = {
+    sessionId: session.id,
+    sessionTitle: plain(typeof body.sessionTitle === 'string' ? body.sessionTitle : session.title),
+    courseId: body.courseId,
+    courseTitle: course.title,
+    instructorName: fullName(course.profiles as never),
+    meetingLink: session.meeting_link || course.meeting_link || null,
+    timezone: course.timezone || 'America/New_York',
+    oldSessionDate: String(body.oldSessionDate ?? body.newSessionDate),
+    newSessionDate: String(body.newSessionDate),
+    newDurationMinutes: Number(body.newDurationMinutes) || 60,
+    studentEmails: await activeStudentEmails(body.courseId),
+    instructorEmail: instructor?.email ?? '',
   }
 
-  try {
-    // Only allow POST requests
-    if (req.method !== 'POST') {
-      return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-        status: 405,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+  let emailsSent = 0
+  let emailsFailed = 0
+  if (data.studentEmails.length) {
+    try {
+      await sendStudentScheduleChangeEmail(data)
+      emailsSent += data.studentEmails.length
+    } catch (error) {
+      console.error('Failed to send student notification emails:', error)
+      emailsFailed += data.studentEmails.length
     }
-
-    const data: SessionUpdatedData = await req.json()
-    console.log('Session update data received:', JSON.stringify(data, null, 2))
-
-    // Validate required fields
-    if (!data.sessionId || !data.courseId || !data.newSessionDate) {
-      return new Response(
-        JSON.stringify({ error: 'Missing required fields: sessionId, courseId, newSessionDate' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    let emailsSent = 0
-    let emailsFailed = 0
-
-    // Send email to all enrolled students (using BCC for efficiency)
-    if (data.studentEmails && data.studentEmails.length > 0) {
-      try {
-        await sendStudentScheduleChangeEmail(data)
-        emailsSent += data.studentEmails.length
-        console.log(`✓ Sent schedule change notification to ${data.studentEmails.length} students`)
-      } catch (error) {
-        console.error('✗ Failed to send student notification emails:', error)
-        emailsFailed += data.studentEmails.length
-      }
-    } else {
-      console.log('No students to notify')
-    }
-
-    // Send notification to instructor as confirmation
-    if (data.instructorEmail) {
-      try {
-        await sendInstructorScheduleChangeConfirmation(data)
-        emailsSent++
-        console.log(`✓ Sent schedule change confirmation to instructor: ${data.instructorEmail}`)
-      } catch (error) {
-        console.error(`✗ Failed to send instructor confirmation: ${data.instructorEmail}`, error)
-        emailsFailed++
-      }
-    }
-
-    console.log(`=== Summary: ${emailsSent} sent, ${emailsFailed} failed ===`)
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        emailsSent,
-        emailsFailed,
-        studentsNotified: data.studentEmails?.length || 0
-      }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-  } catch (error) {
-    console.error('=== ERROR in Session Updated Email Function ===')
-    console.error('Error message:', error.message)
-    console.error('Error stack:', error.stack)
-    return new Response(
-      JSON.stringify({ error: error.message, stack: error.stack }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
   }
-})
+  if (data.instructorEmail) {
+    try {
+      await sendInstructorScheduleChangeConfirmation(data)
+      emailsSent++
+    } catch (error) {
+      console.error('Failed to send instructor confirmation:', error)
+      emailsFailed++
+    }
+  }
+  return json({ success: true, emailsSent, emailsFailed, studentsNotified: data.studentEmails.length })
+}))
 
 // ============================================================
 // Helper Functions
@@ -254,6 +227,7 @@ END:VCALENDAR`
 // ============================================================
 
 async function sendStudentScheduleChangeEmail(data: SessionUpdatedData) {
+  const h = escapeAll(data)
   const oldDateFormatted = formatDateOnly(data.oldSessionDate)
   const oldTimezones = formatMultipleTimezones(data.oldSessionDate)
   const newDateFormatted = formatDateOnly(data.newSessionDate)
@@ -262,8 +236,8 @@ async function sendStudentScheduleChangeEmail(data: SessionUpdatedData) {
   const calendarLink = generateGoogleCalendarLink(data)
   const outlookLink = generateOutlookCalendarLink(data)
 
-  const meetingLinkSection = data.meetingLink
-    ? `<p><strong>🔗 Meeting Link:</strong> <a href="${data.meetingLink}" style="color: #4f46e5; text-decoration: underline;">${data.meetingLink}</a></p>`
+  const meetingLinkSection = h.meetingLink
+    ? `<p><strong>🔗 Meeting Link:</strong> <a href="${h.meetingLink}" style="color: #4f46e5; text-decoration: underline;">${h.meetingLink}</a></p>`
     : `<p><em>Your instructor will share the meeting link before the session.</em></p>`
 
   const html = `
@@ -299,9 +273,9 @@ async function sendStudentScheduleChangeEmail(data: SessionUpdatedData) {
         <div class="content">
           <p>Hello,</p>
           
-          <p>Your instructor <strong>${data.instructorName}</strong> has rescheduled a session for <strong>${data.courseTitle}</strong>. Please update your calendar with the new date and time.</p>
+          <p>Your instructor <strong>${h.instructorName}</strong> has rescheduled a session for <strong>${h.courseTitle}</strong>. Please update your calendar with the new date and time.</p>
           
-          <h3 style="margin-bottom: 10px; color: #374151;">📋 Session: ${data.sessionTitle}</h3>
+          <h3 style="margin-bottom: 10px; color: #374151;">📋 Session: ${h.sessionTitle}</h3>
           
           <!-- Old Schedule (crossed out) -->
           <div class="old-schedule">
@@ -330,7 +304,7 @@ async function sendStudentScheduleChangeEmail(data: SessionUpdatedData) {
           <!-- Meeting Link -->
           <div class="meeting-link-box">
             ${meetingLinkSection}
-            <p style="margin: 5px 0 0; font-size: 13px; color: #6b7280;">Duration: ${data.newDurationMinutes || 60} minutes</p>
+            <p style="margin: 5px 0 0; font-size: 13px; color: #6b7280;">Duration: ${h.newDurationMinutes || 60} minutes</p>
           </div>
           
           <!-- Add to Calendar Buttons -->
@@ -348,7 +322,7 @@ async function sendStudentScheduleChangeEmail(data: SessionUpdatedData) {
             <li>Join a few minutes early to get settled</li>
           </ul>
           
-          <a href="https://uniquebrains.org/learn/course/${data.courseId}" class="button" style="color: #ffffff !important;">View Course Details</a>
+          <a href="https://uniquebrains.org/learn/course/${h.courseId}" class="button" style="color: #ffffff !important;">View Course Details</a>
           
           <p>If you have any questions about this change, please contact your instructor or reach out to us at <a href="mailto:hello@uniquebrains.org">hello@uniquebrains.org</a></p>
           
@@ -374,6 +348,7 @@ async function sendStudentScheduleChangeEmail(data: SessionUpdatedData) {
 }
 
 async function sendInstructorScheduleChangeConfirmation(data: SessionUpdatedData) {
+  const h = escapeAll(data)
   const oldDateFormatted = formatSessionTime(data.oldSessionDate, data.timezone)
   const newDateFormatted = formatSessionTime(data.newSessionDate, data.timezone)
   const newTimezones = formatMultipleTimezones(data.newSessionDate)
@@ -402,17 +377,17 @@ async function sendInstructorScheduleChangeConfirmation(data: SessionUpdatedData
           <h1>✅ Session Rescheduled Successfully</h1>
         </div>
         <div class="content">
-          <p>Hi ${data.instructorName},</p>
+          <p>Hi ${h.instructorName},</p>
           
           <p>This confirms that you've rescheduled the following session, and all enrolled students have been notified:</p>
           
           <div class="change-summary">
-            <h3 style="margin-top: 0;">${data.sessionTitle}</h3>
-            <p><strong>Course:</strong> ${data.courseTitle}</p>
+            <h3 style="margin-top: 0;">${h.sessionTitle}</h3>
+            <p><strong>Course:</strong> ${h.courseTitle}</p>
             <p><strong>Previous:</strong> <span class="old-time">${oldDateFormatted}</span></p>
             <p><strong>New:</strong> <span class="new-time">${newDateFormatted}</span></p>
-            <p><strong>Duration:</strong> ${data.newDurationMinutes || 60} minutes</p>
-            <p><strong>Students notified:</strong> ${data.studentEmails?.length || 0}</p>
+            <p><strong>Duration:</strong> ${h.newDurationMinutes || 60} minutes</p>
+            <p><strong>Students notified:</strong> ${h.studentEmails?.length || 0}</p>
           </div>
           
           <div class="timezone-box">
@@ -424,7 +399,7 @@ async function sendInstructorScheduleChangeConfirmation(data: SessionUpdatedData
             <a href="${calendarLink}" class="button" style="background: #059669; color: #ffffff !important; text-decoration: none;">📅 Update Your Calendar</a>
           </div>
           
-          <a href="https://uniquebrains.org/teach/course/${data.courseId}/manage?tab=students" class="button" style="color: #ffffff !important;">View Course Dashboard</a>
+          <a href="https://uniquebrains.org/teach/course/${h.courseId}/manage?tab=students" class="button" style="color: #ffffff !important;">View Course Dashboard</a>
           
           <p>If you need to make further changes, you can update the session from your course management page.</p>
           
@@ -450,44 +425,3 @@ async function sendInstructorScheduleChangeConfirmation(data: SessionUpdatedData
 // ============================================================
 // Email Sending via Resend
 // ============================================================
-
-async function sendEmail({ to, bcc, subject, html }: { to: string; bcc?: string[]; subject: string; html: string }) {
-  console.log('Attempting to send email to:', to)
-  if (bcc?.length) console.log('BCC recipients:', bcc.length)
-  console.log('Subject:', subject)
-
-  if (!RESEND_API_KEY) {
-    throw new Error('RESEND_API_KEY environment variable is not set')
-  }
-
-  const emailData: any = {
-    from: 'UniqueBrains <hello@uniquebrains.org>',
-    to: [to],
-    subject,
-    html,
-    reply_to: 'hello@uniquebrains.org',
-  }
-
-  // Add BCC if provided
-  if (bcc && bcc.length > 0) {
-    emailData.bcc = bcc
-  }
-
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-    },
-    body: JSON.stringify(emailData),
-  })
-
-  const responseData = await response.json()
-  console.log('Resend API response status:', response.status)
-
-  if (!response.ok) {
-    throw new Error(`Resend API error (${response.status}): ${JSON.stringify(responseData)}`)
-  }
-
-  return responseData
-}

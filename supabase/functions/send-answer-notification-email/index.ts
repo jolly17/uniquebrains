@@ -1,7 +1,6 @@
-// Supabase Edge Function for sending answer notification emails
+// tells the asker someone answered. the client sends the answer id, the rest comes from the db
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
+import { db, esc, fullName, handle, HttpError, json, requireUser, sendEmail } from '../_shared/guard.ts'
 
 interface AnswerNotificationData {
   questionTitle: string
@@ -12,40 +11,36 @@ interface AnswerNotificationData {
   questionAuthorEmail: string
 }
 
-serve(async (req) => {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  }
+serve(handle(async (req) => {
+  const userId = await requireUser(req)
+  const { answerId } = await req.json()
+  if (typeof answerId !== 'string') throw new HttpError(400, 'answerId is required')
 
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
+  const { data: answer } = await db
+    .from('answers')
+    .select('id, author_id, content, is_anonymous, question_id, profiles:author_id(first_name, last_name)')
+    .eq('id', answerId)
+    .maybeSingle()
+  if (!answer || answer.author_id !== userId) throw new HttpError(403, 'Not your answer')
 
-  try {
-    const data: AnswerNotificationData = await req.json()
+  const { data: question } = await db
+    .from('questions')
+    .select('id, title, author_id, topics(slug), profiles:author_id(email)')
+    .eq('id', answer.question_id)
+    .single()
+  const email = (question?.profiles as { email?: string } | null)?.email
+  if (!question || !email || question.author_id === userId) return json({ success: true, message: 'No email to notify' })
 
-    if (!data.questionAuthorEmail) {
-      return new Response(
-        JSON.stringify({ success: true, message: 'No email to notify' }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    await sendAnswerNotificationEmail(data)
-
-    return new Response(
-      JSON.stringify({ success: true }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-  } catch (error) {
-    console.error('Error:', error)
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-  }
-})
+  await sendAnswerNotificationEmail({
+    questionTitle: question.title,
+    questionId: question.id,
+    topicSlug: (question.topics as { slug?: string } | null)?.slug ?? '',
+    answerAuthorName: answer.is_anonymous ? 'Someone' : fullName(answer.profiles as never),
+    answerContent: answer.content,
+    questionAuthorEmail: email,
+  })
+  return json({ success: true })
+}))
 
 async function sendAnswerNotificationEmail(data: AnswerNotificationData) {
   // Truncate answer if too long
@@ -75,17 +70,17 @@ async function sendAnswerNotificationEmail(data: AnswerNotificationData) {
         <div class="content">
           <p>Great news!</p>
           
-          <p><strong>${data.answerAuthorName}</strong> has answered your question:</p>
+          <p><strong>${esc(data.answerAuthorName)}</strong> has answered your question:</p>
           
-          <h3 style="color: #4f46e5; margin: 20px 0 10px;">"${data.questionTitle}"</h3>
+          <h3 style="color: #4f46e5; margin: 20px 0 10px;">"${esc(data.questionTitle)}"</h3>
           
           <div class="answer-box">
-            <p style="margin: 0; font-style: italic;">${answerPreview}</p>
+            <p style="margin: 0; font-style: italic;">${esc(answerPreview)}</p>
           </div>
           
           <p>Click below to view the full answer and continue the conversation:</p>
           
-          <a href="https://uniquebrains.org/community/${data.topicSlug}/question/${data.questionId}" class="button" style="color: #ffffff !important;">View Answer</a>
+          <a href="https://uniquebrains.org/community/${encodeURIComponent(data.topicSlug)}/question/${encodeURIComponent(data.questionId)}" class="button" style="color: #ffffff !important;">View Answer</a>
           
           <p>Thank you for being part of the UniqueBrains community!</p>
           
@@ -106,32 +101,4 @@ async function sendAnswerNotificationEmail(data: AnswerNotificationData) {
     subject: `New answer to your question: "${data.questionTitle}"`,
     html,
   })
-}
-
-async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
-  if (!RESEND_API_KEY) {
-    throw new Error('RESEND_API_KEY environment variable is not set')
-  }
-
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-    },
-    body: JSON.stringify({
-      from: 'UniqueBrains <hello@uniquebrains.org>',
-      to: [to],
-      subject,
-      html,
-      reply_to: 'hello@uniquebrains.org',
-    }),
-  })
-
-  if (!response.ok) {
-    const error = await response.json()
-    throw new Error(`Resend API error: ${JSON.stringify(error)}`)
-  }
-
-  return await response.json()
 }
