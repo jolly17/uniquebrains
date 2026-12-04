@@ -239,40 +239,6 @@ export async function updatePassword(newPassword) {
 }
 
 /**
- * Resend email verification
- * Sends new verification email to user
- * 
- * @param {string} email - User email
- * @returns {Promise<{error}>}
- * 
- * Requirements: 1.1 - Email verification
- */
-export async function resendVerificationEmail(email) {
-  try {
-    if (!email) {
-      return { error: { message: 'Email is required' } }
-    }
-
-    const { error } = await supabase.auth.resend({
-      type: 'signup',
-      email: email,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`
-      }
-    })
-
-    if (error) {
-      return { error }
-    }
-
-    return { error: null }
-  } catch (err) {
-    console.error('Resend verification error:', err)
-    return { error: err }
-  }
-}
-
-/**
  * Get current user session
  * Checks if user is authenticated and session is valid
  * 
@@ -329,95 +295,15 @@ export async function getCurrentUserProfile() {
 }
 
 /**
- * Update user profile
- * Updates user profile information
- * 
- * @param {Object} updates - Profile fields to update
- * @returns {Promise<{profile, error}>}
- */
-export async function updateUserProfile(updates) {
-  try {
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
-
-    if (userError || !user) {
-      return { profile: null, error: userError || { message: 'Not authenticated' } }
-    }
-
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .update(updates)
-      .eq('id', user.id)
-      .select()
-      .single()
-
-    if (profileError) {
-      return { profile: null, error: profileError }
-    }
-
-    return { profile, error: null }
-  } catch (err) {
-    console.error('Update profile error:', err)
-    return { profile: null, error: err }
-  }
-}
-
-/**
- * Check if user has specific role
- * Used for role-based access control
- * 
- * @param {string} requiredRole - Required role to check
- * @returns {Promise<boolean>}
- * 
- * Requirements: 1.4 - Role-based access control
- */
-export async function hasRole(requiredRole) {
-  try {
-    const { profile, error } = await getCurrentUserProfile()
-
-    if (error || !profile) {
-      return false
-    }
-
-    return profile.role === requiredRole
-  } catch (err) {
-    console.error('Role check error:', err)
-    return false
-  }
-}
-
-/**
  * Listen to auth state changes
  * Sets up listener for authentication events
  * 
  * @param {Function} callback - Callback function (event, session) => void
- * @returns {Object} Subscription object with unsubscribe method
+ * @returns {{ unsubscribe: () => void }} Subscription object
  * 
  * Requirements: 1.5 - Session management
  */
 export function onAuthStateChange(callback) {
   const { data: { subscription } } = supabase.auth.onAuthStateChange(callback)
   return subscription
-}
-
-/**
- * Refresh current session
- * Manually refreshes the JWT token
- * 
- * @returns {Promise<{session, error}>}
- * 
- * Requirements: 1.2 - JWT token refresh
- */
-export async function refreshSession() {
-  try {
-    const { data: { session }, error } = await supabase.auth.refreshSession()
-
-    if (error) {
-      return { session: null, error }
-    }
-
-    return { session, error: null }
-  } catch (err) {
-    console.error('Refresh session error:', err)
-    return { session: null, error: err }
-  }
 }

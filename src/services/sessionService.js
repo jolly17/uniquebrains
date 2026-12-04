@@ -1,16 +1,5 @@
 import { supabase } from '../lib/supabase'
 
-/**
- * Session Service - Backend API functions for session management
- * Handles all session-related database operations
- */
-
-/**
- * Get sessions for a course
- * @param {string} courseId - Course ID
- * @param {string} userId - Current user ID (for authorization)
- * @returns {Promise<Array>} List of course sessions
- */
 export async function getCourseSessions(courseId, userId) {
   if (!courseId || !userId) {
     throw new Error('Course ID and user ID are required')
@@ -41,76 +30,6 @@ export async function getCourseSessions(courseId, userId) {
   }
 }
 
-/**
- * Update session meeting information
- * @param {string} sessionId - Session ID
- * @param {Object} meetingData - Meeting link and platform info
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<Object>} Updated session
- */
-export async function updateSessionMeeting(sessionId, meetingData, instructorId) {
-  if (!sessionId || !instructorId) {
-    throw new Error('Session ID and instructor ID are required')
-  }
-
-  try {
-    // Verify instructor owns the course for this session
-    const { data: session, error: fetchError } = await supabase
-      .from('sessions')
-      .select(`
-        id,
-        course_id,
-        courses!inner(instructor_id)
-      `)
-      .eq('id', sessionId)
-      .single()
-
-    if (fetchError) {
-      throw new Error(`Session not found: ${fetchError.message}`)
-    }
-
-    if (session.courses.instructor_id !== instructorId) {
-      throw new Error('Unauthorized: You can only update sessions for your own courses')
-    }
-
-    // Validate meeting link if provided
-    if (meetingData.meeting_link && !isValidUrl(meetingData.meeting_link)) {
-      throw new Error('Invalid meeting link URL')
-    }
-
-    // Update session
-    const updateData = {
-      meeting_link: meetingData.meeting_link || '',
-      meeting_password: meetingData.meeting_password || '',
-      meeting_platform: meetingData.meeting_platform || null
-    }
-
-    const { data: updatedSession, error: updateError } = await supabase
-      .from('sessions')
-      .update(updateData)
-      .eq('id', sessionId)
-      .select()
-      .single()
-
-    if (updateError) {
-      console.error('Error updating session:', updateError)
-      throw new Error(`Failed to update session: ${updateError.message}`)
-    }
-
-    return updatedSession
-  } catch (error) {
-    console.error('Error in updateSessionMeeting:', error)
-    throw error
-  }
-}
-
-/**
- * Create a new session for a course
- * @param {string} courseId - Course ID
- * @param {Object} sessionData - Session information
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<Object>} Created session
- */
 export async function createSession(courseId, sessionData, instructorId) {
   if (!courseId || !instructorId) {
     throw new Error('Course ID and instructor ID are required')
@@ -166,13 +85,6 @@ export async function createSession(courseId, sessionData, instructorId) {
   }
 }
 
-/**
- * Update session information
- * @param {string} sessionId - Session ID
- * @param {Object} updates - Fields to update
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<Object>} Updated session
- */
 export async function updateSession(sessionId, updates, instructorId) {
   if (!sessionId || !instructorId) {
     throw new Error('Session ID and instructor ID are required')
@@ -294,12 +206,6 @@ export async function updateSession(sessionId, updates, instructorId) {
   }
 }
 
-/**
- * Delete a session
- * @param {string} sessionId - Session ID
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<boolean>} Success status
- */
 export async function deleteSession(sessionId, instructorId) {
   if (!sessionId || !instructorId) {
     throw new Error('Session ID and instructor ID are required')
@@ -378,11 +284,6 @@ export async function deleteSession(sessionId, instructorId) {
   }
 }
 
-/**
- * Send session deletion notification emails
- * @param {Object} data - Session deletion data
- * @returns {Promise<void>}
- */
 async function sendSessionDeletedEmails(data) {
   try {
     const { data: { session } } = await supabase.auth.getSession()
@@ -412,12 +313,6 @@ async function sendSessionDeletedEmails(data) {
   }
 }
 
-/**
- * Send session schedule change notification emails to all enrolled students
- * Called when an instructor modifies a session's date/time
- * @param {Object} data - Session update data (without studentEmails - those are fetched here)
- * @returns {Promise<void>}
- */
 async function sendSessionUpdatedEmails(data) {
   try {
     // Fetch all enrolled students' emails for this course
@@ -480,48 +375,6 @@ async function sendSessionUpdatedEmails(data) {
   }
 }
 
-/**
- * Get upcoming sessions for an instructor
- * @param {string} instructorId - Instructor user ID
- * @param {number} limit - Number of sessions to return (default: 5)
- * @returns {Promise<Array>} List of upcoming sessions
- */
-export async function getUpcomingSessions(instructorId, limit = 5) {
-  if (!instructorId) {
-    throw new Error('Instructor ID is required')
-  }
-
-  try {
-    const { data: sessions, error } = await supabase
-      .from('sessions')
-      .select(`
-        *,
-        courses!inner(title, instructor_id)
-      `)
-      .eq('courses.instructor_id', instructorId)
-      .gte('session_date', new Date().toISOString())
-      .order('session_date', { ascending: true })
-      .limit(limit)
-
-    if (error) {
-      console.error('Error fetching upcoming sessions:', error)
-      throw new Error(`Failed to fetch upcoming sessions: ${error.message}`)
-    }
-
-    return sessions || []
-  } catch (error) {
-    console.error('Error in getUpcomingSessions:', error)
-    throw error
-  }
-}
-
-/**
- * Check if user has access to a course (instructor or enrolled student)
- * Supports both direct student enrollments and parent-managed student profiles
- * @param {string} courseId - Course ID
- * @param {string} userId - User ID
- * @returns {Promise<boolean>} Access status
- */
 async function checkCourseAccess(courseId, userId) {
   try {
     // Check if user is the instructor
@@ -559,11 +412,6 @@ async function checkCourseAccess(courseId, userId) {
   }
 }
 
-/**
- * Validate URL format
- * @param {string} url - URL to validate
- * @returns {boolean} Valid status
- */
 function isValidUrl(url) {
   try {
     new URL(url)

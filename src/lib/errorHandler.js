@@ -54,38 +54,6 @@ export function handleSupabaseError(error, context = {}) {
 }
 
 /**
- * Handle network errors
- * @param {Error} error - The network error
- * @param {Object} request - Request details
- * @returns {APIError} - Formatted API error
- */
-export function handleNetworkError(error, request = {}) {
-  const apiError = new APIError(
-    'Network error occurred. Please check your connection.',
-    'NETWORK_ERROR',
-    { originalError: error.message }
-  );
-
-  Sentry.captureException(apiError, {
-    tags: {
-      errorType: 'network',
-    },
-    contexts: {
-      request: {
-        url: request.url,
-        method: request.method,
-      },
-    },
-  });
-
-  if (import.meta.env.DEV) {
-    console.error('Network Error:', { error: apiError, request });
-  }
-
-  return apiError;
-}
-
-/**
  * Get user-friendly error message
  * @param {Error} error - The error object
  * @returns {string} - User-friendly message

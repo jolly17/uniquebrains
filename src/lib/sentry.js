@@ -97,7 +97,7 @@ export function initSentry() {
 
 /**
  * Set user context for error tracking
- * @param {Object} user - User object with id, email, role
+ * @param {Object|null} user - User object with id, email, role (null clears it)
  */
 export function setSentryUser(user) {
   if (user) {
@@ -112,38 +112,11 @@ export function setSentryUser(user) {
 }
 
 /**
- * Set custom context for debugging
- * @param {string} key - Context key
- * @param {Object} data - Context data
- */
-export function setSentryContext(key, data) {
-  Sentry.setContext(key, data);
-}
-
-/**
  * Add breadcrumb for debugging
  * @param {Object} breadcrumb - Breadcrumb data
  */
 export function addBreadcrumb(breadcrumb) {
   Sentry.addBreadcrumb(breadcrumb);
-}
-
-/**
- * Manually capture an exception
- * @param {Error} error - Error to capture
- * @param {Object} context - Additional context
- */
-export function captureException(error, context = {}) {
-  Sentry.captureException(error, context);
-}
-
-/**
- * Manually capture a message
- * @param {string} message - Message to capture
- * @param {string} level - Severity level (info, warning, error)
- */
-export function captureMessage(message, level = 'info') {
-  Sentry.captureMessage(message, level);
 }
 
 // Re-export Sentry for direct access if needed

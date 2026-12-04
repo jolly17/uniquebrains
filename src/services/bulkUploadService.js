@@ -2,27 +2,10 @@
 import { supabase } from '../lib/supabase';
 import { geocodeAddress } from '../lib/geocoding';
 import { getValidMilestoneIds } from '../data/milestones';
-
-// Country center coordinates for online services
-const COUNTRY_CENTERS = {
-  'US': { lat: 39.8283, lng: -98.5795 },
-  'IN': { lat: 20.5937, lng: 78.9629 },
-  'GB': { lat: 55.3781, lng: -3.4360 },
-  'CA': { lat: 56.1304, lng: -106.3468 },
-  'AU': { lat: -25.2744, lng: 133.7751 },
-  'DEFAULT': { lat: 0, lng: 0 }
-};
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 
-/**
- * Parse CSV/Excel file and upload resources
- * @param {File} file - CSV or Excel file
- * @param {Object} user - Current user object
- * @param {Function} onProgress - Progress callback (current, total)
- * @returns {Promise<Object>} - Upload results with success/failure counts
- */
-export async function bulkUploadResources(file, user, onProgress = null) {
+export async function bulkUploadResources(file, user, onProgress) {
   // Verify admin role
   const { data: profile } = await supabase
     .from('profiles')
@@ -142,12 +125,6 @@ export async function bulkUploadResources(file, user, onProgress = null) {
   return results;
 }
 
-/**
- * Validate a single row
- * @param {Object} row - Row data
- * @param {number} rowNumber - Row number for error reporting
- * @throws {Error} - Validation error
- */
 function validateRow(row, rowNumber) {
   const required = ['milestone', 'name', 'address', 'country'];
   const missing = required.filter(field => !row[field] || row[field].trim() === '');
@@ -207,11 +184,6 @@ function validateRow(row, rowNumber) {
   }
 }
 
-/**
- * Parse CSV or Excel file
- * @param {File} file - File to parse
- * @returns {Promise<Array>} - Array of row objects
- */
 async function parseFile(file) {
   const extension = file.name.split('.').pop().toLowerCase();
   
@@ -224,11 +196,6 @@ async function parseFile(file) {
   }
 }
 
-/**
- * Parse CSV file using PapaParse
- * @param {File} file - CSV file
- * @returns {Promise<Array>} - Array of row objects
- */
 function parseCSV(file) {
   return new Promise((resolve, reject) => {
     Papa.parse(file, {
@@ -254,11 +221,6 @@ function parseCSV(file) {
   });
 }
 
-/**
- * Parse Excel file using XLSX
- * @param {File} file - Excel file
- * @returns {Promise<Array>} - Array of row objects
- */
 async function parseExcel(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -301,11 +263,6 @@ async function parseExcel(file) {
   });
 }
 
-/**
- * Generate error report CSV
- * @param {Array} errors - Array of error objects
- * @returns {string} - CSV string
- */
 export function generateErrorReport(errors) {
   const headers = ['Row', 'Name', 'Address', 'Error'];
   const rows = errors.map(e => [e.row, e.name, e.address, e.error]);

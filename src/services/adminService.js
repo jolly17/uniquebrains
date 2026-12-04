@@ -1,14 +1,5 @@
 import { supabase } from '../lib/supabase'
 
-/**
- * Admin Service - Backend API functions for admin dashboard
- * Handles all admin-related database operations with proper error handling
- */
-
-/**
- * Fetch all courses with instructor information
- * @returns {Promise<Array>} List of all courses
- */
 export async function fetchAllCourses() {
   try {
     const { data: courses, error } = await supabase
@@ -52,10 +43,6 @@ export async function fetchAllCourses() {
   }
 }
 
-/**
- * Fetch all instructors with statistics
- * @returns {Promise<Array>} List of all instructors
- */
 export async function fetchAllInstructors() {
   try {
     // First, fetch all instructors
@@ -129,10 +116,6 @@ export async function fetchAllInstructors() {
   }
 }
 
-/**
- * Fetch all students with enrollment information
- * @returns {Promise<Array>} List of all students
- */
 export async function fetchAllStudents() {
   try {
     const { data: students, error } = await supabase
@@ -162,47 +145,6 @@ export async function fetchAllStudents() {
   }
 }
 
-/**
- * Fetch all enrollments with student and course information
- * @returns {Promise<Array>} List of all enrollments
- */
-export async function fetchAllEnrollments() {
-  try {
-    const { data: enrollments, error } = await supabase
-      .from('enrollments')
-      .select(`
-        *,
-        profiles!student_id(id, first_name, last_name, email),
-        courses(id, title, instructor_id)
-      `)
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      console.error('Error fetching enrollments:', error)
-      throw new Error(`Failed to fetch enrollments: ${error.message}`)
-    }
-
-    // Transform data to include student and course names
-    const transformedEnrollments = (enrollments || []).map(enrollment => ({
-      ...enrollment,
-      student_name: enrollment.profiles 
-        ? `${enrollment.profiles.first_name} ${enrollment.profiles.last_name}`.trim()
-        : 'Unknown',
-      student_email: enrollment.profiles?.email || '',
-      course_title: enrollment.courses?.title || 'Unknown Course'
-    }))
-
-    return transformedEnrollments
-  } catch (error) {
-    console.error('Error in fetchAllEnrollments:', error)
-    throw error
-  }
-}
-
-/**
- * Fetch all sessions with course information
- * @returns {Promise<Array>} List of all sessions
- */
 export async function fetchAllSessions() {
   try {
     const { data: sessions, error } = await supabase
@@ -231,12 +173,6 @@ export async function fetchAllSessions() {
   }
 }
 
-/**
- * Update a course
- * @param {string} courseId - Course ID
- * @param {Object} updates - Fields to update
- * @returns {Promise<Object>} Updated course
- */
 export async function updateCourse(courseId, updates) {
   try {
     const { data, error } = await supabase
@@ -261,11 +197,6 @@ export async function updateCourse(courseId, updates) {
   }
 }
 
-/**
- * Delete a course and its dependent records
- * @param {string} courseId - Course ID
- * @returns {Promise<boolean>} Success status
- */
 export async function deleteCourse(courseId) {
   try {
     // Step 1: Delete dependent enrollments first
@@ -376,12 +307,6 @@ export async function deleteCourse(courseId) {
   }
 }
 
-/**
- * Update an instructor profile
- * @param {string} instructorId - Instructor ID
- * @param {Object} updates - Fields to update
- * @returns {Promise<Object>} Updated instructor
- */
 export async function updateInstructor(instructorId, updates) {
   try {
     const { data, error } = await supabase
@@ -406,11 +331,6 @@ export async function updateInstructor(instructorId, updates) {
   }
 }
 
-/**
- * Suspend an instructor (unpublish all courses and disable account)
- * @param {string} instructorId - Instructor ID
- * @returns {Promise<boolean>} Success status
- */
 export async function suspendInstructor(instructorId) {
   try {
     // Unpublish all instructor's courses
@@ -448,12 +368,6 @@ export async function suspendInstructor(instructorId) {
   }
 }
 
-/**
- * Update a student profile
- * @param {string} studentId - Student ID
- * @param {Object} updates - Fields to update
- * @returns {Promise<Object>} Updated student
- */
 export async function updateStudent(studentId, updates) {
   try {
     const { data, error } = await supabase
@@ -478,12 +392,6 @@ export async function updateStudent(studentId, updates) {
   }
 }
 
-/**
- * Update enrollment status
- * @param {string} enrollmentId - Enrollment ID
- * @param {string} status - New status (active, completed, dropped, pending)
- * @returns {Promise<Object>} Updated enrollment
- */
 export async function updateEnrollmentStatus(enrollmentId, status) {
   try {
     const { data, error } = await supabase
@@ -508,12 +416,6 @@ export async function updateEnrollmentStatus(enrollmentId, status) {
   }
 }
 
-/**
- * Update a session
- * @param {string} sessionId - Session ID
- * @param {Object} updates - Fields to update
- * @returns {Promise<Object>} Updated session
- */
 export async function updateSession(sessionId, updates) {
   try {
     const { data, error } = await supabase
@@ -538,11 +440,6 @@ export async function updateSession(sessionId, updates) {
   }
 }
 
-/**
- * Delete a session
- * @param {string} sessionId - Session ID
- * @returns {Promise<boolean>} Success status
- */
 export async function deleteSession(sessionId) {
   try {
     const { error } = await supabase
@@ -562,10 +459,6 @@ export async function deleteSession(sessionId) {
   }
 }
 
-/**
- * Fetch course enrollments with student neurodiversity information
- * @returns {Promise<Array>} List of enrollments with student details
- */
 export async function fetchCourseEnrollments() {
   try {
     const { data: enrollments, error } = await supabase
@@ -625,17 +518,6 @@ export async function fetchCourseEnrollments() {
   }
 }
 
-/**
- * Send bulk email to students in a course
- * @param {Object} emailData - Email data
- * @param {string} emailData.subject - Email subject
- * @param {string} emailData.message - Email message body
- * @param {string} emailData.courseTitle - Course title
- * @param {string} emailData.courseId - Course ID
- * @param {string[]} emailData.recipientEmails - Array of recipient email addresses
- * @param {string} emailData.senderName - Name of the sender (admin)
- * @returns {Promise<Object>} Result with emailsSent count
- */
 export async function sendBulkEmailToStudents(emailData) {
   try {
     const { data: { session } } = await supabase.auth.getSession()
@@ -666,11 +548,6 @@ export async function sendBulkEmailToStudents(emailData) {
   }
 }
 
-/**
- * Update the display order of courses (for drag-and-drop reordering)
- * @param {Array<{id: string, display_order: number}>} courseOrders - Array of course IDs with their new display_order
- * @returns {Promise<boolean>} Success status
- */
 export async function updateCourseOrder(courseOrders) {
   try {
     // Update each course's display_order
@@ -696,10 +573,6 @@ export async function updateCourseOrder(courseOrders) {
   }
 }
 
-/**
- * Fetch dashboard statistics
- * @returns {Promise<Object>} Dashboard statistics
- */
 export async function fetchDashboardStats() {
   try {
     // Fetch counts for all entities
@@ -730,11 +603,6 @@ export async function fetchDashboardStats() {
   }
 }
 
-/**
- * Fetch recent platform activities
- * Aggregates recent events from multiple tables to create an activity feed
- * @returns {Promise<Array>} List of 20 most recent activities
- */
 export async function fetchRecentActivities() {
   try {
     // Fetch recent courses

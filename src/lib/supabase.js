@@ -33,23 +33,5 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   },
 })
 
-// Helper function to check if Supabase is connected
-export async function checkSupabaseConnection() {
-  try {
-    const { error } = await supabase.from('_test').select('*').limit(1)
-    
-    // PGRST116 means table doesn't exist, which is fine - connection works
-    if (error && error.code !== 'PGRST116') {
-      console.error('Supabase connection error:', error)
-      return false
-    }
-    
-    return true
-  } catch (error) {
-    console.error('Supabase connection error:', error)
-    return false
-  }
-}
-
 // Export types for TypeScript users (optional)
 export default supabase

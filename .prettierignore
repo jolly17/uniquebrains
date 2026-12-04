@@ -1,0 +1,5 @@
+docs
+dist
+node_modules
+# stock shadcn components: keep exactly as generated
+src/components/ui

@@ -1,0 +1,685 @@
+/* no preflight: the base rules below are the old global css, kept unlayered so the cascade didn't move */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@import "tw-animate-css";
+
+@source "./**/*.{ts,tsx}";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* tokens.css reuses these names, pin them */
+  --container-sm: 24rem;
+  --container-md: 28rem;
+  --container-lg: 32rem;
+  --container-xl: 36rem;
+  --container-2xl: 42rem;
+  --container-page: 1200px;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-gray-50: oklch(0.985 0.002 247.839);
+  --color-gray-100: oklch(0.967 0.003 264.542);
+  --color-gray-200: oklch(0.928 0.006 264.531);
+  --color-gray-400: oklch(0.707 0.022 261.325);
+  --color-gray-600: oklch(0.446 0.03 256.802);
+  --color-gray-900: oklch(0.21 0.034 264.665);
+}
+
+/* legacy breakpoints and motion, ported as-is */
+@theme {
+  /* the old css broke at 480 and 968 */
+  --breakpoint-xs: 30rem;
+  --breakpoint-tablet: 60.5rem;
+  --breakpoint-desk: 75rem;
+
+  --animate-gentle-pulse: gentle-pulse 3s ease-in-out infinite;
+  --animate-wave: wave 2s ease-in-out infinite;
+  --animate-nudge: nudge 0.6s ease;
+  --animate-hero-in: hero-in 0.6s ease-out;
+  --animate-rise-in: rise-in 0.8s ease-out;
+  --animate-title-in: title-in 1s ease-out;
+  --animate-dash: dash 3s linear infinite;
+  --animate-shimmer: shimmer 1.5s ease-in-out infinite;
+  --animate-float: float 3s ease-in-out infinite;
+  --animate-slide-in: slide-in 0.2s ease-out;
+  --animate-bob: bob 2s ease infinite;
+  --animate-slide-down: slide-down 0.3s ease-out;
+
+  @keyframes gentle-pulse {
+    0%,
+    100% {
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+    50% {
+      box-shadow: 0 4px 16px rgba(102, 126, 234, 0.6);
+    }
+  }
+  @keyframes wave {
+    0%,
+    50%,
+    100% {
+      transform: rotate(0deg);
+    }
+    10%,
+    30% {
+      transform: rotate(-10deg);
+    }
+    20%,
+    40% {
+      transform: rotate(10deg);
+    }
+  }
+  @keyframes hero-in {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes title-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-15px);
+    }
+  }
+  @keyframes dash {
+    to {
+      stroke-dashoffset: -30;
+    }
+  }
+  @keyframes bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+  @keyframes slide-down {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes nudge {
+    0%,
+    50%,
+    100% {
+      transform: translateY(0);
+    }
+    25% {
+      transform: translateY(-5px);
+    }
+    75% {
+      transform: translateY(-3px);
+    }
+  }
+}
+
+@layer base {
+  :root {
+    --radius: 0.5rem;
+    --background: #f5f5f5;
+    --foreground: #1f2937;
+    --card: #ffffff;
+    --card-foreground: #1f2937;
+    --popover: #ffffff;
+    --popover-foreground: #1f2937;
+    --primary: #6366f1;
+    --primary-foreground: #ffffff;
+    --secondary: #f3f4f6;
+    --secondary-foreground: #1f2937;
+    --muted: #f3f4f6;
+    --muted-foreground: #6b7280;
+    --accent: #eef2ff;
+    --accent-foreground: #4338ca;
+    --destructive: #ef4444;
+    --success: #10b981;
+    --border: #e5e7eb;
+    --input: #d1d5db;
+    --ring: #4f46e5;
+    --chart-1: #4f46e5;
+    --chart-2: #8b5cf6;
+    --chart-3: #14b8a6;
+    --chart-4: #f59e0b;
+    --chart-5: #ec4899;
+  }
+
+  :root {
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --background: #111827;
+    --foreground: #f9fafb;
+    --card: #1f2937;
+    --card-foreground: #f9fafb;
+    --popover: #1f2937;
+    --popover-foreground: #f9fafb;
+    --primary: #4f46e5;
+    --primary-foreground: #ffffff;
+    --secondary: #374151;
+    --secondary-foreground: #f9fafb;
+    --muted: #374151;
+    --muted-foreground: #9ca3af;
+    --accent: #374151;
+    --accent-foreground: #f9fafb;
+    --destructive: #f87171;
+    --success: #34d399;
+    --border: #374151;
+    --input: #4b5563;
+    --ring: #818cf8;
+  }
+
+  /* mini preflight, shadcn components only */
+  :where([data-slot]),
+  :where([data-slot]) *,
+  :where([data-slot])::before,
+  :where([data-slot])::after {
+    box-sizing: border-box;
+    margin: 0;
+    border: 0 solid;
+  }
+  :where([data-slot]) :is(button, input, select, textarea),
+  :where(button, input, select, textarea)[data-slot] {
+    font: inherit;
+    color: inherit;
+    background-color: transparent;
+  }
+  :where([data-slot]) :is(svg, img) {
+    display: block;
+    vertical-align: middle;
+  }
+}
+
+/* legacy design tokens. pages still read these through text-(--text-primary) and friends */
+:root {
+  /* ===== Primary Colors ===== */
+  --color-indigo: #4f46e5;
+  --color-indigo-hover: #4338ca;
+  --color-purple: #8b5cf6;
+  --color-pink: #ec4899;
+  --color-orange: #f59e0b;
+  --color-teal: #14b8a6;
+  --color-emerald: #10b981;
+
+  /* ===== Secondary Colors ===== */
+  --color-yellow: #fbbf24;
+  --color-sky: #3b82f6;
+  --color-coral: #f97316;
+  --color-lavender: #a78bfa;
+
+  /* ===== Neutral Colors ===== */
+  --color-gray-900: #1f2937;
+  --color-gray-600: #6b7280;
+  --color-gray-400: #9ca3af;
+  --color-gray-200: #e5e7eb;
+  --color-gray-100: #f3f4f6;
+  --color-gray-50: #f9fafb;
+  --color-white: #ffffff;
+  --color-off-white: #f5f5f5;
+
+  /* ===== Semantic Colors ===== */
+  --color-success: #10b981;
+  --color-success-light: #d1fae5;
+  --color-warning: #fbbf24;
+  --color-warning-light: #fef3c7;
+  --color-danger: #ef4444;
+  --color-danger-light: #fee2e2;
+  --color-info: #3b82f6;
+  --color-info-light: #eff6ff;
+
+  /* ===== Gradients ===== */
+  --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --gradient-hero: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+  --gradient-warm: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #ec4899 100%);
+  --gradient-support: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  --gradient-instagram: linear-gradient(
+    135deg,
+    rgba(254, 211, 115, 0.1) 0%,
+    rgba(241, 82, 69, 0.1) 25%,
+    rgba(217, 46, 127, 0.1) 50%,
+    rgba(155, 54, 183, 0.1) 75%,
+    rgba(81, 94, 207, 0.1) 100%
+  );
+
+  /* ===== Typography ===== */
+  --font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell",
+    "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+
+  --font-size-xs: 0.75rem; /* 12px */
+  --font-size-sm: 0.875rem; /* 14px */
+  --font-size-base: 1rem; /* 16px */
+  --font-size-lg: 1.125rem; /* 18px */
+  --font-size-xl: 1.25rem; /* 20px */
+  --font-size-2xl: 1.5rem; /* 24px */
+  --font-size-3xl: 1.875rem; /* 30px */
+  --font-size-4xl: 2.25rem; /* 36px */
+  --font-size-5xl: 3rem; /* 48px */
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+
+  --line-height-tight: 1.2;
+  --line-height-snug: 1.4;
+  --line-height-normal: 1.6;
+  --line-height-relaxed: 1.8;
+
+  /* ===== Spacing ===== */
+  --spacing-0: 0;
+  --spacing-1: 0.25rem; /* 4px */
+  --spacing-2: 0.5rem; /* 8px */
+  --spacing-3: 0.75rem; /* 12px */
+  --spacing-4: 1rem; /* 16px */
+  --spacing-5: 1.25rem; /* 20px */
+  --spacing-6: 1.5rem; /* 24px */
+  --spacing-8: 2rem; /* 32px */
+  --spacing-10: 2.5rem; /* 40px */
+  --spacing-12: 3rem; /* 48px */
+  --spacing-16: 4rem; /* 64px */
+  --spacing-20: 5rem; /* 80px */
+
+  /* ===== Border Radius ===== */
+  --radius-sm: 0.25rem; /* 4px */
+  --radius-md: 0.375rem; /* 6px */
+  --radius-lg: 0.5rem; /* 8px */
+  --radius-xl: 0.75rem; /* 12px */
+  --radius-2xl: 1rem; /* 16px */
+  --radius-3xl: 1.25rem; /* 20px */
+  --radius-full: 9999px;
+
+  /* ===== Shadows ===== */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+  --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-card-hover: 0 12px 24px rgba(0, 0, 0, 0.12);
+  --shadow-button: 0 4px 12px rgba(102, 126, 234, 0.3);
+  --shadow-button-hover: 0 6px 20px rgba(102, 126, 234, 0.4);
+
+  /* ===== Transitions ===== */
+  --transition-fast: 150ms ease;
+  --transition-normal: 200ms ease;
+  --transition-slow: 300ms ease;
+  --transition-bounce: 300ms cubic-bezier(0.68, -0.55, 0.265, 1.55);
+
+  /* ===== Z-Index Scale ===== */
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-fixed: 300;
+  --z-modal-backdrop: 400;
+  --z-modal: 500;
+  --z-popover: 600;
+  --z-tooltip: 700;
+  --z-toast: 800;
+  --z-header: 1300;
+
+  /* ===== Container Widths ===== */
+  --container-sm: 640px;
+  --container-md: 768px;
+  --container-lg: 1024px;
+  --container-xl: 1200px;
+  --container-2xl: 1400px;
+
+  /* ===== Touch Target ===== */
+  --touch-target-min: 44px;
+
+  /* ===== Legacy Variables (for backward compatibility) ===== */
+  --primary-color: var(--color-indigo);
+  --primary-hover: var(--color-indigo-hover);
+  --secondary-color: var(--color-emerald);
+  --danger-color: var(--color-danger);
+  --text-primary: var(--color-gray-900);
+  --text-secondary: var(--color-gray-600);
+  --border-color: var(--color-gray-200);
+  --background-light: var(--color-white);
+  --shadow: var(--shadow-md);
+  --shadow-lg: var(--shadow-xl);
+}
+
+/* ===== Dark Mode Support ===== */
+:root:where(.dark) {
+  --color-indigo: #6366f1;
+  --color-indigo-hover: #4f46e5;
+
+  --color-gray-900: #f9fafb;
+  --color-gray-600: #9ca3af;
+  --color-gray-400: #6b7280;
+  --color-gray-200: #374151;
+  --color-gray-100: #1f2937;
+  --color-gray-50: #111827;
+  --color-white: #1f2937;
+  --color-off-white: #111827;
+
+  --text-primary: #f9fafb;
+  --text-secondary: #9ca3af;
+  --border-color: #374151;
+  --background-light: #1f2937;
+
+  --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-card-hover: 0 12px 24px rgba(0, 0, 0, 0.4);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  font-family: var(--font-family);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--color-off-white);
+  color: var(--text-primary);
+  line-height: var(--line-height-normal);
+}
+button {
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+a {
+  text-decoration: none;
+  color: inherit;
+}
+a:not([data-slot]):hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-indigo);
+  outline-offset: 2px;
+}
+p,
+li,
+td,
+th {
+  line-height: var(--line-height-relaxed);
+}
+::selection {
+  background-color: var(--color-indigo);
+  color: white;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-gray-100);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-gray-400);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-gray-600);
+}
+
+/* phones: bigger tap targets, no ios zoom on inputs, smaller headings */
+@media (max-width: 768px) {
+  body {
+    font-size: 14px;
+  }
+  h1 {
+    font-size: 1.75rem !important;
+  }
+  h2 {
+    font-size: 1.35rem !important;
+  }
+  h3 {
+    font-size: 1.1rem !important;
+  }
+  a,
+  button,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  [role="button"] {
+    min-height: 44px;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+    padding: 0.75rem !important;
+    min-height: 44px;
+  }
+}
+
+/* native form controls ignore the tokens, so dark mode forces them */
+:where(.dark) input,
+:where(.dark) textarea,
+:where(.dark) select {
+  background-color: #1f2937 !important;
+  color: #f9fafb !important;
+  border-color: #374151 !important;
+}
+:where(.dark) input::placeholder,
+:where(.dark) textarea::placeholder {
+  color: #6b7280 !important;
+}
+:where(.dark) input:focus,
+:where(.dark) textarea:focus,
+:where(.dark) select:focus {
+  border-color: #6366f1 !important;
+}
+:where(.dark) input:disabled,
+:where(.dark) textarea:disabled,
+:where(.dark) select:disabled {
+  background-color: #111827 !important;
+  color: #6b7280 !important;
+}
+:where(.dark) ::-webkit-scrollbar-track {
+  background: #111827 !important;
+}
+:where(.dark) ::-webkit-scrollbar-thumb {
+  background: #4b5563 !important;
+}
+:where(.dark) ::-webkit-scrollbar-thumb:hover {
+  background: #6b7280 !important;
+}
+
+.skip-to-content {
+  position: absolute;
+  top: -100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-indigo);
+  color: white;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.375rem;
+  z-index: 9999;
+  font-weight: 600;
+  transition: top 150ms ease;
+}
+.skip-to-content:focus {
+  top: 1rem;
+}
+
+/* arbitrary animate-[spin_...] classes need the keyframes around */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* leaflet draws these nodes itself, so they can't take classes. ported from the old map css */
+.leaflet-container {
+  font-family: inherit;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.leaflet-popup-content {
+  margin: 0.75rem;
+}
+.leaflet-popup-tip {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large {
+  background-color: rgba(124, 58, 237, 0.6);
+}
+.marker-cluster-small div,
+.marker-cluster-medium div,
+.marker-cluster-large div {
+  background-color: rgba(124, 58, 237, 0.8);
+  color: white;
+  font-weight: 600;
+}
+.leaflet-control-zoom {
+  border: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+.leaflet-control-zoom a {
+  background-color: white;
+  color: #374151;
+  border: none;
+  width: 36px;
+  height: 36px;
+  line-height: 36px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.leaflet-control-zoom a:hover {
+  background-color: #f9fafb;
+  color: #7c3aed;
+}
+.leaflet-control-zoom a:first-child {
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+.leaflet-control-zoom a:last-child {
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+.leaflet-control-zoom a:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+.leaflet-control-attribution {
+  background-color: rgba(255, 255, 255, 0.8);
+  font-size: 0.7rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+}
+@media (max-width: 768px) {
+  .leaflet-control-zoom a {
+    width: 32px;
+    height: 32px;
+    line-height: 32px;
+    font-size: 1.1rem;
+  }
+}
+@media (hover: none) and (pointer: coarse) {
+  .leaflet-control-zoom a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
+}
+@media print {
+  .leaflet-control-zoom {
+    display: none;
+  }
+}
