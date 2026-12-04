@@ -1,7 +1,6 @@
-// Supabase Edge Function for sending bulk emails to course students
+// admin or the course's instructor emails everyone actively enrolled in a course
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
+import { activeStudentEmails, db, esc, handle, HttpError, isAdmin, json, requireUser, sendEmail } from '../_shared/guard.ts'
 
 interface BulkEmailData {
   subject: string
@@ -12,59 +11,38 @@ interface BulkEmailData {
   senderName: string
 }
 
-serve(async (req) => {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  }
+serve(handle(async (req) => {
+  const userId = await requireUser(req)
+  const { courseId, subject, message } = await req.json()
+  if (typeof courseId !== 'string') throw new HttpError(400, 'courseId is required')
+  if (!subject?.trim() || !message?.trim()) throw new HttpError(400, 'Subject and message are required')
 
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
+  const { data: course } = await db
+    .from('courses')
+    .select('title, instructor_id')
+    .eq('id', courseId)
+    .maybeSingle()
+  if (!course) throw new HttpError(404, 'Course not found')
+  const admin = await isAdmin(userId)
+  if (!admin && course.instructor_id !== userId) throw new HttpError(403, 'Not allowed')
 
-  try {
-    const data: BulkEmailData = await req.json()
+  const recipientEmails = await activeStudentEmails(courseId)
+  if (!recipientEmails.length) return json({ success: true, message: 'No recipients to email' })
 
-    if (!data.recipientEmails || data.recipientEmails.length === 0) {
-      return new Response(
-        JSON.stringify({ success: true, message: 'No recipients to email' }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    if (!data.subject || !data.message) {
-      return new Response(
-        JSON.stringify({ error: 'Subject and message are required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    try {
-      await sendBulkEmail(data)
-      
-      return new Response(
-        JSON.stringify({ success: true, emailsSent: data.recipientEmails.length }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    } catch (error) {
-      console.error('Failed to send email:', error)
-      return new Response(
-        JSON.stringify({ error: error.message }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-  } catch (error) {
-    console.error('Error:', error)
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-  }
-})
+  await sendBulkEmail({
+    subject: String(subject).slice(0, 200),
+    message: String(message).slice(0, 10000),
+    courseTitle: course.title,
+    courseId,
+    recipientEmails,
+    senderName: 'UniqueBrains Admin',
+  })
+  return json({ success: true, emailsSent: recipientEmails.length })
+}))
 
 async function sendBulkEmail(data: BulkEmailData) {
   // Convert newlines to HTML breaks for the message
-  const formattedMessage = data.message.replace(/\n/g, '<br>')
+  const formattedMessage = esc(data.message).replace(/\n/g, '<br>')
 
   const html = `
     <!DOCTYPE html>
@@ -85,12 +63,12 @@ async function sendBulkEmail(data: BulkEmailData) {
       <div class="container">
         <div class="header">
           <h1>📧 Message from UniqueBrains</h1>
-          <div class="course-badge">${data.courseTitle}</div>
+          <div class="course-badge">${esc(data.courseTitle)}</div>
         </div>
         <div class="content">
           <p>Hello,</p>
           
-          <p>You're receiving this message because you're enrolled in <strong>${data.courseTitle}</strong>.</p>
+          <p>You're receiving this message because you're enrolled in <strong>${esc(data.courseTitle)}</strong>.</p>
           
           <div class="message-box">
             <p style="margin: 0;">${formattedMessage}</p>
@@ -98,10 +76,10 @@ async function sendBulkEmail(data: BulkEmailData) {
           
           <p>Click below to view your course:</p>
           
-          <a href="https://uniquebrains.org/learn/course/${data.courseId}" class="button" style="color: #ffffff !important;">View Course</a>
+          <a href="https://uniquebrains.org/learn/course/${encodeURIComponent(data.courseId)}" class="button" style="color: #ffffff !important;">View Course</a>
           
           <p>Best regards,</p>
-          <p><strong>${data.senderName}</strong><br>UniqueBrains Admin</p>
+          <p><strong>${esc(data.senderName)}</strong><br>UniqueBrains Admin</p>
         </div>
         <div class="footer">
           <p>UniqueBrains - Celebrating Neurodiversity in Learning</p>
@@ -119,39 +97,4 @@ async function sendBulkEmail(data: BulkEmailData) {
     subject: `[${data.courseTitle}] ${data.subject}`,
     html,
   })
-}
-
-async function sendEmail({ to, bcc, subject, html }: { to: string; bcc?: string[]; subject: string; html: string }) {
-  if (!RESEND_API_KEY) {
-    throw new Error('RESEND_API_KEY environment variable is not set')
-  }
-
-  const emailData: any = {
-    from: 'UniqueBrains <hello@uniquebrains.org>',
-    to: [to],
-    subject,
-    html,
-    reply_to: 'hello@uniquebrains.org',
-  }
-
-  // Add BCC if provided
-  if (bcc && bcc.length > 0) {
-    emailData.bcc = bcc
-  }
-
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-    },
-    body: JSON.stringify(emailData),
-  })
-
-  if (!response.ok) {
-    const error = await response.json()
-    throw new Error(`Resend API error: ${JSON.stringify(error)}`)
-  }
-
-  return await response.json()
 }

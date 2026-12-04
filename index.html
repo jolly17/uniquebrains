@@ -75,9 +75,22 @@
         }
       }(window.location))
     </script>
+    <!-- dark class for tailwind -->
+    <script>
+      (function () {
+        var mq = window.matchMedia('(prefers-color-scheme: dark)');
+        var apply = function () {
+          var saved = localStorage.getItem('uniquebrains-theme');
+          var dark = saved === 'dark' || ((!saved || saved === 'system') && mq.matches);
+          document.documentElement.classList.toggle('dark', dark);
+        };
+        apply();
+        mq.addEventListener('change', apply);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

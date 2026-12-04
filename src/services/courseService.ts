@@ -1,0 +1,501 @@
+import * as Sentry from "@sentry/react";
+
+import { handleSupabaseError } from "@/lib/errorHandler";
+import { supabase } from "@/lib/supabase";
+import { callFunction, requireOwnCourse } from "@/services/shared";
+import { convertTo24HourFormat, convertTo24HourParts } from "@/utils/timezoneUtils";
+
+type Row = Record<string, unknown>;
+type NameParts = { first_name: string; last_name: string };
+const instructorName = (p?: NameParts | null) =>
+  p ? `${p.first_name} ${p.last_name}`.trim() : "Unknown Instructor";
+
+async function nextSession(courseId: string, columns: string) {
+  const { data, error } = await supabase
+    .from("sessions")
+    .select(columns)
+    .eq("course_id", courseId)
+    .gte("session_date", new Date().toISOString())
+    .order("session_date", { ascending: true })
+    .limit(1);
+  return { session: (data?.[0] as unknown as Row | undefined) ?? null, error };
+}
+
+async function averageRating(courseId: string) {
+  const { data: reviews } = await supabase
+    .from("reviews")
+    .select("rating")
+    .eq("course_id", courseId)
+    .eq("is_published", true);
+  const totalRatings = reviews?.length || 0;
+  const averageRating = totalRatings
+    ? Math.round((reviews!.reduce((sum, r) => sum + r.rating, 0) / totalRatings) * 10) / 10
+    : 0;
+  return { averageRating, totalRatings };
+}
+
+type ScheduleEmail = {
+  courseId: string;
+  courseTitle: string;
+  instructorName: string;
+  instructorEmail?: string;
+  meetingLink?: string;
+  timezone: string;
+  oldNextSessionDate: string | null;
+  newDuration?: number | string;
+};
+
+// tells enrolled students about a course wide schedule change, using the next session as the example
+async function sendCourseScheduleChangeEmails(data: ScheduleEmail) {
+  try {
+    const { session: next } = await nextSession(
+      data.courseId,
+      "id, title, session_date, duration_minutes",
+    );
+    if (!next) return;
+
+    await callFunction("send-session-updated-email", {
+      sessionId: next.id,
+      sessionTitle: `All future sessions (next: ${next.title})`,
+      courseId: data.courseId,
+      courseTitle: data.courseTitle,
+      instructorName: data.instructorName,
+      instructorEmail: data.instructorEmail,
+      meetingLink: data.meetingLink,
+      timezone: data.timezone,
+      oldSessionDate: data.oldNextSessionDate || next.session_date,
+      newSessionDate: next.session_date,
+      newDurationMinutes: next.duration_minutes || data.newDuration || 60,
+    });
+  } catch (error) {
+    console.error("Error sending course schedule change emails:", error);
+  }
+}
+
+type CourseInput = {
+  title: string;
+  description: string;
+  category: string;
+  courseType: string;
+  ageGroup?: string;
+  sessionDuration?: string | number;
+  enrollmentLimit?: string | number;
+  isSelfPaced?: boolean;
+  timezone?: string;
+  meetingLink?: string;
+  startDate?: string;
+  endDate?: string | null;
+  hasEndDate?: boolean;
+  sessionTime?: string | null;
+  selectedDays?: string[];
+  frequency?: string;
+};
+
+export async function createCourse(input: CourseInput, user: { id: string } | null) {
+  if (!user) throw new Error("Authentication required to create a course");
+  for (const field of ["title", "description", "category", "courseType"] as const) {
+    if (!input[field]) throw new Error(`${field} is required`);
+  }
+
+  const { data: course, error } = await supabase
+    .from("courses")
+    .insert([
+      {
+        title: input.title.trim(),
+        description: input.description.trim(),
+        category: input.category,
+        age_group: input.ageGroup || "All ages",
+        course_type: input.courseType,
+        price: 0,
+        session_duration: input.sessionDuration ? parseInt(String(input.sessionDuration)) : null,
+        enrollment_limit: input.enrollmentLimit ? parseInt(String(input.enrollmentLimit)) : null,
+        is_self_paced: input.isSelfPaced || false,
+        instructor_id: user.id,
+        // new courses go live straight away
+        status: "published",
+        is_published: true,
+        timezone: input.timezone || "America/New_York",
+        meeting_link: input.meetingLink || null,
+        start_date: input.startDate || null,
+        end_date: input.endDate || null,
+        has_end_date: input.hasEndDate || false,
+        session_time: convertTo24HourFormat(input.sessionTime),
+        selected_days: input.selectedDays || null,
+        frequency: input.frequency || "weekly",
+      },
+    ])
+    .select()
+    .single();
+  if (error) throw new Error(`Failed to create course: ${error.message}`);
+
+  // one-off events can skip picking days, recurring ones need them
+  let sessions: Row[] = [];
+  if (
+    input.courseType === "group" &&
+    !input.isSelfPaced &&
+    input.startDate &&
+    (input.frequency === "never" || (input.selectedDays?.length ?? 0) > 0)
+  ) {
+    sessions = await createCourseSessions(course.id, input as Schedule);
+  }
+
+  return {
+    course,
+    sessions,
+    message: "Course created and published successfully! Students can now enroll.",
+  };
+}
+
+type Schedule = {
+  startDate: string;
+  endDate?: string | null;
+  hasEndDate?: boolean;
+  selectedDays?: string[] | null;
+  sessionTime?: string | null;
+  sessionDuration?: string | number | null;
+  frequency?: string | null;
+};
+
+const weekday = (d: Date) => d.toLocaleDateString("en-US", { weekday: "long" });
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function createCourseSessions(courseId: string, schedule: Schedule) {
+  if (!schedule.sessionTime) {
+    console.error("Session time is required to create sessions");
+    return [];
+  }
+  if (!schedule.sessionDuration) {
+    console.error("Session duration is required to create sessions");
+    return [];
+  }
+
+  const { hours, minutes } = convertTo24HourParts(schedule.sessionTime);
+  const duration = parseInt(String(schedule.sessionDuration));
+  const sessionOn = (day: Date, title: string) => {
+    const at = new Date(day);
+    at.setHours(hours, minutes, 0, 0);
+    return {
+      course_id: courseId,
+      title,
+      description: "",
+      session_date: at.toISOString(),
+      duration_minutes: duration,
+      status: "scheduled",
+    };
+  };
+
+  const start = new Date(schedule.startDate);
+  const frequency = schedule.frequency || "weekly";
+  const days = schedule.selectedDays || [];
+  const sessions: ReturnType<typeof sessionOn>[] = [];
+
+  if (frequency === "never") {
+    // one-off: a single session on the start date, or one per picked day in the first week
+    if (!days.length) sessions.push(sessionOn(start, "Session Topics"));
+    const day = new Date(start);
+    for (let checked = 0; days.length && sessions.length < days.length && checked < 7; checked++) {
+      if (days.includes(weekday(day)))
+        sessions.push(sessionOn(day, `Session ${sessions.length + 1} Topics`));
+      day.setDate(day.getDate() + 1);
+    }
+  } else {
+    // weekly or biweekly. open ended courses only get their first 5 sessions up front
+    const endDate = schedule.hasEndDate && schedule.endDate ? new Date(schedule.endDate) : null;
+    const max = endDate ? 1000 : 5;
+    const firstWeek = new Date(start);
+    firstWeek.setDate(firstWeek.getDate() - firstWeek.getDay());
+
+    const day = new Date(start);
+    while (sessions.length < max && (!endDate || day <= endDate)) {
+      const week = new Date(day);
+      week.setDate(week.getDate() - week.getDay());
+      const onWeek =
+        frequency === "weekly" ||
+        (frequency === "biweekly" && Math.floor((+week - +firstWeek) / WEEK_MS) % 2 === 0);
+      if (onWeek && days.includes(weekday(day)))
+        sessions.push(sessionOn(day, `Session ${sessions.length + 1} Topics`));
+      day.setDate(day.getDate() + 1);
+    }
+  }
+
+  if (!sessions.length) return [];
+  const { data, error } = await supabase.from("sessions").insert(sessions).select();
+  if (error) {
+    console.error("Error creating sessions:", error);
+    return [];
+  }
+  return data;
+}
+
+export async function getInstructorCourses(instructorId: string) {
+  if (!instructorId) throw new Error("Instructor ID is required");
+  const { data, error } = await supabase
+    .from("courses")
+    .select("*, enrollments!inner(count), sessions(count)")
+    .eq("instructor_id", instructorId)
+    .neq("enrollments.status", "dropped")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`Failed to fetch courses: ${error.message}`);
+  return data || [];
+}
+
+// enrollment rows aren't public, counts come from a db function instead
+async function enrollmentCounts(ids: string[]) {
+  const counts = new Map<string, number>();
+  if (!ids.length) return counts;
+  const { data, error } = await supabase.rpc("enrollment_counts", { course_ids: ids });
+  if (error) console.error("Error fetching enrollment counts:", error);
+  for (const row of (data ?? []) as { course_id: string; active: number }[]) {
+    counts.set(row.course_id, Number(row.active));
+  }
+  return counts;
+}
+
+export async function getAllPublishedCourses() {
+  Sentry.addBreadcrumb({ category: "api", message: "Fetching published courses", level: "info" });
+
+  const { data, error } = await supabase
+    .from("courses")
+    .select("*, profiles!instructor_id(id, first_name, last_name, avatar_url), sessions(count)")
+    .eq("status", "published")
+    .eq("is_published", true)
+    .order("created_at", { ascending: false });
+  if (error) {
+    throw handleSupabaseError(error, { operation: "getAllPublishedCourses", table: "courses" });
+  }
+
+  const courses = data || [];
+  // display_order wins when the column exists, newest first otherwise
+  if (courses[0]?.display_order !== undefined) {
+    courses.sort((a, b) => {
+      const byOrder =
+        (a.display_order ?? Number.MAX_SAFE_INTEGER) - (b.display_order ?? Number.MAX_SAFE_INTEGER);
+      return byOrder || +new Date(b.created_at) - +new Date(a.created_at);
+    });
+  }
+
+  const counts = await enrollmentCounts(courses.map((c) => c.id));
+  return Promise.all(
+    courses.map(async (course) => {
+      const shaped = {
+        ...course,
+        instructorName: instructorName(course.profiles),
+        currentEnrollment: counts.get(course.id) ?? 0,
+        totalSessions: course.sessions?.[0]?.count || 0,
+        sessionFrequency: course.frequency || "weekly",
+      };
+      try {
+        return { ...shaped, ...(await averageRating(course.id)) };
+      } catch (err) {
+        console.error(`Error fetching ratings for course ${course.id}:`, err);
+        return { ...shaped, averageRating: 0, totalRatings: 0 };
+      }
+    }),
+  );
+}
+
+export async function getCourseById(courseId: string) {
+  if (!courseId) throw new Error("Course ID is required");
+
+  const { data: course, error } = await supabase
+    .from("courses")
+    .select(
+      "*, profiles!instructor_id(id, first_name, last_name, avatar_url, bio, expertise), sessions(*)",
+    )
+    .eq("id", courseId)
+    .single();
+  if (error) throw new Error(`Failed to fetch course: ${error.message}`);
+  const counts = await enrollmentCounts([courseId]);
+
+  return {
+    ...course,
+    instructorName: instructorName(course.profiles),
+    instructorBio: course.profiles?.bio || "",
+    instructorExpertise: course.profiles?.expertise || [],
+    currentEnrollment: counts.get(courseId) ?? 0,
+    totalSessions: course.sessions?.length || 0,
+    ...(await averageRating(courseId)),
+    sessionFrequency: course.frequency || "weekly",
+    selectedDays: course.selected_days || [],
+    dayTimes: course.session_time ? [course.session_time] : [],
+    isSelfPaced: course.is_self_paced || false,
+    sessionDuration: course.session_duration || 60,
+    enrollmentLimit: course.enrollment_limit || null,
+    price: course.price || 0,
+  };
+}
+
+type CourseUpdates = Row & {
+  title?: string;
+  session_time?: string;
+  session_duration?: number | string;
+  start_date?: string;
+  end_date?: string | null;
+  selected_days?: string[];
+  frequency?: string;
+  meeting_link?: string;
+  timezone?: string;
+};
+
+type CurrentCourse = {
+  instructor_id: string;
+  title: string;
+  session_time: string;
+  session_duration: number | string;
+  start_date: string;
+  end_date: string | null;
+  selected_days: string[];
+  frequency: string;
+  meeting_link: string;
+  timezone: string;
+  profiles: { full_name?: string; email?: string } | null;
+};
+
+export async function updateCourse(courseId: string, updates: CourseUpdates, instructorId: string) {
+  if (!courseId || !instructorId) throw new Error("Course ID and instructor ID are required");
+  const course = (await requireOwnCourse(
+    courseId,
+    instructorId,
+    "You can only update your own courses",
+    "instructor_id, title, session_time, session_duration, start_date, end_date, selected_days, frequency, meeting_link, timezone, profiles!instructor_id(full_name, email)",
+  )) as unknown as CurrentCourse;
+
+  const timeChanged = !!updates.session_time && updates.session_time !== course.session_time;
+  const durationChanged =
+    !!updates.session_duration && updates.session_duration !== course.session_duration;
+  // start, end, days or frequency changing means rebuilding every future session.
+  // time or duration alone just shifts the ones already there
+  const regenerate =
+    (!!updates.start_date && updates.start_date !== course.start_date) ||
+    ("end_date" in updates && updates.end_date !== course.end_date) ||
+    (!!updates.selected_days &&
+      JSON.stringify(updates.selected_days) !== JSON.stringify(course.selected_days)) ||
+    (!!updates.frequency && updates.frequency !== course.frequency);
+  const shift = !regenerate && (timeChanged || durationChanged);
+  const scheduleChanged = regenerate || shift;
+
+  const oldNextSessionDate = scheduleChanged
+    ? (((await nextSession(courseId, "session_date")).session?.session_date as string) ?? null)
+    : null;
+
+  const { data: updated, error } = await supabase
+    .from("courses")
+    .update({ ...updates, updated_at: new Date().toISOString() })
+    .eq("id", courseId)
+    .select()
+    .single();
+  if (error) throw new Error(`Failed to update course: ${error.message}`);
+
+  const now = new Date().toISOString();
+  if (regenerate) {
+    const { error: deleteError } = await supabase
+      .from("sessions")
+      .delete()
+      .eq("course_id", courseId)
+      .gte("session_date", now);
+    if (deleteError) console.error("Error deleting future sessions:", deleteError);
+    else {
+      const schedule: Schedule = {
+        startDate: updates.start_date || course.start_date,
+        endDate: updates.end_date !== undefined ? updates.end_date : course.end_date,
+        hasEndDate: updates.end_date !== undefined ? !!updates.end_date : !!course.end_date,
+        selectedDays: updates.selected_days || course.selected_days,
+        sessionTime: updates.session_time || course.session_time,
+        sessionDuration: updates.session_duration || course.session_duration,
+        frequency: updates.frequency || course.frequency,
+      };
+      if (schedule.startDate && schedule.selectedDays?.length) {
+        await createCourseSessions(courseId, schedule);
+      }
+    }
+  } else if (shift) {
+    const { data: future, error: fetchError } = await supabase
+      .from("sessions")
+      .select("*")
+      .eq("course_id", courseId)
+      .gte("session_date", now);
+    if (fetchError) console.error("Error fetching sessions:", fetchError);
+    else if (future?.length) {
+      const results = await Promise.all(
+        future.map((s) => {
+          const date = new Date(s.session_date);
+          if (timeChanged) {
+            const [h, m] = updates.session_time!.split(":");
+            date.setHours(parseInt(h), parseInt(m), 0, 0);
+          }
+          return supabase
+            .from("sessions")
+            .update({
+              session_date: date.toISOString(),
+              updated_at: new Date().toISOString(),
+              ...(durationChanged ? { duration_minutes: updates.session_duration } : {}),
+            })
+            .eq("id", s.id);
+        }),
+      );
+      const failed = results.filter((r) => r.error);
+      if (failed.length) console.error("Some sessions failed to update:", failed);
+    }
+  }
+
+  if (scheduleChanged) {
+    sendCourseScheduleChangeEmails({
+      courseId,
+      courseTitle: updates.title || course.title,
+      instructorName: course.profiles?.full_name || "Instructor",
+      instructorEmail: course.profiles?.email,
+      meetingLink: updates.meeting_link || course.meeting_link,
+      timezone: updates.timezone || course.timezone || "UTC",
+      oldNextSessionDate,
+      newDuration: updates.session_duration || course.session_duration,
+    });
+  }
+  return updated;
+}
+
+export async function deleteCourse(courseId: string, instructorId: string) {
+  if (!courseId || !instructorId) throw new Error("Course ID and instructor ID are required");
+  await requireOwnCourse(courseId, instructorId, "You can only delete your own courses");
+
+  const { data: enrollments, error: enrollmentError } = await supabase
+    .from("enrollments")
+    .select("id")
+    .eq("course_id", courseId)
+    .neq("status", "dropped")
+    .limit(1);
+  if (enrollmentError) console.error("Error checking enrollments:", enrollmentError);
+  if (enrollments?.length) {
+    throw new Error("Cannot delete course with active enrollments. Please contact students first.");
+  }
+
+  // related rows go with it via cascade
+  const { error } = await supabase.from("courses").delete().eq("id", courseId);
+  if (error) throw new Error(`Failed to delete course: ${error.message}`);
+  return true;
+}
+
+export async function getCourseStats(instructorId: string) {
+  if (!instructorId) throw new Error("Instructor ID is required");
+
+  const { data: courses, error } = await supabase
+    .from("courses")
+    .select("id, status, is_published")
+    .eq("instructor_id", instructorId);
+  if (error) throw new Error(`Failed to fetch course stats: ${error.message}`);
+
+  const { data: enrollments, error: enrollmentsError } = await supabase
+    .from("enrollments")
+    .select("course_id")
+    .in(
+      "course_id",
+      courses.map((c) => c.id),
+    );
+  if (enrollmentsError) console.error("Error fetching enrollment stats:", enrollmentsError);
+
+  return {
+    totalCourses: courses.length,
+    publishedCourses: courses.filter((c) => c.is_published).length,
+    draftCourses: courses.filter((c) => !c.is_published).length,
+    totalEnrollments: enrollments ? enrollments.length : 0,
+  };
+}
