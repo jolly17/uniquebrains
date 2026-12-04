@@ -1,15 +1,5 @@
 import { supabase } from '../lib/supabase'
 
-/**
- * Analytics Service - Backend API functions for analytics data
- * Handles fetching and aggregating platform metrics over time
- */
-
-/**
- * Calculate the start date based on time range
- * @param {string} timeRange - Time range (7d, 30d, 90d, 1y, all)
- * @returns {Date|null} Start date or null for 'all'
- */
 function getStartDate(timeRange) {
   const now = new Date()
   
@@ -29,11 +19,6 @@ function getStartDate(timeRange) {
   }
 }
 
-/**
- * Aggregate data by day
- * @param {Array} data - Array of records with created_at timestamps
- * @returns {Array<{date: string, value: number}>} Aggregated data points
- */
 export function aggregateByDay(data) {
   const aggregated = {}
   
@@ -47,11 +32,6 @@ export function aggregateByDay(data) {
     .sort((a, b) => new Date(a.date) - new Date(b.date))
 }
 
-/**
- * Aggregate data by week
- * @param {Array} data - Array of records with created_at timestamps
- * @returns {Array<{date: string, value: number}>} Aggregated data points
- */
 export function aggregateByWeek(data) {
   const aggregated = {}
   
@@ -71,12 +51,6 @@ export function aggregateByWeek(data) {
     .sort((a, b) => new Date(a.date) - new Date(b.date))
 }
 
-/**
- * Calculate percentage change between current and previous period
- * @param {number} current - Current period value
- * @param {number} previous - Previous period value
- * @returns {number} Percentage change
- */
 export function calculatePercentageChange(current, previous) {
   if (previous === 0) {
     return current > 0 ? 100 : 0
@@ -84,11 +58,6 @@ export function calculatePercentageChange(current, previous) {
   return ((current - previous) / previous) * 100
 }
 
-/**
- * Fetch user signups over time
- * @param {string} timeRange - Time range (7d, 30d, 90d, 1y, all)
- * @returns {Promise<Array<{date: string, value: number}>>} User signup data points
- */
 export async function fetchUserSignups(timeRange) {
   try {
     const startDate = getStartDate(timeRange)
@@ -121,11 +90,6 @@ export async function fetchUserSignups(timeRange) {
   }
 }
 
-/**
- * Fetch courses created over time
- * @param {string} timeRange - Time range (7d, 30d, 90d, 1y, all)
- * @returns {Promise<Array<{date: string, value: number}>>} Courses created data points
- */
 export async function fetchCoursesCreated(timeRange) {
   try {
     const startDate = getStartDate(timeRange)
@@ -158,12 +122,6 @@ export async function fetchCoursesCreated(timeRange) {
   }
 }
 
-/**
- * Fetch active students over time
- * Active students are those who have at least one active enrollment
- * @param {string} timeRange - Time range (7d, 30d, 90d, 1y, all)
- * @returns {Promise<Array<{date: string, value: number}>>} Active students data points
- */
 export async function fetchActiveStudents(timeRange) {
   try {
     const startDate = getStartDate(timeRange)
@@ -197,11 +155,6 @@ export async function fetchActiveStudents(timeRange) {
   }
 }
 
-/**
- * Fetch community questions posted over time
- * @param {string} timeRange - Time range (7d, 30d, 90d, 1y, all)
- * @returns {Promise<Array<{date: string, value: number}>>} Community questions data points
- */
 export async function fetchCommunityQuestions(timeRange) {
   try {
     const startDate = getStartDate(timeRange)
@@ -234,11 +187,6 @@ export async function fetchCommunityQuestions(timeRange) {
   }
 }
 
-/**
- * Fetch enrollments over time
- * @param {string} timeRange - Time range (7d, 30d, 90d, 1y, all)
- * @returns {Promise<Array<{date: string, value: number}>>} Enrollment data points
- */
 export async function fetchEnrollmentsOverTime(timeRange) {
   try {
     const startDate = getStartDate(timeRange)
@@ -270,11 +218,6 @@ export async function fetchEnrollmentsOverTime(timeRange) {
   }
 }
 
-/**
- * Fetch care resources created over time
- * @param {string} timeRange - Time range (7d, 30d, 90d, 1y, all)
- * @returns {Promise<Array<{date: string, value: number}>>} Care resource data points
- */
 export async function fetchCareResourcesOverTime(timeRange) {
   try {
     const startDate = getStartDate(timeRange)
@@ -306,11 +249,6 @@ export async function fetchCareResourcesOverTime(timeRange) {
   }
 }
 
-/**
- * Fetch community answers posted over time
- * @param {string} timeRange - Time range (7d, 30d, 90d, 1y, all)
- * @returns {Promise<Array<{date: string, value: number}>>} Community answers data points
- */
 export async function fetchCommunityAnswers(timeRange) {
   try {
     const startDate = getStartDate(timeRange)

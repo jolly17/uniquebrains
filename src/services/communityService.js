@@ -297,11 +297,6 @@ export async function createAnswer(answerData) {
   return data
 }
 
-/**
- * Send answer notification email
- * @param {Object} data - Answer notification data
- * @returns {Promise<void>}
- */
 async function sendAnswerNotificationEmail(data) {
   try {
     const { data: { session } } = await supabase.auth.getSession()
@@ -508,15 +503,4 @@ export async function voteAnswer(answerId, voteType) {
     if (error) throw error
     return data
   }
-}
-
-export async function getUserVotes(userId, questionIds = [], answerIds = []) {
-  const { data, error } = await supabase
-    .from('votes')
-    .select('*')
-    .eq('user_id', userId)
-    .or(`question_id.in.(${questionIds.join(',')}),answer_id.in.(${answerIds.join(',')})`)
-
-  if (error) throw error
-  return data
 }

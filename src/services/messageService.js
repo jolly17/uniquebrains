@@ -1,23 +1,9 @@
 import { supabase } from '../lib/supabase'
 import { getActiveChannels } from './realtimeService'
 
-/**
- * Message Service - Backend API functions for course messaging and chat
- * Handles group chat and one-on-one messaging between instructors and students
- * Requirements: 5.2 (message broadcasting and persistence)
- */
-
 // Get reference to active channels
 const activeChannels = getActiveChannels()
 
-/**
- * Send a message in a course
- * Broadcasts to all channel subscribers via Supabase Realtime
- * @param {string} courseId - Course ID
- * @param {Object} messageData - Message content and metadata
- * @param {string} senderId - Sender user ID
- * @returns {Promise<Object>} Created message
- */
 export async function sendMessage(courseId, messageData, senderId) {
   if (!courseId || !senderId) {
     throw new Error('Course ID and sender ID are required')
@@ -94,12 +80,6 @@ export async function sendMessage(courseId, messageData, senderId) {
   }
 }
 
-/**
- * Send chat notification emails to course participants
- * @param {string} courseId - Course ID
- * @param {Object} message - Message object with sender info
- * @returns {Promise<void>}
- */
 async function sendChatNotificationEmails(courseId, message) {
   try {
     // Get course details including instructor
@@ -171,14 +151,6 @@ async function sendChatNotificationEmails(courseId, message) {
   }
 }
 
-/**
- * Broadcast a message to a course channel using Realtime Broadcast
- * This works without database replication
- * @param {string} courseId - Course ID
- * @param {string} eventType - Event type
- * @param {Object} payload - Message payload
- * @returns {Promise<void>}
- */
 async function broadcastMessageToChannel(courseId, eventType, payload) {
   try {
     const channelName = `course:${courseId}:messages`
@@ -231,14 +203,6 @@ async function broadcastMessageToChannel(courseId, eventType, payload) {
   }
 }
 
-/**
- * Get messages for a course (group chat)
- * @param {string} courseId - Course ID
- * @param {string} userId - Current user ID
- * @param {number} limit - Number of messages to return (default: 50)
- * @param {string} before - Get messages before this timestamp (for pagination)
- * @returns {Promise<Array>} List of messages
- */
 export async function getCourseMessages(courseId, userId, limit = 50, before = null) {
   if (!courseId || !userId) {
     throw new Error('Course ID and user ID are required')
@@ -282,15 +246,6 @@ export async function getCourseMessages(courseId, userId, limit = 50, before = n
   }
 }
 
-/**
- * Get one-on-one conversation between instructor and student
- * @param {string} courseId - Course ID
- * @param {string} userId - Current user ID
- * @param {string} otherUserId - Other participant ID
- * @param {number} limit - Number of messages to return (default: 50)
- * @param {string} before - Get messages before this timestamp (for pagination)
- * @returns {Promise<Array>} List of messages
- */
 export async function getConversation(courseId, userId, otherUserId, limit = 50, before = null) {
   if (!courseId || !userId || !otherUserId) {
     throw new Error('Course ID, user ID, and other user ID are required')
@@ -336,12 +291,6 @@ export async function getConversation(courseId, userId, otherUserId, limit = 50,
   }
 }
 
-/**
- * Get conversation threads for one-on-one courses (instructor view)
- * @param {string} courseId - Course ID
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<Array>} List of conversation threads with last message
- */
 export async function getConversationThreads(courseId, instructorId) {
   if (!courseId || !instructorId) {
     throw new Error('Course ID and instructor ID are required')
@@ -427,146 +376,6 @@ export async function getConversationThreads(courseId, instructorId) {
   }
 }
 
-/**
- * Mark messages as read (for future unread count implementation)
- * @param {string} courseId - Course ID
- * @param {string} userId - User ID
- * @param {string} otherUserId - Other participant ID (for one-on-one)
- * @returns {Promise<boolean>} Success status
- */
-export async function markMessagesAsRead(courseId, userId, otherUserId = null) {
-  if (!courseId || !userId) {
-    throw new Error('Course ID and user ID are required')
-  }
-
-  try {
-    // Verify user has access to this course
-    const hasAccess = await checkCourseAccess(courseId, userId)
-    if (!hasAccess) {
-      throw new Error('Unauthorized: You do not have access to this course')
-    }
-
-    // For now, just log the action (can be expanded to update read status in database)
-    console.log(`User ${userId} marked messages as read in course ${courseId}`, otherUserId ? `with ${otherUserId}` : '(group chat)')
-
-    return true
-  } catch (error) {
-    console.error('Error in markMessagesAsRead:', error)
-    throw error
-  }
-}
-
-/**
- * Get message statistics for instructor dashboard
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<Object>} Message statistics
- */
-export async function getMessageStats(instructorId) {
-  if (!instructorId) {
-    throw new Error('Instructor ID is required')
-  }
-
-  try {
-    // Get message counts for instructor's courses
-    const { data: messages, error } = await supabase
-      .from('messages')
-      .select(`
-        id,
-        created_at,
-        course_id,
-        courses!inner(instructor_id, title, course_type)
-      `)
-      .eq('courses.instructor_id', instructorId)
-
-    if (error) {
-      console.error('Error fetching message stats:', error)
-      throw new Error(`Failed to fetch message stats: ${error.message}`)
-    }
-
-    const now = new Date()
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    const thisWeek = new Date(today.getTime() - (7 * 24 * 60 * 60 * 1000))
-
-    const stats = {
-      totalMessages: messages.length,
-      messagesToday: messages.filter(m => new Date(m.created_at) >= today).length,
-      messagesThisWeek: messages.filter(m => new Date(m.created_at) >= thisWeek).length,
-      messagesByCourse: {}
-    }
-
-    // Group by course
-    messages.forEach(message => {
-      const courseTitle = message.courses.title
-      if (!stats.messagesByCourse[courseTitle]) {
-        stats.messagesByCourse[courseTitle] = 0
-      }
-      stats.messagesByCourse[courseTitle]++
-    })
-
-    return stats
-  } catch (error) {
-    console.error('Error in getMessageStats:', error)
-    throw error
-  }
-}
-
-/**
- * Delete a message (instructor only)
- * @param {string} messageId - Message ID
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<boolean>} Success status
- */
-export async function deleteMessage(messageId, instructorId) {
-  if (!messageId || !instructorId) {
-    throw new Error('Message ID and instructor ID are required')
-  }
-
-  try {
-    // Verify instructor owns the course for this message
-    const { data: message, error: messageError } = await supabase
-      .from('messages')
-      .select(`
-        id,
-        sender_id,
-        course_id,
-        courses!inner(instructor_id)
-      `)
-      .eq('id', messageId)
-      .single()
-
-    if (messageError) {
-      throw new Error(`Message not found: ${messageError.message}`)
-    }
-
-    // Only allow deletion if user is the instructor or the sender
-    if (message.courses.instructor_id !== instructorId && message.sender_id !== instructorId) {
-      throw new Error('Unauthorized: You can only delete your own messages or messages in your courses')
-    }
-
-    const { error: deleteError } = await supabase
-      .from('messages')
-      .delete()
-      .eq('id', messageId)
-
-    if (deleteError) {
-      console.error('Error deleting message:', deleteError)
-      throw new Error(`Failed to delete message: ${deleteError.message}`)
-    }
-
-    return true
-  } catch (error) {
-    console.error('Error in deleteMessage:', error)
-    throw error
-  }
-}
-
-/**
- * Check if user has access to a course (instructor or enrolled student)
- * Supports both direct student enrollments and parent-managed student profiles
- * @param {string} courseId - Course ID
- * @param {string} userId - User ID
- * @returns {Promise<boolean>} Access status
- */
 async function checkCourseAccess(courseId, userId) {
   try {
     console.log('Checking course access:', { courseId, userId })
@@ -610,52 +419,4 @@ async function checkCourseAccess(courseId, userId) {
     console.error('Error checking course access:', error)
     return false
   }
-}
-
-/**
- * Broadcast a custom event to a course channel
- * Used for non-database events like typing indicators
- * @param {string} courseId - Course ID
- * @param {string} eventType - Event type (e.g., 'typing', 'presence_update')
- * @param {Object} payload - Event payload
- * @returns {Promise<void>}
- */
-export async function broadcastEvent(courseId, eventType, payload) {
-  if (!courseId || !eventType) {
-    throw new Error('Course ID and event type are required')
-  }
-
-  try {
-    const channelName = `course:${courseId}:messages`
-    
-    // Get or create channel
-    const channel = supabase.channel(channelName)
-    
-    // Broadcast event
-    await channel.send({
-      type: 'broadcast',
-      event: eventType,
-      payload
-    })
-    
-    console.log(`Event ${eventType} broadcast to ${channelName}`)
-  } catch (error) {
-    console.error('Error broadcasting event:', error)
-    throw error
-  }
-}
-
-/**
- * Send typing indicator to course channel
- * @param {string} courseId - Course ID
- * @param {string} userId - User ID
- * @param {boolean} isTyping - Whether user is typing
- * @returns {Promise<void>}
- */
-export async function sendTypingIndicator(courseId, userId, isTyping) {
-  await broadcastEvent(courseId, 'typing', {
-    user_id: userId,
-    is_typing: isTyping,
-    timestamp: new Date().toISOString()
-  })
 }

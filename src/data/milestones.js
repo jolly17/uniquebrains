@@ -64,28 +64,3 @@ export const MILESTONES = [
 export function getValidMilestoneIds() {
   return MILESTONES.map(m => m.id);
 }
-
-// Helper function to check if a milestone ID is valid
-export function isValidMilestone(milestoneId) {
-  return MILESTONES.some(m => m.id === milestoneId);
-}
-
-export function getMilestoneByPath(path) {
-  return MILESTONES.find(m => m.path === path);
-}
-
-export function getMilestoneById(id) {
-  return MILESTONES.find(m => m.id === id);
-}
-
-export function getNextMilestone(currentId) {
-  const current = MILESTONES.find(m => m.id === currentId);
-  if (!current || current.order === MILESTONES.length) return null;
-  return MILESTONES.find(m => m.order === current.order + 1);
-}
-
-export function getPreviousMilestone(currentId) {
-  const current = MILESTONES.find(m => m.id === currentId);
-  if (!current || current.order === 1) return null;
-  return MILESTONES.find(m => m.order === current.order - 1);
-}

@@ -16,90 +16,23 @@ import { BrowserRouter } from 'react-router-dom'
 // ============================================
 
 describe('Component Tests', () => {
-  describe('EmptyState Component', () => {
-    it('should render with all props', async () => {
-      const { default: EmptyState } = await import('../components/EmptyState')
-      render(
-        <EmptyState
-          icon="🎉"
-          title="Test Title"
-          description="Test Description"
-          actionText="Click Me"
-          onAction={vi.fn()}
-        />
-      )
-      
-      expect(screen.getByText('🎉')).toBeInTheDocument()
-      expect(screen.getByText('Test Title')).toBeInTheDocument()
-      expect(screen.getByText('Test Description')).toBeInTheDocument()
-      expect(screen.getByText('Click Me')).toBeInTheDocument()
+  describe('ErrorState Component', () => {
+    it('should render message and retry', async () => {
+      const { default: ErrorState } = await import('../components/ErrorState')
+      const onRetry = vi.fn()
+      render(<ErrorState message="Course not found" onRetry={onRetry} />)
+
+      expect(screen.getByText('Course not found')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+      expect(onRetry).toHaveBeenCalled()
     })
 
-    it('should render without action button', async () => {
-      const { default: EmptyState } = await import('../components/EmptyState')
-      render(
-        <EmptyState
-          icon="📚"
-          title="No courses yet"
-          description="You haven't enrolled in any courses"
-        />
-      )
-      
-      expect(screen.getByText(/No courses yet/i)).toBeInTheDocument()
+    it('should hide retry without a handler', async () => {
+      const { default: ErrorState } = await import('../components/ErrorState')
+      render(<ErrorState />)
+
+      expect(screen.getByText('Something went wrong')).toBeInTheDocument()
       expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('Skeleton Component', () => {
-    it('should render skeleton loader', async () => {
-      const { Skeleton } = await import('../components/Skeleton')
-      const { container } = render(<Skeleton width="100px" height="20px" />)
-      
-      expect(container.querySelector('.skeleton')).toBeInTheDocument()
-    })
-
-    it('should render card skeleton', async () => {
-      const { SkeletonCard } = await import('../components/Skeleton')
-      const { container } = render(<SkeletonCard />)
-      
-      expect(container.querySelector('.skeleton-card')).toBeInTheDocument()
-    })
-
-    it('should render skeleton list', async () => {
-      const { SkeletonList } = await import('../components/Skeleton')
-      const { container } = render(<SkeletonList count={3} />)
-      
-      expect(container.querySelectorAll('.skeleton-card').length).toBe(3)
-    })
-  })
-
-  describe('Toast Component', () => {
-    it('should render toast message', async () => {
-      const { Toast } = await import('../components/Toast')
-      render(
-        <Toast
-          message="Test message"
-          type="success"
-          onClose={vi.fn()}
-        />
-      )
-      
-      expect(screen.getByText('Test message')).toBeInTheDocument()
-    })
-
-    it('should render different toast types', async () => {
-      const { Toast } = await import('../components/Toast')
-      
-      const { rerender } = render(
-        <Toast message="Success" type="success" onClose={vi.fn()} />
-      )
-      expect(screen.getByText('Success')).toBeInTheDocument()
-      
-      rerender(<Toast message="Error" type="error" onClose={vi.fn()} />)
-      expect(screen.getByText('Error')).toBeInTheDocument()
-      
-      rerender(<Toast message="Warning" type="warning" onClose={vi.fn()} />)
-      expect(screen.getByText('Warning')).toBeInTheDocument()
     })
   })
 
@@ -158,9 +91,9 @@ describe('Component Tests', () => {
   describe('StarRating Component', () => {
     it('should render star rating', async () => {
       const { default: StarRating } = await import('../components/StarRating')
-      const { container } = render(<StarRating rating={4.5} />)
-      
-      expect(container.querySelector('.star-rating')).toBeInTheDocument()
+      render(<StarRating rating={4.5} />)
+
+      expect(screen.getByRole('img', { name: '4.5 out of 5 stars' })).toBeInTheDocument()
     })
   })
 
@@ -253,14 +186,6 @@ describe('Utility Tests', () => {
 // ============================================
 
 describe('Data Tests', () => {
-  describe('Constants', () => {
-    it('should export constants', async () => {
-      const constants = await import('../data/constants')
-      
-      expect(constants).toBeDefined()
-    })
-  })
-
   describe('Milestones', () => {
     it('should export milestones data', async () => {
       const { MILESTONES } = await import('../data/milestones')
@@ -313,14 +238,6 @@ describe('Service Tests', () => {
     })
   })
 
-  describe('Access Service', () => {
-    it('should export access service functions', async () => {
-      const accessService = await import('../services/accessService')
-      
-      expect(accessService).toBeDefined()
-    })
-  })
-
   describe('Enrollment Service', () => {
     it('should export enrollment service functions', async () => {
       const enrollmentService = await import('../services/enrollmentService')
@@ -364,15 +281,11 @@ describe('Integration Tests', () => {
     it('should import all components without errors', async () => {
       const Layout = await import('../components/Layout')
       const CourseCard = await import('../components/CourseCard')
-      const EmptyState = await import('../components/EmptyState')
-      const Skeleton = await import('../components/Skeleton')
-      const Toast = await import('../components/Toast')
+      const ErrorState = await import('../components/ErrorState')
       
       expect(Layout.default).toBeDefined()
       expect(CourseCard.default).toBeDefined()
-      expect(EmptyState.default).toBeDefined()
-      expect(Skeleton.Skeleton).toBeDefined()
-      expect(Toast.Toast).toBeDefined()
+      expect(ErrorState.default).toBeDefined()
     })
 
     it('should import auth context without errors', async () => {

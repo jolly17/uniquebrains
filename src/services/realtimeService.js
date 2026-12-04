@@ -1,22 +1,9 @@
 import { supabase } from '../lib/supabase'
 
-/**
- * Realtime Service - Manages WebSocket connections and real-time features
- * Requirements: 5.1 (WebSocket connections), 5.4 (presence detection)
- */
-
 // Store active channels and subscriptions
 const activeChannels = new Map()
 const presenceStates = new Map()
 
-/**
- * Set up a realtime channel for course messages using Broadcast
- * Works without database replication
- * @param {string} courseId - Course ID
- * @param {Object} callbacks - Event callbacks
- * @param {Function} callbacks.onMessage - Called when new message is received
- * @returns {Object} Channel object with unsubscribe method
- */
 export function setupCourseMessageChannel(courseId, callbacks = {}) {
   if (!courseId) {
     throw new Error('Course ID is required')
@@ -87,72 +74,6 @@ export function setupCourseMessageChannel(courseId, callbacks = {}) {
   return channelWrapper
 }
 
-/**
- * Set up a realtime channel for user notifications
- * @param {string} userId - User ID
- * @param {Function} onNotification - Called when new notification is received
- * @returns {Object} Channel object with unsubscribe method
- */
-export function setupNotificationChannel(userId, onNotification) {
-  if (!userId) {
-    throw new Error('User ID is required')
-  }
-
-  const channelName = `user:${userId}:notifications`
-  
-  // Check if channel already exists
-  if (activeChannels.has(channelName)) {
-    console.warn(`Channel ${channelName} already exists, returning existing channel`)
-    return activeChannels.get(channelName)
-  }
-
-  // Create channel
-  const channel = supabase
-    .channel(channelName)
-    .on(
-      'postgres_changes',
-      {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'notifications',
-        filter: `user_id=eq.${userId}`
-      },
-      (payload) => {
-        console.log('New notification received:', payload)
-        if (onNotification) {
-          onNotification(payload.new)
-        }
-      }
-    )
-    .subscribe((status) => {
-      console.log(`Channel ${channelName} status:`, status)
-    })
-
-  // Store channel reference
-  const channelWrapper = {
-    channel,
-    unsubscribe: async () => {
-      await supabase.removeChannel(channel)
-      activeChannels.delete(channelName)
-      console.log(`Channel ${channelName} unsubscribed`)
-    }
-  }
-
-  activeChannels.set(channelName, channelWrapper)
-  return channelWrapper
-}
-
-/**
- * Set up presence tracking for a course
- * @param {string} courseId - Course ID
- * @param {string} userId - Current user ID
- * @param {Object} userInfo - User information to share (name, role, etc.)
- * @param {Object} callbacks - Event callbacks
- * @param {Function} callbacks.onJoin - Called when user joins
- * @param {Function} callbacks.onLeave - Called when user leaves
- * @param {Function} callbacks.onSync - Called when presence state syncs
- * @returns {Object} Presence object with track/untrack methods
- */
 export function setupPresenceTracking(courseId, userId, userInfo = {}, callbacks = {}) {
   if (!courseId || !userId) {
     throw new Error('Course ID and user ID are required')
@@ -235,78 +156,10 @@ export function setupPresenceTracking(courseId, userId, userInfo = {}, callbacks
   return presenceWrapper
 }
 
-/**
- * Set up a generic realtime channel for content updates
- * @param {string} courseId - Course ID
- * @param {string} contentType - Type of content (homework, resources, sessions)
- * @param {Object} callbacks - Event callbacks
- * @returns {Object} Channel object with unsubscribe method
- */
-export function setupContentUpdateChannel(courseId, contentType, callbacks = {}) {
-  if (!courseId || !contentType) {
-    throw new Error('Course ID and content type are required')
-  }
-
-  const channelName = `course:${courseId}:${contentType}`
-  
-  // Check if channel already exists
-  if (activeChannels.has(channelName)) {
-    console.warn(`Channel ${channelName} already exists, returning existing channel`)
-    return activeChannels.get(channelName)
-  }
-
-  // Create channel
-  const channel = supabase
-    .channel(channelName)
-    .on(
-      'postgres_changes',
-      {
-        event: '*',
-        schema: 'public',
-        table: contentType,
-        filter: `course_id=eq.${courseId}`
-      },
-      (payload) => {
-        console.log(`${contentType} update:`, payload)
-        
-        const eventType = payload.eventType.toLowerCase()
-        const callbackName = `on${eventType.charAt(0).toUpperCase() + eventType.slice(1)}`
-        
-        if (callbacks[callbackName]) {
-          callbacks[callbackName](payload.new || payload.old, payload)
-        }
-      }
-    )
-    .subscribe((status) => {
-      console.log(`Channel ${channelName} status:`, status)
-    })
-
-  // Store channel reference
-  const channelWrapper = {
-    channel,
-    unsubscribe: async () => {
-      await supabase.removeChannel(channel)
-      activeChannels.delete(channelName)
-      console.log(`Channel ${channelName} unsubscribed`)
-    }
-  }
-
-  activeChannels.set(channelName, channelWrapper)
-  return channelWrapper
-}
-
-/**
- * Get all active channels
- * @returns {Map} Map of active channels
- */
 export function getActiveChannels() {
   return activeChannels
 }
 
-/**
- * Unsubscribe from all active channels
- * @returns {Promise<void>}
- */
 export async function unsubscribeAll() {
   console.log(`Unsubscribing from ${activeChannels.size} channels`)
   
@@ -323,20 +176,6 @@ export async function unsubscribeAll() {
   console.log('All channels unsubscribed')
 }
 
-/**
- * Check if a channel is active
- * @param {string} channelName - Channel name
- * @returns {boolean}
- */
-export function isChannelActive(channelName) {
-  return activeChannels.has(channelName)
-}
-
-/**
- * Connection Manager - Handles connection/disconnection and reconnection logic
- * Requirements: 5.3 (connection management), 5.5 (resource cleanup)
- */
-
 // Connection state tracking
 let connectionState = 'disconnected'
 let reconnectAttempts = 0
@@ -344,19 +183,6 @@ const MAX_RECONNECT_ATTEMPTS = 5
 const RECONNECT_DELAY_MS = 2000
 let reconnectTimer = null
 
-/**
- * Get current connection state
- * @returns {string} Connection state (connected, connecting, disconnected, error)
- */
-export function getConnectionState() {
-  return connectionState
-}
-
-/**
- * Handle connection state changes
- * @param {string} newState - New connection state
- * @param {Function} onStateChange - Callback for state changes
- */
 function handleConnectionStateChange(newState, onStateChange) {
   if (connectionState !== newState) {
     const oldState = connectionState
@@ -369,82 +195,6 @@ function handleConnectionStateChange(newState, onStateChange) {
   }
 }
 
-/**
- * Initialize connection monitoring
- * @param {Object} options - Configuration options
- * @param {Function} options.onStateChange - Called when connection state changes
- * @param {Function} options.onReconnect - Called when reconnection succeeds
- * @param {Function} options.onReconnectFailed - Called when reconnection fails
- * @returns {Object} Connection manager with control methods
- */
-export function initializeConnectionManager(options = {}) {
-  const { onStateChange, onReconnect, onReconnectFailed } = options
-
-  // Monitor Supabase realtime connection
-  const connectionMonitor = supabase.realtime.onAuthStateChange((event, session) => {
-    console.log('Auth state change:', event, session ? 'authenticated' : 'not authenticated')
-    
-    if (event === 'SIGNED_IN') {
-      handleConnectionStateChange('connected', onStateChange)
-      reconnectAttempts = 0
-    } else if (event === 'SIGNED_OUT') {
-      handleConnectionStateChange('disconnected', onStateChange)
-      // Clean up all channels on sign out
-      unsubscribeAll()
-    }
-  })
-
-  // Set up connection monitoring
-  const checkConnection = () => {
-    const channels = supabase.getChannels()
-    const hasActiveChannels = channels.length > 0
-    
-    if (hasActiveChannels) {
-      const allConnected = channels.every(ch => ch.state === 'joined')
-      
-      if (allConnected) {
-        handleConnectionStateChange('connected', onStateChange)
-        reconnectAttempts = 0
-      } else {
-        handleConnectionStateChange('connecting', onStateChange)
-      }
-    }
-  }
-
-  // Check connection periodically
-  const connectionCheckInterval = setInterval(checkConnection, 5000)
-
-  return {
-    disconnect: async () => {
-      console.log('Disconnecting all channels')
-      clearInterval(connectionCheckInterval)
-      if (reconnectTimer) {
-        clearTimeout(reconnectTimer)
-        reconnectTimer = null
-      }
-      await unsubscribeAll()
-      handleConnectionStateChange('disconnected', onStateChange)
-    },
-    reconnect: async () => {
-      console.log('Manual reconnection triggered')
-      await attemptReconnection(onReconnect, onReconnectFailed)
-    },
-    getState: () => connectionState,
-    cleanup: () => {
-      clearInterval(connectionCheckInterval)
-      if (reconnectTimer) {
-        clearTimeout(reconnectTimer)
-      }
-    }
-  }
-}
-
-/**
- * Attempt to reconnect all channels
- * @param {Function} onSuccess - Called when reconnection succeeds
- * @param {Function} onFailure - Called when reconnection fails
- * @returns {Promise<boolean>} Success status
- */
 async function attemptReconnection(onSuccess, onFailure) {
   if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
     console.error('Max reconnection attempts reached')
@@ -510,44 +260,4 @@ async function attemptReconnection(onSuccess, onFailure) {
     
     return false
   }
-}
-
-/**
- * Handle disconnection and cleanup
- * @param {string} channelName - Optional specific channel to disconnect
- * @returns {Promise<void>}
- */
-export async function handleDisconnection(channelName = null) {
-  console.log('Handling disconnection', channelName || 'all channels')
-  
-  if (channelName) {
-    // Disconnect specific channel
-    const channelWrapper = activeChannels.get(channelName)
-    if (channelWrapper) {
-      await channelWrapper.unsubscribe()
-    }
-  } else {
-    // Disconnect all channels
-    await unsubscribeAll()
-  }
-  
-  // Clean up resources
-  if (!channelName) {
-    handleConnectionStateChange('disconnected')
-    reconnectAttempts = 0
-    if (reconnectTimer) {
-      clearTimeout(reconnectTimer)
-      reconnectTimer = null
-    }
-  }
-}
-
-/**
- * Clean up resources on page unload
- * Should be called in component cleanup (useEffect return)
- * @returns {Promise<void>}
- */
-export async function cleanupOnUnload() {
-  console.log('Cleaning up realtime resources')
-  await handleDisconnection()
 }

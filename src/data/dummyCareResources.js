@@ -325,26 +325,3 @@ export const AVAILABLE_COUNTRIES = [
     zoom: 6
   }
 ];
-
-export const AVAILABLE_TAGS = [
-  'autism',
-  'ADHD',
-  'dyslexia',
-  'dyscalculia',
-  'anxiety',
-  'assessment',
-  'early intervention'
-];
-
-export const AVAILABLE_CONDITIONS = [
-  'Autism Spectrum Disorder',
-  'ADHD',
-  'Dyslexia',
-  'Dyscalculia',
-  'Anxiety',
-  'Sensory Processing Disorder',
-  'Down Syndrome',
-  'Cerebral Palsy',
-  'Intellectual Disability',
-  'Speech & Language Delay'
-];

@@ -1,14 +1,5 @@
 import { supabase } from '../lib/supabase'
 
-/**
- * Enrollment Service - Backend API functions for course enrollment management
- * Handles student enrollments, progress tracking, and course access
- */
-
-/**
- * Send enrollment email notification via Edge Function
- * @param {Object} emailData - Email notification data
- */
 async function sendEnrollmentEmail(emailData) {
   try {
     console.log('=== Sending Enrollment Email ===')
@@ -37,12 +28,6 @@ async function sendEnrollmentEmail(emailData) {
   }
 }
 
-/**
- * Enroll a student in a course
- * @param {string} courseId - Course ID
- * @param {string} studentId - Student user ID
- * @returns {Promise<Object>} Created enrollment
- */
 export async function enrollStudent(courseId, studentId) {
   if (!courseId) {
     throw new Error('Course ID is required')
@@ -257,13 +242,7 @@ export async function enrollStudent(courseId, studentId) {
   }
 }
 
-/**
- * Get enrollments for a student
- * @param {string} studentId - Student user ID
- * @param {string} status - Filter by status (optional)
- * @returns {Promise<Array>} List of student enrollments
- */
-export async function getStudentEnrollments(studentId, status = null) {
+export async function getStudentEnrollments(studentId, status) {
   if (!studentId) {
     throw new Error('Student ID is required')
   }
@@ -306,12 +285,6 @@ export async function getStudentEnrollments(studentId, status = null) {
   }
 }
 
-/**
- * Get enrollments for a course (instructor view)
- * @param {string} courseId - Course ID
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<Array>} List of course enrollments with student info
- */
 export async function getCourseEnrollments(courseId, instructorId) {
   if (!courseId || !instructorId) {
     throw new Error('Course ID and instructor ID are required')
@@ -363,78 +336,6 @@ export async function getCourseEnrollments(courseId, instructorId) {
   }
 }
 
-/**
- * Update enrollment status or progress
- * @param {string} enrollmentId - Enrollment ID
- * @param {Object} updates - Fields to update
- * @param {string} instructorId - Instructor user ID (for authorization)
- * @returns {Promise<Object>} Updated enrollment
- */
-export async function updateEnrollment(enrollmentId, updates, instructorId) {
-  if (!enrollmentId || !instructorId) {
-    throw new Error('Enrollment ID and instructor ID are required')
-  }
-
-  try {
-    // Verify instructor owns the course for this enrollment
-    const { data: enrollment, error: enrollmentError } = await supabase
-      .from('enrollments')
-      .select(`
-        id,
-        student_id,
-        course_id,
-        courses!inner(instructor_id)
-      `)
-      .eq('id', enrollmentId)
-      .single()
-
-    if (enrollmentError) {
-      throw new Error(`Enrollment not found: ${enrollmentError.message}`)
-    }
-
-    if (enrollment.courses.instructor_id !== instructorId) {
-      throw new Error('Unauthorized: You can only update enrollments for your own courses')
-    }
-
-    // Prepare update data
-    const updateData = {
-      ...updates
-    }
-
-    // Set completion date if status is being changed to completed
-    if (updates.status === 'completed' && !updates.completed_at) {
-      updateData.completed_at = new Date().toISOString()
-    }
-
-    const { data: updatedEnrollment, error: updateError } = await supabase
-      .from('enrollments')
-      .update(updateData)
-      .eq('id', enrollmentId)
-      .select(`
-        *,
-        profiles!student_id(id, full_name, avatar_url),
-        courses!inner(id, title)
-      `)
-      .single()
-
-    if (updateError) {
-      console.error('Error updating enrollment:', updateError)
-      throw new Error(`Failed to update enrollment: ${updateError.message}`)
-    }
-
-    return updatedEnrollment
-  } catch (error) {
-    console.error('Error in updateEnrollment:', error)
-    throw error
-  }
-}
-
-/**
- * Withdraw/unenroll a student from a course
- * @param {string} courseId - Course ID
- * @param {string} studentId - Student user ID
- * @returns {Promise<boolean>} Success status
- */
 export async function withdrawStudent(courseId, studentId) {
   if (!courseId || !studentId) {
     throw new Error('Course ID and student ID are required')
@@ -530,11 +431,6 @@ export async function withdrawStudent(courseId, studentId) {
   }
 }
 
-/**
- * Get enrollment statistics for instructor dashboard
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<Object>} Enrollment statistics
- */
 export async function getEnrollmentStats(instructorId) {
   if (!instructorId) {
     throw new Error('Instructor ID is required')
@@ -602,12 +498,6 @@ export async function getEnrollmentStats(instructorId) {
   }
 }
 
-/**
- * Check if a student is enrolled in a course
- * @param {string} courseId - Course ID
- * @param {string} studentId - Student user ID
- * @returns {Promise<Object|null>} Enrollment object or null if not enrolled
- */
 export async function checkEnrollment(courseId, studentId) {
   if (!courseId || !studentId) {
     throw new Error('Course ID and student ID are required')
@@ -626,66 +516,5 @@ export async function checkEnrollment(courseId, studentId) {
   } catch (error) {
     console.error('Error in checkEnrollment:', error)
     return null
-  }
-}
-
-/**
- * Get course completion rate
- * @param {string} courseId - Course ID
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<Object>} Completion statistics
- */
-export async function getCourseCompletionRate(courseId, instructorId) {
-  if (!courseId || !instructorId) {
-    throw new Error('Course ID and instructor ID are required')
-  }
-
-  try {
-    // Verify instructor owns the course
-    const { data: course, error: courseError } = await supabase
-      .from('courses')
-      .select('instructor_id, title')
-      .eq('id', courseId)
-      .single()
-
-    if (courseError) {
-      throw new Error(`Course not found: ${courseError.message}`)
-    }
-
-    if (course.instructor_id !== instructorId) {
-      throw new Error('Unauthorized: You can only view completion rates for your own courses')
-    }
-
-    // Get enrollment statistics
-    const { data: enrollments, error } = await supabase
-      .from('enrollments')
-      .select('status, progress')
-      .eq('course_id', courseId)
-
-    if (error) {
-      console.error('Error fetching completion rate:', error)
-      throw new Error(`Failed to fetch completion rate: ${error.message}`)
-    }
-
-    const total = enrollments.length
-    const completed = enrollments.filter(e => e.status === 'completed').length
-    const active = enrollments.filter(e => e.status === 'active').length
-    
-    // Calculate average progress for active students
-    const activeEnrollments = enrollments.filter(e => e.status === 'active')
-    const averageProgress = activeEnrollments.length > 0
-      ? Math.round(activeEnrollments.reduce((sum, e) => sum + (e.progress || 0), 0) / activeEnrollments.length)
-      : 0
-
-    return {
-      totalEnrollments: total,
-      completedEnrollments: completed,
-      activeEnrollments: active,
-      completionRate: total > 0 ? Math.round((completed / total) * 100) : 0,
-      averageProgress
-    }
-  } catch (error) {
-    console.error('Error in getCourseCompletionRate:', error)
-    throw error
   }
 }

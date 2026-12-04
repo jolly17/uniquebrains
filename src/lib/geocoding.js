@@ -683,17 +683,3 @@ async function geocodeWithMapbox(address) {
   const [lng, lat] = data.features[0].center;
   return { lat, lng };
 }
-
-/**
- * Clear the geocoding cache
- */
-export function clearGeocodeCache() {
-  geocodeCache.clear();
-}
-
-/**
- * Get cache size
- */
-export function getGeocodeCacheSize() {
-  return geocodeCache.size;
-}

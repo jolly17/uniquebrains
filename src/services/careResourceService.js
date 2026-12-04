@@ -2,20 +2,6 @@ import { supabase } from '../lib/supabase'
 import { handleSupabaseError } from '../lib/errorHandler'
 import { geocodeAddress } from '../lib/geocoding'
 
-/**
- * Care Resource Service - Backend API functions for care resource management
- * Handles all care resource-related database operations with proper error handling
- * Requirements: 6.1, 6.2, 6.4, 6.5
- */
-
-/**
- * Calculate distance between two coordinates using Haversine formula
- * @param {number} lat1 - Latitude of first point
- * @param {number} lon1 - Longitude of first point
- * @param {number} lat2 - Latitude of second point
- * @param {number} lon2 - Longitude of second point
- * @returns {number} Distance in miles
- */
 function calculateDistance(lat1, lon1, lat2, lon2) {
   const R = 3959 // Earth's radius in miles
   const dLat = (lat2 - lat1) * Math.PI / 180
@@ -28,9 +14,6 @@ function calculateDistance(lat1, lon1, lat2, lon2) {
   return R * c
 }
 
-/**
- * Fallback function when RPC is not available
- */
 async function getResourcesFallback({
   milestone,
   latitude,
@@ -112,24 +95,10 @@ async function getResourcesFallback({
   }
 }
 
-/**
- * Fetch resources by milestone and optional location
- * Uses PostGIS for geographic queries
- * @param {Object} params - Query parameters
- * @param {string} params.milestone - Milestone type (diagnosis, therapies, etc.)
- * @param {number} [params.latitude] - Latitude for location-based filtering
- * @param {number} [params.longitude] - Longitude for location-based filtering
- * @param {number} [params.radiusMiles=50] - Search radius in miles
- * @param {string[]} [params.tags=[]] - Filter by tags
- * @param {boolean} [params.verifiedOnly=false] - Filter to verified resources only
- * @param {number} [params.limit=50] - Maximum number of results
- * @param {number} [params.offset=0] - Pagination offset
- * @returns {Promise<Array>} List of resources
- */
 export async function getResourcesByMilestoneAndLocation({
   milestone,
-  latitude,
-  longitude,
+  latitude = undefined,
+  longitude = undefined,
   radiusMiles = 50,
   tags = [],
   verifiedOnly = false,
@@ -153,19 +122,6 @@ export async function getResourcesByMilestoneAndLocation({
   })
 }
 
-/**
- * Update a resource's address and re-geocode it to get new coordinates.
- * Admin-only operation.
- * 
- * @param {string} resourceId - The resource ID to update
- * @param {Object} addressFields - New address fields
- * @param {string} addressFields.address - Street address
- * @param {string} [addressFields.city] - City
- * @param {string} [addressFields.state] - State/province
- * @param {string} [addressFields.zip_code] - Postal code
- * @param {string} addressFields.country - Country code (2-letter ISO)
- * @returns {Promise<Object>} Updated resource with new coordinates
- */
 export async function updateResourceAddress(resourceId, addressFields) {
   if (!resourceId) {
     throw new Error('Resource ID is required')

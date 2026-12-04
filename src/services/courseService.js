@@ -3,13 +3,6 @@ import { handleSupabaseError } from '../lib/errorHandler'
 import { convertTo24HourFormat, convertTo24HourParts } from '../utils/timezoneUtils'
 import * as Sentry from '@sentry/react'
 
-/**
- * Send course schedule change notification emails to all enrolled students
- * Called when an instructor modifies the course schedule (time, duration, days, etc.)
- * which affects all future sessions
- * @param {Object} data - Course schedule change data
- * @returns {Promise<void>}
- */
 async function sendCourseScheduleChangeEmails(data) {
   try {
     // Fetch all enrolled students' emails for this course
@@ -98,17 +91,6 @@ async function sendCourseScheduleChangeEmails(data) {
   }
 }
 
-/**
- * Course Service - Backend API functions for course management
- * Handles all course-related database operations with proper error handling
- */
-
-/**
- * Create a new course with sessions (if applicable)
- * @param {Object} courseData - Course information
- * @param {Object} user - Current authenticated user
- * @returns {Promise<Object>} Created course with sessions
- */
 export async function createCourse(courseData, user) {
   if (!user) {
     throw new Error('Authentication required to create a course')
@@ -187,12 +169,6 @@ export async function createCourse(courseData, user) {
   }
 }
 
-/**
- * Create sessions for a group course
- * @param {string} courseId - Course ID
- * @param {Object} scheduleData - Schedule information
- * @returns {Promise<Array>} Created sessions
- */
 async function createCourseSessions(courseId, scheduleData) {
   const sessions = []
   const startDate = new Date(scheduleData.startDate)
@@ -345,11 +321,6 @@ async function createCourseSessions(courseId, scheduleData) {
   return []
 }
 
-/**
- * Get courses for an instructor
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<Array>} List of instructor's courses with timeline info
- */
 export async function getInstructorCourses(instructorId) {
   if (!instructorId) {
     throw new Error('Instructor ID is required')
@@ -379,10 +350,6 @@ export async function getInstructorCourses(instructorId) {
   }
 }
 
-/**
- * Get all published courses (for marketplace)
- * @returns {Promise<Array>} List of published courses
- */
 export async function getAllPublishedCourses() {
   try {
     // Add breadcrumb for debugging
@@ -471,11 +438,6 @@ export async function getAllPublishedCourses() {
   }
 }
 
-/**
- * Get a single course by ID
- * @param {string} courseId - Course ID
- * @returns {Promise<Object>} Course details
- */
 export async function getCourseById(courseId) {
   if (!courseId) {
     throw new Error('Course ID is required')
@@ -539,13 +501,6 @@ export async function getCourseById(courseId) {
   }
 }
 
-/**
- * Update course information
- * @param {string} courseId - Course ID
- * @param {Object} updates - Fields to update
- * @param {string} instructorId - Instructor user ID (for authorization)
- * @returns {Promise<Object>} Updated course
- */
 export async function updateCourse(courseId, updates, instructorId) {
   if (!courseId || !instructorId) {
     throw new Error('Course ID and instructor ID are required')
@@ -729,38 +684,6 @@ export async function updateCourse(courseId, updates, instructorId) {
   }
 }
 
-/**
- * Publish a course (make it visible to students)
- * @param {string} courseId - Course ID
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<Object>} Updated course
- */
-export async function publishCourse(courseId, instructorId) {
-  return updateCourse(courseId, { 
-    is_published: true, 
-    status: 'published' 
-  }, instructorId)
-}
-
-/**
- * Unpublish a course (hide from students)
- * @param {string} courseId - Course ID
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<Object>} Updated course
- */
-export async function unpublishCourse(courseId, instructorId) {
-  return updateCourse(courseId, { 
-    is_published: false, 
-    status: 'draft' 
-  }, instructorId)
-}
-
-/**
- * Delete a course and all related data
- * @param {string} courseId - Course ID
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<boolean>} Success status
- */
 export async function deleteCourse(courseId, instructorId) {
   if (!courseId || !instructorId) {
     throw new Error('Course ID and instructor ID are required')
@@ -816,11 +739,6 @@ export async function deleteCourse(courseId, instructorId) {
   }
 }
 
-/**
- * Get course statistics for instructor dashboard
- * @param {string} instructorId - Instructor user ID
- * @returns {Promise<Object>} Course statistics
- */
 export async function getCourseStats(instructorId) {
   if (!instructorId) {
     throw new Error('Instructor ID is required')
