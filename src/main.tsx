@@ -10,7 +10,7 @@ import { ThemeProvider } from "./components/theme-provider";
 initSentry();
 
 if (import.meta.env.DEV) {
-  import("./utils/makeAdmin.js");
+  import("./utils/makeAdmin");
 }
 
 const rootElement = document.getElementById("root");

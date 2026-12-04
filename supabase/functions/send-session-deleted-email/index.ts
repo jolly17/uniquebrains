@@ -1,10 +1,7 @@
 // Supabase Edge Function for sending session deletion notification emails
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { activeStudentEmails, db, escapeAll, fullName, handle, HttpError, isAdmin, json, plain, requireUser, sendEmail } from '../_shared/guard.ts'
 
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL')
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
 interface SessionDeletedData {
   sessionTitle: string
@@ -15,51 +12,37 @@ interface SessionDeletedData {
   studentEmails: string[]
 }
 
-serve(async (req) => {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  }
+// the session row is already gone, so the instructor sends its title and date.
+// the function checks they teach the course and finds the students itself
+serve(handle(async (req) => {
+  const userId = await requireUser(req)
+  const body = await req.json()
+  if (typeof body.courseId !== 'string') throw new HttpError(400, 'courseId is required')
 
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
+  const { data: course } = await db
+    .from('courses')
+    .select('title, instructor_id, profiles!instructor_id(full_name, first_name, last_name)')
+    .eq('id', body.courseId)
+    .maybeSingle()
+  if (!course) throw new HttpError(404, 'Course not found')
+  if (course.instructor_id !== userId && !(await isAdmin(userId))) throw new HttpError(403, 'Not allowed')
 
-  try {
-    const data: SessionDeletedData = await req.json()
+  const studentEmails = await activeStudentEmails(body.courseId)
+  if (!studentEmails.length) return json({ success: true, message: 'No students to notify' })
 
-    if (!data.studentEmails || data.studentEmails.length === 0) {
-      return new Response(
-        JSON.stringify({ success: true, message: 'No students to notify' }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    // Send a single email with BCC to all students to avoid rate limits
-    try {
-      await sendSessionDeletedEmail(data)
-      
-      return new Response(
-        JSON.stringify({ success: true, emailsSent: data.studentEmails.length }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    } catch (error) {
-      console.error('Failed to send email:', error)
-      return new Response(
-        JSON.stringify({ error: error.message }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-  } catch (error) {
-    console.error('Error:', error)
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-  }
-})
+  await sendSessionDeletedEmail({
+    sessionTitle: plain(body.sessionTitle),
+    sessionDate: String(body.sessionDate ?? ''),
+    courseTitle: course.title,
+    courseId: body.courseId,
+    instructorName: fullName(course.profiles as never),
+    studentEmails,
+  })
+  return json({ success: true, emailsSent: studentEmails.length })
+}))
 
 async function sendSessionDeletedEmail(data: SessionDeletedData) {
+  const h = escapeAll(data)
   const html = `
     <!DOCTYPE html>
     <html>
@@ -85,9 +68,9 @@ async function sendSessionDeletedEmail(data: SessionDeletedData) {
           <p>We're writing to inform you that a session has been cancelled by your instructor:</p>
           
           <div class="session-details">
-            <h3 style="margin-top: 0; color: #dc2626;">${data.sessionTitle}</h3>
-            <p><strong>Course:</strong> ${data.courseTitle}</p>
-            <p><strong>Instructor:</strong> ${data.instructorName}</p>
+            <h3 style="margin-top: 0; color: #dc2626;">${h.sessionTitle}</h3>
+            <p><strong>Course:</strong> ${h.courseTitle}</p>
+            <p><strong>Instructor:</strong> ${h.instructorName}</p>
             <p><strong>Originally scheduled:</strong> ${new Date(data.sessionDate).toLocaleString('en-US', { 
               weekday: 'long', 
               year: 'numeric', 
@@ -100,7 +83,7 @@ async function sendSessionDeletedEmail(data: SessionDeletedData) {
           
           <p>Please check your course page for any updates or rescheduled sessions.</p>
           
-          <a href="https://uniquebrains.org/learn/course/${data.courseId}" class="button" style="color: #ffffff !important;">View Course</a>
+          <a href="https://uniquebrains.org/learn/course/${h.courseId}" class="button" style="color: #ffffff !important;">View Course</a>
           
           <p>If you have any questions, please contact your instructor or reach out to us at <a href="mailto:hello@uniquebrains.org">hello@uniquebrains.org</a></p>
           
@@ -123,39 +106,4 @@ async function sendSessionDeletedEmail(data: SessionDeletedData) {
     subject: `Session Cancelled: ${data.sessionTitle}`,
     html,
   })
-}
-
-async function sendEmail({ to, bcc, subject, html }: { to: string; bcc?: string[]; subject: string; html: string }) {
-  if (!RESEND_API_KEY) {
-    throw new Error('RESEND_API_KEY environment variable is not set')
-  }
-
-  const emailData: any = {
-    from: 'UniqueBrains <hello@uniquebrains.org>',
-    to: [to],
-    subject,
-    html,
-    reply_to: 'hello@uniquebrains.org',
-  }
-
-  // Add BCC if provided
-  if (bcc && bcc.length > 0) {
-    emailData.bcc = bcc
-  }
-
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-    },
-    body: JSON.stringify(emailData),
-  })
-
-  if (!response.ok) {
-    const error = await response.json()
-    throw new Error(`Resend API error: ${JSON.stringify(error)}`)
-  }
-
-  return await response.json()
 }

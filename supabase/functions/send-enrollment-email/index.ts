@@ -1,10 +1,7 @@
 // Supabase Edge Function for sending enrollment emails via Resend
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { db, escapeAll, fullName, handle, HttpError, isAdmin, json, requireUser, sendEmail } from '../_shared/guard.ts'
 
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL')
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
 interface EnrollmentEmailData {
   type: 'student_enrolled' | 'student_unenrolled' | 'instructor_notification' | 'instructor_unenrollment_notification'
@@ -21,102 +18,78 @@ interface EnrollmentEmailData {
   timezone?: string  // Course timezone
 }
 
-serve(async (req) => {
-  console.log('=== Email Function Invoked ===')
-  console.log('Method:', req.method)
-  console.log('URL:', req.url)
-  
-  // CORS headers
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-application-name',
+// called after someone enrolls or withdraws. the client says which, the function checks the
+// enrollment really is in that state and emails the student and the instructor from the db
+serve(handle(async (req) => {
+  const userId = await requireUser(req)
+  const { courseId, studentId, event } = await req.json()
+  if (typeof courseId !== 'string' || typeof studentId !== 'string' || !['enrolled', 'unenrolled'].includes(event)) {
+    throw new HttpError(400, 'courseId, studentId and event are required')
   }
+  if (studentId !== userId && !(await isAdmin(userId))) throw new HttpError(403, 'Not allowed')
 
-  // Handle CORS preflight requests
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
-  
-  try {
-    // Only allow POST requests
-    if (req.method !== 'POST') {
-      console.log('Method not allowed:', req.method)
-      return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-        status: 405,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  const { data: enrollment } = await db
+    .from('enrollments')
+    .select('status')
+    .eq('course_id', courseId)
+    .eq('student_id', studentId)
+    .maybeSingle()
+  const expected = event === 'enrolled' ? 'active' : 'dropped'
+  if (enrollment?.status !== expected) throw new HttpError(409, 'Enrollment is not ' + expected)
+
+  const [{ data: course }, { data: student }] = await Promise.all([
+    db
+      .from('courses')
+      .select('id, title, start_date, session_time, meeting_link, selected_days, timezone, profiles!instructor_id(email, full_name, first_name, last_name)')
+      .eq('id', courseId)
+      .single(),
+    db.from('profiles').select('email, full_name, first_name, last_name').eq('id', studentId).single(),
+  ])
+  if (!course || !student) throw new HttpError(404, 'Not found')
+  const instructor = course.profiles as { email?: string } | null
+  const base = { studentName: fullName(student), courseTitle: course.title, courseId }
+
+  const sent: string[] = []
+  if (event === 'enrolled') {
+    if (student.email) {
+      await sendStudentEnrollmentEmail({
+        ...base,
+        type: 'student_enrolled',
+        studentEmail: student.email,
+        courseStartDate: course.start_date || undefined,
+        sessionTime: course.session_time || undefined,
+        meetingLink: course.meeting_link || undefined,
+        selectedDays: course.selected_days || undefined,
+        timezone: course.timezone || undefined,
       })
+      sent.push('student')
     }
-
-    // Parse request body
-    const emailData: EnrollmentEmailData = await req.json()
-    console.log('Email data received:', JSON.stringify(emailData, null, 2))
-
-    // Validate required fields based on email type
-    const isInstructorNotification = emailData.type === 'instructor_notification' || emailData.type === 'instructor_unenrollment_notification'
-    const emailAddress = isInstructorNotification ? emailData.instructorEmail : emailData.studentEmail
-    
-    if (!emailData.type || !emailAddress || !emailData.courseTitle) {
-      console.log('Missing required fields:', { 
-        type: !!emailData.type,
-        emailAddress: !!emailAddress,
-        studentEmail: !!emailData.studentEmail,
-        instructorEmail: !!emailData.instructorEmail,
-        courseTitle: !!emailData.courseTitle 
+    if (instructor?.email) {
+      await sendInstructorNotificationEmail({
+        ...base,
+        type: 'instructor_notification',
+        instructorEmail: instructor.email,
+        instructorName: fullName(course.profiles as never),
       })
-      console.log('Full email data:', JSON.stringify(emailData, null, 2))
-      return new Response(
-        JSON.stringify({ 
-          error: 'Missing required fields',
-          received: {
-            type: emailData.type,
-            hasStudentEmail: !!emailData.studentEmail,
-            hasInstructorEmail: !!emailData.instructorEmail,
-            hasCourseTitle: !!emailData.courseTitle
-          }
-        }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+      sent.push('instructor')
     }
-
-    // Send appropriate email based on type
-    console.log('Sending email of type:', emailData.type)
-    let emailResponse
-    switch (emailData.type) {
-      case 'student_enrolled':
-        emailResponse = await sendStudentEnrollmentEmail(emailData)
-        break
-      case 'student_unenrolled':
-        emailResponse = await sendStudentUnenrollmentEmail(emailData)
-        break
-      case 'instructor_notification':
-        emailResponse = await sendInstructorNotificationEmail(emailData)
-        break
-      case 'instructor_unenrollment_notification':
-        emailResponse = await sendInstructorUnenrollmentNotificationEmail(emailData)
-        break
-      default:
-        console.log('Invalid email type:', emailData.type)
-        return new Response(
-          JSON.stringify({ error: 'Invalid email type' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
+  } else {
+    if (student.email) {
+      await sendStudentUnenrollmentEmail({ ...base, type: 'student_unenrolled', studentEmail: student.email })
+      sent.push('student')
     }
-
-    console.log('Email sent successfully!')
-    return new Response(
-      JSON.stringify({ success: true, data: emailResponse }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-  } catch (error) {
-    console.error('=== ERROR in Email Function ===')
-    console.error('Error message:', error.message)
-    console.error('Error stack:', error.stack)
-    return new Response(
-      JSON.stringify({ error: error.message, stack: error.stack }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
+    if (instructor?.email) {
+      await sendInstructorUnenrollmentNotificationEmail({
+        ...base,
+        type: 'instructor_unenrollment_notification',
+        instructorEmail: instructor.email,
+        instructorName: fullName(course.profiles as never),
+      })
+      sent.push('instructor')
+    }
   }
-})
+  return json({ success: true, sent })
+}))
 
 function formatStartDate(dateStr: string): string {
   try {
@@ -184,6 +157,7 @@ function formatSelectedDays(days: string[]): string {
 }
 
 async function sendStudentEnrollmentEmail(data: EnrollmentEmailData) {
+  data = escapeAll(data)
   // Build course details section if any schedule info is available
   const hasCourseDetails = data.courseStartDate || data.sessionTime || data.meetingLink
   
@@ -284,6 +258,7 @@ async function sendStudentEnrollmentEmail(data: EnrollmentEmailData) {
 }
 
 async function sendStudentUnenrollmentEmail(data: EnrollmentEmailData) {
+  data = escapeAll(data)
   const html = `
     <!DOCTYPE html>
     <html>
@@ -333,6 +308,7 @@ async function sendStudentUnenrollmentEmail(data: EnrollmentEmailData) {
 }
 
 async function sendInstructorNotificationEmail(data: EnrollmentEmailData) {
+  data = escapeAll(data)
   const html = `
     <!DOCTYPE html>
     <html>
@@ -380,6 +356,7 @@ async function sendInstructorNotificationEmail(data: EnrollmentEmailData) {
 }
 
 async function sendInstructorUnenrollmentNotificationEmail(data: EnrollmentEmailData) {
+  data = escapeAll(data)
   const html = `
     <!DOCTYPE html>
     <html>
@@ -432,43 +409,4 @@ async function sendInstructorUnenrollmentNotificationEmail(data: EnrollmentEmail
     subject: `Student Unenrolled from ${data.courseTitle}`,
     html,
   })
-}
-
-async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
-  console.log('Attempting to send email to:', to)
-  console.log('Subject:', subject)
-  console.log('RESEND_API_KEY exists:', !!RESEND_API_KEY)
-  
-  if (!RESEND_API_KEY) {
-    throw new Error('RESEND_API_KEY environment variable is not set')
-  }
-
-  const emailPayload = {
-    from: 'UniqueBrains <hello@uniquebrains.org>',
-    to: [to],
-    subject,
-    html,
-    reply_to: 'hello@uniquebrains.org',
-  }
-
-  console.log('Email payload:', JSON.stringify(emailPayload, null, 2))
-
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-    },
-    body: JSON.stringify(emailPayload),
-  })
-
-  const responseData = await response.json()
-  console.log('Resend API response status:', response.status)
-  console.log('Resend API response:', JSON.stringify(responseData, null, 2))
-
-  if (!response.ok) {
-    throw new Error(`Resend API error (${response.status}): ${JSON.stringify(responseData)}`)
-  }
-
-  return responseData
 }

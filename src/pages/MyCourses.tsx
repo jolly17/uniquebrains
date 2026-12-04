@@ -77,7 +77,7 @@ export default function MyCourses() {
       setLeaving(course.id);
       if (!enrollments.some((e) => e.course_id === course.id))
         throw new Error("Enrollment not found");
-      await withdrawStudent(course.id, studentId);
+      await withdrawStudent(course.id, studentId ?? "");
       setCourses((all) => all.filter((c) => c.id !== course.id));
       setEnrollments((all) => all.filter((e) => e.course_id !== course.id));
     } catch (err) {
