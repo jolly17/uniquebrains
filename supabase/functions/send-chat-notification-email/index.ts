@@ -1,7 +1,7 @@
-// Supabase Edge Function for sending chat message notification emails
+// emails the course when someone posts a group message. the client only sends the message id,
+// recipients come from the db so this can't be pointed at arbitrary addresses
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
+import { activeStudentEmails, db, esc, fullName, handle, HttpError, json, requireUser, sendEmail } from '../_shared/guard.ts'
 
 interface ChatNotificationData {
   senderName: string
@@ -12,49 +12,42 @@ interface ChatNotificationData {
   isInstructor: boolean
 }
 
-serve(async (req) => {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  }
+serve(handle(async (req) => {
+  const userId = await requireUser(req)
+  const { messageId } = await req.json()
+  if (typeof messageId !== 'string') throw new HttpError(400, 'messageId is required')
 
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
+  const { data: message } = await db
+    .from('messages')
+    .select('id, sender_id, recipient_id, content, course_id, profiles!sender_id(full_name, first_name, last_name)')
+    .eq('id', messageId)
+    .maybeSingle()
+  if (!message || message.sender_id !== userId) throw new HttpError(403, 'Not your message')
+  if (message.recipient_id) return json({ success: true, message: 'Direct messages are not emailed' })
 
-  try {
-    const data: ChatNotificationData = await req.json()
+  const { data: course } = await db
+    .from('courses')
+    .select('title, instructor_id, profiles!instructor_id(email)')
+    .eq('id', message.course_id)
+    .single()
+  if (!course) throw new HttpError(404, 'Course not found')
 
-    if (!data.recipientEmails || data.recipientEmails.length === 0) {
-      return new Response(
-        JSON.stringify({ success: true, message: 'No recipients to notify' }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
+  const isInstructor = course.instructor_id === userId
+  const recipientEmails = await activeStudentEmails(message.course_id, userId)
+  const instructorEmail = (course.profiles as { email?: string } | null)?.email
+  if (!isInstructor && instructorEmail) recipientEmails.unshift(instructorEmail)
+  if (!recipientEmails.length) return json({ success: true, message: 'No recipients to notify' })
 
-    // Send a single email with BCC to all recipients to avoid rate limits
-    try {
-      await sendChatNotificationEmail(data)
-      
-      return new Response(
-        JSON.stringify({ success: true, emailsSent: data.recipientEmails.length }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    } catch (error) {
-      console.error('Failed to send email:', error)
-      return new Response(
-        JSON.stringify({ error: error.message }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-  } catch (error) {
-    console.error('Error:', error)
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-  }
-})
+  await sendChatNotificationEmail({
+    senderName: fullName(message.profiles as never),
+    messageContent: message.content,
+    courseTitle: course.title,
+    courseId: message.course_id,
+    recipientEmails,
+    isInstructor,
+  })
+  return json({ success: true, emailsSent: recipientEmails.length })
+}))
 
 async function sendChatNotificationEmail(data: ChatNotificationData) {
   // Truncate message if too long
@@ -79,20 +72,20 @@ async function sendChatNotificationEmail(data: ChatNotificationData) {
     <body>
       <div class="container">
         <div class="header">
-          <h1>💬 New Message in ${data.courseTitle}</h1>
+          <h1>💬 New Message in ${esc(data.courseTitle)}</h1>
         </div>
         <div class="content">
           <p>Hello,</p>
           
-          <p><strong>${data.senderName}</strong> ${data.isInstructor ? '(Instructor)' : ''} sent a message in your course:</p>
+          <p><strong>${esc(data.senderName)}</strong> ${data.isInstructor ? '(Instructor)' : ''} sent a message in your course:</p>
           
           <div class="message-box">
-            <p style="margin: 0; font-style: italic;">"${messagePreview}"</p>
+            <p style="margin: 0; font-style: italic;">"${esc(messagePreview)}"</p>
           </div>
           
           <p>Click below to view the full message and reply:</p>
           
-          <a href="https://uniquebrains.org/learn/course/${data.courseId}/chat" class="button" style="color: #ffffff !important;">View Message</a>
+          <a href="https://uniquebrains.org/learn/course/${encodeURIComponent(data.courseId)}/chat" class="button" style="color: #ffffff !important;">View Message</a>
           
           <p>Stay connected with your course community!</p>
           
@@ -115,39 +108,4 @@ async function sendChatNotificationEmail(data: ChatNotificationData) {
     subject: `New message from ${data.senderName} in ${data.courseTitle}`,
     html,
   })
-}
-
-async function sendEmail({ to, bcc, subject, html }: { to: string; bcc?: string[]; subject: string; html: string }) {
-  if (!RESEND_API_KEY) {
-    throw new Error('RESEND_API_KEY environment variable is not set')
-  }
-
-  const emailData: any = {
-    from: 'UniqueBrains <hello@uniquebrains.org>',
-    to: [to],
-    subject,
-    html,
-    reply_to: 'hello@uniquebrains.org',
-  }
-
-  // Add BCC if provided
-  if (bcc && bcc.length > 0) {
-    emailData.bcc = bcc
-  }
-
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-    },
-    body: JSON.stringify(emailData),
-  })
-
-  if (!response.ok) {
-    const error = await response.json()
-    throw new Error(`Resend API error: ${JSON.stringify(error)}`)
-  }
-
-  return await response.json()
 }

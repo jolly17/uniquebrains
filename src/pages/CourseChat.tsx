@@ -50,7 +50,7 @@ export default function CourseChat({
   course?: { course_type?: string | null } | null;
 }) {
   const { courseId = "" } = useParams();
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
@@ -65,8 +65,6 @@ export default function CourseChat({
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const group = course?.course_type === "group";
-  // presence only needs the name when it connects, a profile refresh shouldn't resubscribe
-  const nameRef = useRef(profile?.full_name);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -95,7 +93,6 @@ export default function CourseChat({
     return subscribeToChat({
       courseId,
       userId: user.id,
-      presence: { name: nameRef.current, role: "instructor" },
       accept: (m) =>
         group
           ? !m.recipient_id

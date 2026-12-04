@@ -181,23 +181,20 @@ export default function AdminEnrollments() {
     setSending(true);
     setError("");
     try {
-      const rows = inCourse(emailCourse);
-      const emails = rows
-        .map((e) => e.student_email)
-        .filter((m): m is string => Boolean(m?.trim()));
-      if (!emails.length) {
+      const courseId = inCourse(emailCourse)[0]?.course_id;
+      if (!courseId) {
         setError("No valid email addresses found for students in this course");
         return;
       }
-      const result = (await sendBulkEmailToStudents({
-        subject,
-        message,
-        courseTitle: emailCourse ?? "",
-        courseId: rows[0]?.course_id || "",
-        recipientEmails: emails,
-        senderName: "UniqueBrains Admin",
-      })) as { emailsSent?: number };
-      flash(`Successfully sent email to ${result.emailsSent || emails.length} students!`);
+      // the function looks up who's actively enrolled
+      const result = (await sendBulkEmailToStudents({ courseId, subject, message })) as {
+        emailsSent?: number;
+      };
+      if (!result.emailsSent) {
+        setError("No valid email addresses found for students in this course");
+        return;
+      }
+      flash(`Successfully sent email to ${result.emailsSent} students!`);
       setSubject("");
       setMessage("");
       setTimeout(() => setEmailCourse(null), 1500);

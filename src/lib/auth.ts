@@ -1,0 +1,172 @@
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
+
+import { supabase } from "@/lib/supabase";
+import type { Tables } from "@/types/database";
+
+// these helpers never throw, they hand back { error } like supabase does
+type Failure = { message: string };
+const fail = (message: string): Failure => ({ message });
+const caught = (label: string, err: unknown) => {
+  console.error(label, err);
+  return err as Failure;
+};
+
+type SignUpInput = {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  role?: string;
+};
+
+export async function signUp({
+  email,
+  password,
+  firstName,
+  lastName,
+  role = "student",
+}: SignUpInput) {
+  const none = { user: null, session: null };
+  try {
+    if (!email || !password || !firstName || !lastName) {
+      return { ...none, error: fail("All fields are required") };
+    }
+    if (password.length < 8) {
+      return { ...none, error: fail("Password must be at least 8 characters long") };
+    }
+    if (!["instructor", "student"].includes(role)) {
+      return {
+        ...none,
+        error: fail("Invalid role specified. Only students and instructors can create accounts."),
+      };
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { first_name: firstName, last_name: lastName, role },
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+    if (error) return { ...none, error };
+
+    // a db trigger normally makes the profile, this covers it if not. duplicates are fine
+    if (data.user) {
+      const { error: profileError } = await supabase.from("profiles").insert({
+        id: data.user.id,
+        email,
+        first_name: firstName,
+        last_name: lastName,
+        role,
+      });
+      if (profileError && profileError.code !== "23505") {
+        console.error("Error creating profile:", profileError);
+      }
+    }
+    return { user: data.user, session: data.session, error: null };
+  } catch (err) {
+    return { ...none, error: caught("Sign up error:", err) };
+  }
+}
+
+export async function signIn(email: string, password: string) {
+  const none = { user: null, session: null, profile: null };
+  try {
+    if (!email || !password) return { ...none, error: fail("Email and password are required") };
+
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) return { ...none, error };
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", data.user.id)
+      .single<Tables<"profiles">>();
+    if (profileError) {
+      console.error("Error fetching profile:", profileError);
+      return {
+        user: data.user,
+        session: data.session,
+        profile: null,
+        error: fail("Profile not found"),
+      };
+    }
+    return { user: data.user, session: data.session, profile, error: null };
+  } catch (err) {
+    return { ...none, error: caught("Sign in error:", err) };
+  }
+}
+
+export async function signOut() {
+  try {
+    const { error } = await supabase.auth.signOut();
+    return { error };
+  } catch (err) {
+    return { error: caught("Sign out error:", err) };
+  }
+}
+
+export async function resetPassword(email: string) {
+  try {
+    if (!email) return { error: fail("Email is required") };
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
+    });
+    return { error: error || null };
+  } catch (err) {
+    return { error: caught("Password reset error:", err) };
+  }
+}
+
+export async function updatePassword(newPassword: string) {
+  try {
+    if (!newPassword) return { error: fail("New password is required") };
+    if (newPassword.length < 8) {
+      return { error: fail("Password must be at least 8 characters long") };
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    return { error: error || null };
+  } catch (err) {
+    return { error: caught("Update password error:", err) };
+  }
+}
+
+export async function getCurrentSession() {
+  try {
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.getSession();
+    if (error) return { session: null, user: null, error };
+    return { session, user: session?.user || null, error: null };
+  } catch (err) {
+    return { session: null, user: null, error: caught("Get session error:", err) };
+  }
+}
+
+export async function getCurrentUserProfile() {
+  try {
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+    if (userError || !user) return { profile: null, error: userError || fail("Not authenticated") };
+
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .single<Tables<"profiles">>();
+    if (error) return { profile: null, error };
+    return { profile, error: null };
+  } catch (err) {
+    return { profile: null, error: caught("Get profile error:", err) };
+  }
+}
+
+export function onAuthStateChange(
+  callback: (event: AuthChangeEvent, session: Session | null) => void,
+) {
+  return supabase.auth.onAuthStateChange(callback).data.subscription;
+}

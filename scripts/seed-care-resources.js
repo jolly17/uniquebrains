@@ -2,7 +2,7 @@
 
 /**
  * Seed script for care resources
- * Inserts dummy data from src/data/dummyCareResources.js into the database
+ * Inserts dummy data from scripts/data/dummyCareResources.js into the database
  * 
  * Usage: node scripts/seed-care-resources.js
  * 
@@ -46,7 +46,7 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey, {
 
 // Load dummy data
 // Note: We need to read and parse the file since it's an ES module
-const dummyDataPath = join(__dirname, '../src/data/dummyCareResources.js')
+const dummyDataPath = join(__dirname, 'data/dummyCareResources.js')
 const dummyDataContent = readFileSync(dummyDataPath, 'utf-8')
 
 // Extract DUMMY_RESOURCES array from the file content

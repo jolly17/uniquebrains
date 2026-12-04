@@ -13,7 +13,7 @@ type Props = {
 };
 
 export default function StudentChat({ courseId, course }: Props) {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
@@ -21,7 +21,6 @@ export default function StudentChat({ courseId, course }: Props) {
   const [error, setError] = useState("");
   const [online, setOnline] = useState<Set<string>>(new Set());
   const endRef = useRef<HTMLDivElement>(null);
-  const nameRef = useRef(profile?.full_name);
   const group = course?.course_type === "group";
   const instructor = course?.instructor_id;
 
@@ -32,7 +31,7 @@ export default function StudentChat({ courseId, course }: Props) {
     try {
       const data = group
         ? await getCourseMessages(courseId, user.id)
-        : await getConversation(courseId, user.id, instructor);
+        : await getConversation(courseId, user.id, instructor ?? "");
       setMessages(data || []);
     } catch (err) {
       console.error("Error loading messages:", err);
@@ -49,7 +48,6 @@ export default function StudentChat({ courseId, course }: Props) {
     return subscribeToChat({
       courseId,
       userId: user.id,
-      presence: { name: nameRef.current, role: "student" },
       accept: (m) =>
         group ? !m.recipient_id : m.sender_id === instructor && m.recipient_id === user.id,
       onMessage: (m) => setMessages((prev) => [...prev, m]),

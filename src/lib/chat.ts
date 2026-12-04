@@ -34,21 +34,22 @@ export const senderName = (m: Message) =>
 export function subscribeToChat({
   courseId,
   userId,
-  presence,
   accept,
   onMessage,
   onOnline,
 }: {
   courseId: string;
   userId: string;
-  presence: { name?: string | null; role: string };
   accept: (m: Message) => boolean;
   onMessage: (m: Message) => void;
   onOnline: (ids: Set<string>) => void;
 }) {
+  const seen = new Set<string>();
   const messages = setupCourseMessageChannel(courseId, {
     onMessage: (m: Message) => {
-      if (m.sender_id !== userId && accept(m)) onMessage(m);
+      if (seen.has(m.id) || m.sender_id === userId || !accept(m)) return;
+      seen.add(m.id);
+      onMessage(m);
     },
   }) as unknown as Channel;
   const onSync = (state: Record<string, { user_id: string }[]>) =>
@@ -59,9 +60,7 @@ export function subscribeToChat({
           .filter((id) => id !== userId),
       ),
     );
-  const tracking = setupPresenceTracking(courseId, userId, presence, {
-    onSync,
-  } as unknown as Parameters<typeof setupPresenceTracking>[3]) as unknown as Channel;
+  const tracking = setupPresenceTracking(courseId, userId, { onSync }) as unknown as Channel;
   return () => {
     messages?.unsubscribe();
     tracking?.unsubscribe();

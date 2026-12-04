@@ -65,7 +65,7 @@ import { trackPageView } from "@/utils/analytics";
 const ResourceDetailPage = lazy(() => import("@/pages/ResourceDetailPage"));
 
 if (import.meta.env.DEV) {
-  import("@/utils/fixProfile.js");
+  import("@/utils/fixProfile");
 }
 
 type Portal = "teach" | "learn";

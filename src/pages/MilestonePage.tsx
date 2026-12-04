@@ -6,15 +6,13 @@ import type { Bounds, MapCenter } from "@/components/InteractiveMap";
 import type { FoundLocation } from "@/components/LocationSearch";
 import type { Resource } from "@/components/ResourceCard";
 import ResourceListings from "@/components/ResourceListings";
-import { AVAILABLE_COUNTRIES } from "@/data/dummyCareResources";
+import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { getResourcesByMilestoneAndLocation } from "@/services/careResourceService";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
-
-type Country = { code: string; name: string; flag: string; center: [number, number]; zoom: number };
 
 const DROPDOWN = "relative min-w-[200px] max-md:w-full max-md:min-w-auto";
 const DROPDOWN_BTN =
@@ -199,7 +197,7 @@ export default function MilestonePage() {
 
   const pickCountry = (code: string) => {
     setCountry(code);
-    const c = (AVAILABLE_COUNTRIES as Country[]).find((c) => c.code === code);
+    const c = COUNTRIES.find((c) => c.code === code);
     if (c) moveTo({ lat: c.center[0], lng: c.center[1], zoom: c.zoom });
   };
 
@@ -263,7 +261,7 @@ export default function MilestonePage() {
               aria-label="Select country"
               className="flex flex-wrap gap-2 max-md:justify-center max-xs:gap-1"
             >
-              {(AVAILABLE_COUNTRIES as Country[]).map((c) => (
+              {COUNTRIES.map((c) => (
                 <button
                   key={c.code}
                   onClick={() => pickCountry(c.code)}

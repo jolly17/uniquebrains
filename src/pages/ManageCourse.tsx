@@ -390,7 +390,7 @@ export default function ManageCourse() {
   const tab = params.get("tab") || "details";
 
   const loadSessions = useCallback(
-    async () => setSessions((await getCourseSessions(courseId, user?.id)) || []),
+    async () => setSessions((await getCourseSessions(courseId, user?.id ?? "")) || []),
     [courseId, user],
   );
 

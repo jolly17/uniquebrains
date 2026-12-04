@@ -1,9 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { db, esc, fullName, HttpError, isAdmin, isService, json, plain, requireUser, safeUrl } from '../_shared/guard.ts'
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL')
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
 interface Session {
   id: string
@@ -96,7 +94,7 @@ function generateICS(
   const uid = `session-${session.id}@uniquebrains.org`
 
   // Build description with meeting link
-  const description = `${session.description || course.description}\\n\\nMeeting Link: ${course.meeting_link}\\n\\nCourse: ${course.title}`
+  const description = `${plain(session.description || course.description)}\\n\\nMeeting Link: ${plain(safeUrl(course.meeting_link))}\\n\\nCourse: ${plain(course.title)}`
 
   // Status based on action
   const status = action === 'CANCEL' ? 'CANCELLED' : 'CONFIRMED'
@@ -112,11 +110,11 @@ UID:${uid}
 DTSTAMP:${dtStamp}
 DTSTART:${dtStart}
 DTEND:${dtEnd}
-SUMMARY:${course.title} - ${session.title}
+SUMMARY:${plain(course.title)} - ${plain(session.title)}
 DESCRIPTION:${description}
-LOCATION:${course.meeting_link}
-ORGANIZER;CN=${instructor.first_name} ${instructor.last_name}:mailto:${instructor.email}
-ATTENDEE;CN=${student.first_name} ${student.last_name};RSVP=TRUE:mailto:${student.email}
+LOCATION:${plain(safeUrl(course.meeting_link))}
+ORGANIZER;CN=${plain(fullName(instructor)).replace(/[;:,"]/g, '')}:mailto:${instructor.email}
+ATTENDEE;CN=${plain(fullName(student)).replace(/[;:,"]/g, '')};RSVP=TRUE:mailto:${student.email}
 STATUS:${status}
 SEQUENCE:0
 BEGIN:VALARM
@@ -185,20 +183,20 @@ async function sendCalendarEmail(
           <h1>${action === 'CANCEL' ? '❌ Session Cancelled' : '📅 Add Sessions to Your Calendar'}</h1>
         </div>
         <div class="content">
-          <p>Hi ${studentName},</p>
+          <p>Hi ${esc(studentName)},</p>
           
           ${action === 'CANCEL' 
-            ? `<p>The following session(s) for <strong>${courseName}</strong> have been cancelled:</p>`
-            : `<p>You're enrolled in <strong>${courseName}</strong>! Add these sessions to your calendar so you don't miss any classes:</p>`
+            ? `<p>The following session(s) for <strong>${esc(courseName)}</strong> have been cancelled:</p>`
+            : `<p>You're enrolled in <strong>${esc(courseName)}</strong>! Add these sessions to your calendar so you don't miss any classes:</p>`
           }
           
           ${sessions.map(session => `
             <div class="session">
-              <h3>${session.title}</h3>
+              <h3>${esc(session.title)}</h3>
               <p><strong>Date:</strong> ${new Date(session.session_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
-              <p><strong>Time:</strong> ${session.session_time} (${course.timezone || 'UTC'})</p>
-              <p><strong>Duration:</strong> ${session.session_duration} minutes</p>
-              ${action !== 'CANCEL' ? `<p><strong>Meeting Link:</strong> <a href="${course.meeting_link}">${course.meeting_link}</a></p>` : ''}
+              <p><strong>Time:</strong> ${esc(session.session_time)} (${esc(course.timezone || 'UTC')})</p>
+              <p><strong>Duration:</strong> ${esc(session.session_duration)} minutes</p>
+              ${action !== 'CANCEL' ? `<p><strong>Meeting Link:</strong> <a href="${esc(safeUrl(course.meeting_link))}">${esc(safeUrl(course.meeting_link))}</a></p>` : ''}
             </div>
           `).join('')}
           
@@ -247,11 +245,17 @@ async function sendCalendarEmail(
   return await response.json()
 }
 
+// called by db triggers with the user's own token: the student for a new enrollment,
+// the instructor for session changes. anything else is turned away
 serve(async (req) => {
   try {
     const { type, enrollment_id, course_id, session_id } = await req.json()
 
-    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
+    const supabase = db
+    const service = isService(req)
+    const caller = service ? null : await requireUser(req)
+    const allowed = async (ownerId: string) =>
+      service || caller === ownerId || (await isAdmin(caller!))
 
     if (type === 'enrollment_created') {
       // Student enrolled - send calendar invites for all upcoming sessions
@@ -264,6 +268,7 @@ serve(async (req) => {
         .single()
 
       if (enrollmentError) throw enrollmentError
+      if (!(await allowed(enrollment.student_id))) throw new HttpError(403, 'Not allowed')
 
       // Get course details
       const { data: course, error: courseError } = await supabase
@@ -351,6 +356,7 @@ serve(async (req) => {
         .single()
 
       if (courseError) throw courseError
+      if (!(await allowed(course.instructor_id))) throw new HttpError(403, 'Not allowed')
 
       // Get instructor details
       const { data: instructor, error: instructorError } = await supabase
@@ -404,6 +410,7 @@ serve(async (req) => {
     )
 
   } catch (error) {
+    if (error instanceof HttpError) return json({ error: error.message }, error.status)
     console.error('Error:', error)
     return new Response(
       JSON.stringify({ error: error.message }),
