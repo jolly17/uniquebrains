@@ -1,16 +1,10 @@
+import COURSE_CATEGORIES from "@/data/categories.json";
 // option lists shared by the create and edit course forms
 
-export const CATEGORIES: [string, string][] = [
-  ["performing-arts", "Performing Arts 🎭"],
-  ["visual-arts", "Visual Arts 🎨"],
-  ["parenting", "Parenting 👨‍👩‍👧‍👦"],
-  ["academics", "Academics 📚"],
-  ["language", "Language 🌍"],
-  ["spirituality", "Spirituality 🧘"],
-  ["lifeskills", "Life Skills 🌱"],
-  ["hobbies", "Hobbies & Fun 🎮"],
-  ["networking", "Networking ☕"],
-];
+export const CATEGORIES: [string, string][] = COURSE_CATEGORIES.map((c) => [
+  c.value,
+  `${c.label} ${c.icon}`,
+]);
 
 export const AGE_GROUPS: [string, string][] = [
   ["All ages", "👥 All ages"],

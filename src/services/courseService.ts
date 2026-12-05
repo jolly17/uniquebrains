@@ -21,18 +21,30 @@ async function nextSession(courseId: string, columns: string) {
   return { session: (data?.[0] as unknown as Row | undefined) ?? null, error };
 }
 
-async function averageRating(courseId: string) {
-  const { data: reviews } = await supabase
+type Rating = { averageRating: number; totalRatings: number };
+
+// ratings for many courses in one query
+async function ratingsFor(ids: string[]) {
+  const out = new Map<string, Rating>();
+  if (!ids.length) return out;
+  const { data, error } = await supabase
     .from("reviews")
-    .select("rating")
-    .eq("course_id", courseId)
+    .select("course_id, rating")
+    .in("course_id", ids)
     .eq("is_published", true);
-  const totalRatings = reviews?.length || 0;
-  const averageRating = totalRatings
-    ? Math.round((reviews!.reduce((sum, r) => sum + r.rating, 0) / totalRatings) * 10) / 10
-    : 0;
-  return { averageRating, totalRatings };
+  if (error) console.error("Error fetching ratings:", error);
+  const sums = new Map<string, number[]>();
+  for (const r of (data ?? []) as { course_id: string; rating: number }[]) {
+    sums.set(r.course_id, [...(sums.get(r.course_id) ?? []), r.rating]);
+  }
+  for (const [id, list] of sums) {
+    const avg = list.reduce((a, b) => a + b, 0) / list.length;
+    out.set(id, { averageRating: Math.round(avg * 10) / 10, totalRatings: list.length });
+  }
+  return out;
 }
+
+const NO_RATING: Rating = { averageRating: 0, totalRatings: 0 };
 
 type ScheduleEmail = {
   courseId: string;
@@ -251,15 +263,17 @@ async function enrollmentCounts(ids: string[]) {
   return counts;
 }
 
-export async function getAllPublishedCourses() {
+// pass an instructor to get just their courses
+export async function getAllPublishedCourses(instructorId?: string) {
   Sentry.addBreadcrumb({ category: "api", message: "Fetching published courses", level: "info" });
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("courses")
     .select("*, profiles!instructor_id(id, first_name, last_name, avatar_url), sessions(count)")
     .eq("status", "published")
-    .eq("is_published", true)
-    .order("created_at", { ascending: false });
+    .eq("is_published", true);
+  if (instructorId) query = query.eq("instructor_id", instructorId);
+  const { data, error } = await query.order("created_at", { ascending: false });
   if (error) {
     throw handleSupabaseError(error, { operation: "getAllPublishedCourses", table: "courses" });
   }
@@ -274,38 +288,33 @@ export async function getAllPublishedCourses() {
     });
   }
 
-  const counts = await enrollmentCounts(courses.map((c) => c.id));
-  return Promise.all(
-    courses.map(async (course) => {
-      const shaped = {
-        ...course,
-        instructorName: instructorName(course.profiles),
-        currentEnrollment: counts.get(course.id) ?? 0,
-        totalSessions: course.sessions?.[0]?.count || 0,
-        sessionFrequency: course.frequency || "weekly",
-      };
-      try {
-        return { ...shaped, ...(await averageRating(course.id)) };
-      } catch (err) {
-        console.error(`Error fetching ratings for course ${course.id}:`, err);
-        return { ...shaped, averageRating: 0, totalRatings: 0 };
-      }
-    }),
-  );
+  const ids = courses.map((c) => c.id);
+  const [counts, ratings] = await Promise.all([enrollmentCounts(ids), ratingsFor(ids)]);
+  return courses.map((course) => ({
+    ...course,
+    instructorName: instructorName(course.profiles),
+    currentEnrollment: counts.get(course.id) ?? 0,
+    totalSessions: course.sessions?.[0]?.count || 0,
+    sessionFrequency: course.frequency || "weekly",
+    ...(ratings.get(course.id) ?? NO_RATING),
+  }));
 }
 
 export async function getCourseById(courseId: string) {
   if (!courseId) throw new Error("Course ID is required");
 
-  const { data: course, error } = await supabase
-    .from("courses")
-    .select(
-      "*, profiles!instructor_id(id, first_name, last_name, avatar_url, bio, expertise), sessions(*)",
-    )
-    .eq("id", courseId)
-    .single();
+  const [{ data: course, error }, counts, ratings] = await Promise.all([
+    supabase
+      .from("courses")
+      .select(
+        "*, profiles!instructor_id(id, first_name, last_name, avatar_url, bio, expertise), sessions(*)",
+      )
+      .eq("id", courseId)
+      .single(),
+    enrollmentCounts([courseId]),
+    ratingsFor([courseId]),
+  ]);
   if (error) throw new Error(`Failed to fetch course: ${error.message}`);
-  const counts = await enrollmentCounts([courseId]);
 
   return {
     ...course,
@@ -314,7 +323,7 @@ export async function getCourseById(courseId: string) {
     instructorExpertise: course.profiles?.expertise || [],
     currentEnrollment: counts.get(courseId) ?? 0,
     totalSessions: course.sessions?.length || 0,
-    ...(await averageRating(courseId)),
+    ...(ratings.get(courseId) ?? NO_RATING),
     sessionFrequency: course.frequency || "weekly",
     selectedDays: course.selected_days || [],
     dayTimes: course.session_time ? [course.session_time] : [],
