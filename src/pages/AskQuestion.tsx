@@ -34,7 +34,7 @@ const PAGE = "min-h-screen bg-[#f8f9fa] px-5 py-10 dark:bg-[#111827] max-md:px-4
 
 export default function AskQuestion() {
   const { slug = "" } = useParams();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [topic, setTopic] = useState<Topic | null>(null);
   const [loading, setLoading] = useState(true);
@@ -47,6 +47,7 @@ export default function AskQuestion() {
   const [preview, setPreview] = useState<string | null>(null);
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
       navigate("/login", { state: { from: `/community/${slug}/ask` } });
       return;
@@ -62,7 +63,7 @@ export default function AskQuestion() {
     return () => {
       live = false;
     };
-  }, [slug, user, navigate]);
+  }, [slug, user, authLoading, navigate]);
 
   const pickImage = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

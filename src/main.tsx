@@ -9,9 +9,6 @@ import { ThemeProvider } from "./components/theme-provider";
 
 initSentry();
 
-if (import.meta.env.DEV) {
-  import("./utils/makeAdmin");
-}
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("#root element not found");

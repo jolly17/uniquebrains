@@ -1,0 +1,65 @@
+[
+  {
+    "value": "performing-arts",
+    "label": "Performing Arts",
+    "icon": "🎭",
+    "gradient": ["#f093fb", "#f5576c"],
+    "ogColors": ["#e91e63", "#9c27b0"]
+  },
+  {
+    "value": "visual-arts",
+    "label": "Visual Arts",
+    "icon": "🎨",
+    "gradient": ["#fa709a", "#fee140"],
+    "ogColors": ["#ff5722", "#e91e63"]
+  },
+  {
+    "value": "parenting",
+    "label": "Parenting",
+    "icon": "👨‍👩‍👧‍👦",
+    "gradient": ["#667eea", "#764ba2"],
+    "ogColors": ["#4caf50", "#009688"]
+  },
+  {
+    "value": "academics",
+    "label": "Academics",
+    "icon": "📚",
+    "gradient": ["#4facfe", "#00f2fe"],
+    "ogColors": ["#2196f3", "#3f51b5"]
+  },
+  {
+    "value": "language",
+    "label": "Language",
+    "icon": "🌍",
+    "gradient": ["#ff6b6b", "#feca57"],
+    "ogColors": ["#00bcd4", "#2196f3"]
+  },
+  {
+    "value": "spirituality",
+    "label": "Spirituality",
+    "icon": "🧘",
+    "gradient": ["#43e97b", "#38f9d7"],
+    "ogColors": ["#9c27b0", "#673ab7"]
+  },
+  {
+    "value": "lifeskills",
+    "label": "Life Skills",
+    "icon": "🌱",
+    "gradient": ["#feca57", "#ff6b6b"],
+    "ogColors": ["#ff9800", "#f44336"]
+  },
+  {
+    "value": "hobbies",
+    "label": "Hobbies & Fun",
+    "icon": "🎮",
+    "gradient": ["#a18cd1", "#fbc2eb"],
+    "ogColors": ["#8bc34a", "#4caf50"]
+  },
+  {
+    "value": "networking",
+    "label": "Networking",
+    "icon": "☕",
+    "gradient": ["#89f7fe", "#66a6ff"],
+    "ogColors": ["#7c3aed", "#6978e1"]
+  }
+]

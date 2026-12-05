@@ -12,21 +12,17 @@ export function isValidUrl(url: string) {
 // instructor of the course, or a directly enrolled student
 export async function checkCourseAccess(courseId: string, userId: string) {
   try {
-    const { data: course, error } = await supabase
-      .from("courses")
-      .select("instructor_id")
-      .eq("id", courseId)
-      .single();
+    const [{ data: course, error }, { data: enrollment }] = await Promise.all([
+      supabase.from("courses").select("instructor_id").eq("id", courseId).single(),
+      supabase
+        .from("enrollments")
+        .select("id")
+        .eq("course_id", courseId)
+        .eq("student_id", userId)
+        .maybeSingle(),
+    ]);
     if (error) return false;
-    if (course.instructor_id === userId) return true;
-
-    const { data: enrollment } = await supabase
-      .from("enrollments")
-      .select("id")
-      .eq("course_id", courseId)
-      .eq("student_id", userId)
-      .single();
-    return !!enrollment;
+    return course.instructor_id === userId || !!enrollment;
   } catch (error) {
     console.error("Error checking course access:", error);
     return false;

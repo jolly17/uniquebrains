@@ -292,8 +292,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: null };
   };
 
-  if (loading) return <div>Loading...</div>;
-
   return (
     <AuthContext.Provider
       value={{

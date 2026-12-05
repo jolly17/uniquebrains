@@ -14,19 +14,9 @@ import { addBreadcrumb } from "@/lib/sentry";
 import { LOADING_GRID } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getAllPublishedCourses } from "@/services/courseService";
+import COURSE_CATEGORIES from "@/data/categories.json";
 
-const CATEGORIES = [
-  { value: "all", label: "All", icon: "🌟" },
-  { value: "performing-arts", label: "Performing Arts", icon: "🎭" },
-  { value: "visual-arts", label: "Visual Arts", icon: "🎨" },
-  { value: "parenting", label: "Parenting", icon: "👨‍👩‍👧‍👦" },
-  { value: "academics", label: "Academics", icon: "📚" },
-  { value: "language", label: "Language", icon: "🌍" },
-  { value: "spirituality", label: "Spirituality", icon: "🧘" },
-  { value: "lifeskills", label: "Life Skills", icon: "🌱" },
-  { value: "hobbies", label: "Hobbies & Fun", icon: "🎮" },
-  { value: "networking", label: "Networking", icon: "☕" },
-];
+const CATEGORIES = [{ value: "all", label: "All", icon: "🌟" }, ...COURSE_CATEGORIES];
 
 export default function Courses() {
   const { user } = useAuth();
