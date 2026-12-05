@@ -1,8 +1,34 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 
-import Modal, { MODAL_BODY, ModalFooter, ModalHeader } from "@/components/Modal";
-import { BTN_PRIMARY, BTN_PRIMARY_OFF, BTN_SECONDARY } from "@/lib/styles";
+import { Button } from "@/components/ui/button";
+import { BTN_LIP } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 import type { Row } from "./DataTable";
 
@@ -14,9 +40,6 @@ export type Field = {
   disabled?: boolean;
   options?: { value: string; label: string }[];
 };
-
-const INPUT =
-  "w-full rounded-md border border-(--border-color) bg-white p-3 font-[family-name:inherit] text-[1rem] transition-[border-color] duration-200 focus:border-(--primary-color) focus:shadow-[0_0_0_3px_rgba(79,70,229,0.1)] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f3f4f6]";
 
 export default function EditModal({
   isOpen,
@@ -33,97 +56,101 @@ export default function EditModal({
   fields: Field[];
   initialData?: Row | null;
 }) {
-  const [form, setForm] = useState<Row>(initialData ?? {});
-  const [seen, setSeen] = useState(initialData);
-  const [saving, setSaving] = useState(false);
+  const form = useForm<Row>({ defaultValues: initialData ?? {} });
   const [saveError, setSaveError] = useState("");
 
-  // pick up a new row when the parent opens the modal on something else
-  if (initialData !== seen) {
-    setSeen(initialData);
-    if (initialData) setForm(initialData);
-  }
+  useEffect(() => {
+    form.reset(initialData ?? {});
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSaveError("");
+  }, [initialData, form]);
 
-  if (!isOpen) return null;
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
+  const submit = form.handleSubmit(async (values) => {
     setSaveError("");
     try {
-      await onSave(form); // the parent closes it on success
+      await onSave({ ...initialData, ...values }); // the parent closes it on success
     } catch (err) {
       setSaveError((err as Error).message || "Failed to save changes. Please try again.");
-    } finally {
-      setSaving(false);
     }
-  };
-
-  const set = (key: string, value: string) => setForm((f) => ({ ...f, [key]: value }));
+  });
+  const saving = form.formState.isSubmitting;
 
   return (
-    <Modal onClose={onClose} className="shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1)]">
-      <ModalHeader title={title} onClose={onClose} />
-      <form onSubmit={submit} className={MODAL_BODY}>
-        {saveError && (
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-[#fee2e2] px-4 py-3 text-[0.875rem] text-[#991b1b]">
-            <span>{saveError}</span>
-            <button
-              type="button"
-              onClick={() => setSaveError("")}
-              className="shrink-0 cursor-pointer border-none bg-transparent px-1 text-[1.25rem] text-[#991b1b] opacity-70 transition-opacity duration-200 hover:opacity-100"
-            >
-              ×
-            </button>
-          </div>
-        )}
-
-        {fields.map((f) => {
-          const common = {
-            id: f.key,
-            value: form[f.key] || "",
-            required: f.required,
-            onChange: (e: { target: { value: string } }) => set(f.key, e.target.value),
-          };
-          return (
-            <div key={f.key} className="mb-6">
-              <label
-                htmlFor={f.key}
-                className="mb-2 block text-[0.95rem] font-medium text-(--text-primary)"
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !saving && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[560px]">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription className="sr-only">Edit the fields and save.</DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={submit} className="flex flex-col gap-4">
+            {saveError && (
+              <p role="alert" className="m-0 text-[0.9375rem] text-(--danger)">
+                {saveError}
+              </p>
+            )}
+            {fields.map((f) => (
+              <FormField
+                key={f.key}
+                control={form.control}
+                name={f.key}
+                rules={f.required ? { required: `${f.label} is required` } : undefined}
+                render={({ field }) => (
+                  <FormItem className="gap-2">
+                    <FormLabel>{f.label}</FormLabel>
+                    <FormControl>
+                      {f.type === "textarea" ? (
+                        <Textarea {...field} value={field.value ?? ""} rows={4} />
+                      ) : f.type === "select" ? (
+                        <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {f.options?.map((o) => (
+                              <SelectItem key={o.value} value={o.value}>
+                                {o.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Input
+                          {...field}
+                          value={field.value ?? ""}
+                          type={f.type || "text"}
+                          disabled={f.disabled}
+                        />
+                      )}
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ))}
+            <DialogFooter className="gap-2">
+              <Button
+                className={cn(BTN_LIP.outline, BTN_LIP.sm)}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onClose}
+                disabled={saving}
               >
-                {f.label}
-              </label>
-              {f.type === "textarea" ? (
-                <textarea {...common} rows={4} className={cn(INPUT, "min-h-[100px]")} />
-              ) : f.type === "select" ? (
-                <select {...common} className={INPUT}>
-                  {f.options?.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  {...common}
-                  type={f.type || "text"}
-                  disabled={f.disabled}
-                  className={INPUT}
-                />
-              )}
-            </div>
-          );
-        })}
-
-        <ModalFooter>
-          <button type="button" onClick={onClose} className={BTN_SECONDARY}>
-            Cancel
-          </button>
-          <button type="submit" disabled={saving} className={cn(BTN_PRIMARY, BTN_PRIMARY_OFF)}>
-            {saving ? "Saving..." : "Save Changes"}
-          </button>
-        </ModalFooter>
-      </form>
-    </Modal>
+                Cancel
+              </Button>
+              <Button
+                className={cn(BTN_LIP.default, BTN_LIP.sm)}
+                type="submit"
+                size="sm"
+                disabled={saving}
+              >
+                {saving ? "Saving..." : "Save Changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,3 +1,4 @@
+import { SealCheck, Star } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import L from "leaflet";
 import icon from "leaflet/dist/images/marker-icon.png";
@@ -63,7 +64,7 @@ function MoveHandler({ onMapMove }: { onMapMove?: Props["onMapMove"] }) {
 
 const markerIcon = (rating: number | null | undefined, active: boolean) => {
   const r = rating ?? 0;
-  const color = active ? "#7c3aed" : r >= 4.5 ? "#10b981" : r >= 3.5 ? "#f59e0b" : "#6b7280";
+  const color = active ? "#1f6fb5" : r >= 4.5 ? "#10b981" : r >= 3.5 ? "#f59e0b" : "#6b7280";
   return L.divIcon({
     html: `<svg width="25" height="41" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg">
       <path d="M12.5 0C5.6 0 0 5.6 0 12.5C0 21.9 12.5 41 12.5 41S25 21.9 25 12.5C25 5.6 19.4 0 12.5 0Z" fill="${color}" stroke="#fff" stroke-width="2"/>
@@ -100,9 +101,9 @@ export default function InteractiveMap({
     <div
       role="region"
       aria-label="Interactive resource map"
-      className={`relative isolate h-full w-full overflow-hidden rounded-xl bg-[#f5f5f5] max-md:rounded-lg print:min-h-[400px] print:break-inside-avoid ${TALL}`}
+      className={`relative isolate h-full w-full overflow-hidden rounded-2xl border-[1.5px] border-(--line) bg-(--surface-2) print:min-h-[400px] print:break-inside-avoid ${TALL}`}
     >
-      <div className="absolute top-4 right-4 left-4 z-[1000] max-w-[400px] rounded-xl bg-white p-4 shadow-[0_4px_12px_rgba(0,0,0,0.15)] max-lg:max-w-[calc(100%-2rem)] max-md:top-2 max-md:right-2 max-md:left-2 max-md:max-w-[calc(100%-1rem)] max-md:p-3 print:hidden [@media(hover:none)_and_(pointer:coarse)]:p-4">
+      <div className="absolute top-4 right-4 left-4 z-[1000] max-w-[400px] rounded-xl border-[1.5px] border-(--line) bg-(--surface) p-4 max-lg:max-w-[calc(100%-2rem)] max-md:top-2 max-md:right-2 max-md:left-2 max-md:max-w-[calc(100%-1rem)] max-md:p-3 print:hidden [@media(hover:none)_and_(pointer:coarse)]:p-4">
         <LocationSearch
           onLocationFound={(loc) => onLocationFound?.(loc)}
           placeholder="Search for a location..."
@@ -117,11 +118,11 @@ export default function InteractiveMap({
         {!ready && (
           <div
             aria-live="polite"
-            className="absolute inset-0 z-[999] flex items-center justify-center rounded-xl bg-linear-135 from-[#f2efff] to-[#ede9fe]"
+            className="absolute inset-0 z-[999] flex items-center justify-center rounded-2xl bg-(--brand-tint)"
           >
-            <div className="text-center text-[#6b7280]">
-              <div className="mb-4 inline-block size-12 animate-[spin_0.8s_linear_infinite] rounded-full border-4 border-[#e5e7eb] border-t-[#7c3aed] motion-reduce:animate-none motion-reduce:border-r-[#7c3aed]" />
-              <p className="m-0 text-[1rem] font-medium">Loading map...</p>
+            <div className="text-center text-(--muted-ink)">
+              <div className="mb-4 inline-block size-12 animate-[spin_0.8s_linear_infinite] rounded-full border-4 border-(--line) border-t-(--sec) motion-reduce:animate-none motion-reduce:border-r-(--sec)" />
+              <p className="m-0 text-base font-semibold">Loading map...</p>
             </div>
           </div>
         )}
@@ -140,7 +141,7 @@ export default function InteractiveMap({
           attributionControl
           keyboard
           keyboardPanDelta={80}
-          className="z-[1] h-full min-h-[600px] w-full rounded-xl max-lg:min-h-[500px] max-md:rounded-lg max-xs:min-h-[350px]"
+          className="z-[1] h-full min-h-[600px] w-full rounded-2xl max-lg:min-h-[500px] max-xs:min-h-[350px]"
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -175,22 +176,27 @@ export default function InteractiveMap({
                   >
                     <Popup>
                       <div className="min-w-[200px] p-2 max-xs:min-w-[180px]">
-                        <h4 className="m-0 mb-2 text-[1rem] leading-[1.3] text-[#1f2937] max-xs:text-[0.95rem]">
-                          {r.name}
-                        </h4>
+                        <h4 className="m-0 mb-2 text-base leading-snug text-(--ink)">{r.name}</h4>
                         {!!r.rating && (
-                          <div className="mb-2 flex items-center gap-1 text-[0.9rem] font-semibold text-[#f59e0b] max-xs:text-[0.85rem]">
-                            ⭐ {r.rating} ({r.reviewCount || 0} reviews)
+                          <div className="mb-2 flex items-center gap-1 font-bold text-(--ink)">
+                            <Star weight="duotone" size={16} className="text-(--sun)" aria-hidden />
+                            {r.rating} ({r.reviewCount || 0} reviews)
                           </div>
                         )}
                         {r.address && (
-                          <p className="my-2 text-[0.85rem] leading-[1.4] text-[#6b7280] max-xs:text-[0.8rem]">
+                          <p className="my-2 text-[0.9375rem] leading-snug text-(--muted-ink)">
                             {r.address}
                           </p>
                         )}
                         {r.verified && (
-                          <span className="mt-2 inline-block rounded-sm bg-[#10b981] px-2 py-1 text-[0.75rem] font-semibold text-white">
-                            ✓ Verified
+                          <span className="mt-2 inline-block rounded-lg border-[1.5px] border-(--color-success) px-2 py-1 text-[0.9375rem] font-bold text-(--ink)">
+                            <SealCheck
+                              weight="duotone"
+                              size={14}
+                              className="mr-1 inline align-[-2px]"
+                              aria-hidden
+                            />
+                            Verified
                           </span>
                         )}
                       </div>
@@ -206,7 +212,7 @@ export default function InteractiveMap({
       {ready && resources.length > 0 && (
         <div
           aria-live="polite"
-          className="pointer-events-none absolute bottom-4 left-1/2 z-[1000] -translate-x-1/2 rounded-[20px] bg-white px-4 py-2 text-[0.9rem] font-medium text-[#374151] shadow-[0_2px_8px_rgba(0,0,0,0.15)] max-md:bottom-3 max-md:px-[0.85rem] max-md:py-[0.4rem] max-md:text-[0.85rem] print:hidden"
+          className="pointer-events-none absolute bottom-4 left-1/2 z-[1000] -translate-x-1/2 rounded-full border-[1.5px] border-(--line) bg-(--surface) px-4 py-2 font-bold text-(--ink) max-md:bottom-3 print:hidden"
         >
           {resources.length} resource{resources.length !== 1 ? "s" : ""} in view
         </div>

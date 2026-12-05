@@ -1,11 +1,25 @@
+import { format } from "date-fns";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { toast } from "sonner";
 
-import { DashboardEmpty } from "@/components/Dashboard";
+import { confirm } from "@/components/confirm";
 import InfoBanner from "@/components/InfoBanner";
-import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM, LOADING_GRID } from "@/lib/styles";
+import { Badge } from "@/components/ui/badge";
+import { BTN_LIP, SHEET } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useAuth } from "@/context/AuthContext";
 import { getCourseEnrollments, withdrawStudent } from "@/services/enrollmentService";
 
 type Student = {
@@ -24,6 +38,8 @@ type Enrollment = {
     neurodiversity_profile?: string[] | null;
   } | null;
 };
+
+const needLabel = (v: string) => (v ? v[0].toUpperCase() + v.slice(1) : v);
 
 export default function CourseStudents({
   course,
@@ -71,112 +87,107 @@ export default function CourseStudents({
 
   const remove = async (s: Student) => {
     const name = `${s.first_name} ${s.last_name}`;
-    if (
-      !confirm(
-        `Are you sure you want to remove ${name} from this course? This action cannot be undone.`,
-      )
-    )
-      return;
+    const ok = await confirm({
+      title: `Are you sure you want to remove ${name} from this course?`,
+      description: "This action cannot be undone.",
+      confirmLabel: "Remove",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await withdrawStudent(courseId, s.id);
       setStudents((all) => all.filter((x) => x.id !== s.id));
-      alert(`${name} has been removed from the course.`);
+      toast.success(`${name} has been removed from the course.`);
     } catch (err) {
       console.error("Error removing student:", err);
-      alert("Failed to remove student. Please try again.");
+      toast.error("Failed to remove student. Please try again.");
     }
   };
 
   if (loading) {
     return (
-      <div className="py-4">
-        <div className={cn(LOADING_GRID, "p-8")}>
-          <p>Loading students...</p>
-        </div>
+      <div className="flex flex-col gap-3">
+        <p className="sr-only" role="status">
+          Loading students...
+        </p>
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-48 w-full" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="py-4">
-        <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 p-8 text-center text-[#ef4444]">
-          <p className="text-[18px] text-[#dc2626]">{error}</p>
-          <button type="button" onClick={load} className={cn(BTN_PRIMARY, "mt-4")}>
-            Try Again
-          </button>
-        </div>
+      <div className="flex flex-col items-start gap-4">
+        <p className="text-lg text-(--danger)">{error}</p>
+        <Button className={cn(BTN_LIP.default, BTN_LIP.lg)} onClick={load}>
+          Try Again
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="py-4">
-      <div className="mt-8">
-        <div className="mb-6 flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-4">
-          <h2 className="mb-4 text-[1.5rem] font-bold text-(--text-primary)">
-            {group ? "👥 Enrolled Students" : "👤 Individual Students"}
-          </h2>
-          <InfoBanner>
-            ℹ️{" "}
-            {group
-              ? "All students attend the same group sessions together"
-              : "Each student has their own schedule and individual sessions"}
-          </InfoBanner>
-        </div>
+    <div className="flex flex-col gap-6">
+      <h2>{group ? "Enrolled Students" : "Individual Students"}</h2>
+      <InfoBanner>
+        {group
+          ? "All students attend the same group sessions together"
+          : "Each student has their own schedule and individual sessions"}
+      </InfoBanner>
 
-        {students.length > 0 ? (
-          <div className="flex flex-col gap-4">
-            {students.map((s) => (
-              <div
-                key={s.id}
-                className="flex items-center justify-between gap-6 rounded-xl border border-(--border-color) bg-white p-6 hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)] max-md:flex-col max-md:items-start dark:bg-[#1f2937]"
-              >
-                <div className="mb-6 flex flex-1 gap-4">
-                  <div className="mb-2 text-[1.125rem] font-semibold text-(--text-primary)">
-                    👤 {s.first_name} {s.last_name}
-                  </div>
-                  {s.neurodiversity_profile.length > 0 && (
-                    // the leaked centring rule puts the badges mid-row on wide screens
-                    <div className="mx-auto mb-0 flex max-w-[800px] flex-wrap gap-2">
+      {students.length > 0 ? (
+        <div className={cn(SHEET, "overflow-hidden")}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>Learning profile</TableHead>
+                <TableHead>Enrolled</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {students.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell className="font-extrabold text-(--ink)">
+                    {s.first_name} {s.last_name}
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    <div className="flex flex-wrap gap-2">
                       {s.neurodiversity_profile.map((need) => (
-                        <span
-                          key={need}
-                          className="inline-block rounded-2xl bg-[#dbeafe] px-3 py-1 text-[0.875rem] font-medium text-[#1e40af] uppercase"
-                        >
-                          🧩 {need}
-                        </span>
+                        <Badge key={need} variant="outline">
+                          {needLabel(need)}
+                        </Badge>
                       ))}
                     </div>
-                  )}
-                  <div className="mt-2 text-[0.875rem] text-(--text-secondary)">
-                    <span className="italic">
-                      Enrolled:{" "}
-                      {new Date(s.enrolledAt).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2 max-md:w-full max-md:flex-col">
-                  <button
-                    type="button"
-                    onClick={() => remove(s)}
-                    className={cn(BTN_SECONDARY, BTN_SM, "max-md:flex-1")}
-                  >
-                    Remove from Course
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <DashboardEmpty text="No students enrolled yet. Share your course link to get students!" />
-        )}
-      </div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {format(new Date(s.enrolledAt), "MMM d, yyyy")}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className={cn(BTN_LIP.outline, BTN_LIP.sm)}
+                      onClick={() => remove(s)}
+                    >
+                      Remove from Course
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      ) : (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>No students enrolled yet</EmptyTitle>
+            <EmptyDescription>Share your course link to get students!</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      )}
     </div>
   );
 }

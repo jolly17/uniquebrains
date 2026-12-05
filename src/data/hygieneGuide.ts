@@ -9,37 +9,29 @@ type Side = { title: string; subtitle: string; challenges: string[]; strategies:
 export const TOPIC_GROUPS: {
   value: Group;
   title: string;
-  color: string;
-  colorTo: string;
   topics: Topic<HygieneTopic>[];
 }[] = [
   {
     value: "shared",
-    title: "🔄 Shared — Both Boys & Girls",
-    color: "#667eea",
-    colorTo: "#764ba2",
+    title: "Shared — Both Boys & Girls",
     topics: [
-      { value: "toilet", label: "Toilet Training", icon: "🚽" },
-      { value: "odour", label: "Body Odour", icon: "🧴" },
-      { value: "privacy", label: "Privacy & Changing", icon: "🔒" },
-      { value: "grooming", label: "Hair & Nails", icon: "✂️" },
+      { value: "toilet", label: "Toilet Training", icon: "Toilet" },
+      { value: "odour", label: "Body Odour", icon: "SprayBottle" },
+      { value: "privacy", label: "Privacy & Changing", icon: "Lock" },
+      { value: "grooming", label: "Hair & Nails", icon: "Scissors" },
     ],
   },
   {
     value: "boys",
-    title: "👦 Boys — Specific",
-    color: "#3498DB",
-    colorTo: "#2980B9",
-    topics: [{ value: "privatetouch", label: "Private Touch Education", icon: "🔵" }],
+    title: "Boys — Specific",
+    topics: [{ value: "privatetouch", label: "Private Touch Education", icon: "ShieldCheck" }],
   },
   {
     value: "girls",
-    title: "👧 Girls — Specific",
-    color: "#9B59B6",
-    colorTo: "#8E44AD",
+    title: "Girls — Specific",
     topics: [
-      { value: "bra", label: "Bra Tolerance", icon: "🩱" },
-      { value: "periods", label: "Period Management", icon: "🌸" },
+      { value: "bra", label: "Bra Tolerance", icon: "TShirt" },
+      { value: "periods", label: "Period Management", icon: "Flower" },
     ],
   },
 ];
@@ -59,9 +51,9 @@ export const TOPIC_DATA: Record<
 > = {
   toilet: {
     group: "shared",
-    icon: "🚽",
+    icon: "Toilet",
     title: "Toilet Training",
-    priority: "🔴 Top Priority",
+    priority: "Top Priority",
     age: "As soon as possible",
     sensory: {
       title: "Sensory Side",
@@ -106,9 +98,9 @@ export const TOPIC_DATA: Record<
   },
   odour: {
     group: "shared",
-    icon: "🧴",
+    icon: "SprayBottle",
     title: "Body Odour Management",
-    priority: "🟡 Important",
+    priority: "Important",
     age: "Pre-puberty onwards (~age 8-10)",
     sensory: {
       title: "Sensory Side",
@@ -159,9 +151,9 @@ export const TOPIC_DATA: Record<
   },
   privacy: {
     group: "shared",
-    icon: "🔒",
+    icon: "Lock",
     title: "Privacy & Changing Clothes",
-    priority: "🟡 Important",
+    priority: "Important",
     age: "From age 4-5 onwards",
     sensory: {
       title: "Sensory Side",
@@ -212,9 +204,9 @@ export const TOPIC_DATA: Record<
   },
   grooming: {
     group: "shared",
-    icon: "✂️",
+    icon: "Scissors",
     title: "Hair Cuts & Nail Cutting",
-    priority: "🟡 Important",
+    priority: "Important",
     age: "Ongoing from early childhood",
     sensory: {
       title: "Sensory Side",
@@ -265,9 +257,9 @@ export const TOPIC_DATA: Record<
   },
   privatetouch: {
     group: "boys",
-    icon: "🔵",
+    icon: "ShieldCheck",
     title: "Private Touch Education",
-    priority: "🟠 Plan Ahead",
+    priority: "Plan Ahead",
     age: "Around age 6-7",
     sensory: {
       title: "Sensory Side",
@@ -318,9 +310,9 @@ export const TOPIC_DATA: Record<
   },
   bra: {
     group: "girls",
-    icon: "🩱",
+    icon: "TShirt",
     title: "Bra Tolerance",
-    priority: "🟠 Plan Ahead",
+    priority: "Plan Ahead",
     age: "Pre-puberty (~age 8-10)",
     sensory: {
       title: "Sensory Side",
@@ -371,9 +363,9 @@ export const TOPIC_DATA: Record<
   },
   periods: {
     group: "girls",
-    icon: "🌸",
+    icon: "Flower",
     title: "Period Management",
-    priority: "🔴 Essential",
+    priority: "Essential",
     age: "Before first period (~age 9-11)",
     sensory: {
       title: "Sensory Side",

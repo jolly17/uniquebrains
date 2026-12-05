@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
-import { ERROR_SCOPED, ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
+import { PageHeader } from "@/components/admin/AdminUI";
 import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import EditModal, { type Field } from "@/components/admin/EditModal";
 import { fetchAllStudents, updateStudent } from "@/services/adminService";
@@ -32,17 +33,14 @@ const FIELDS: Field[] = [
 export default function AdminStudents() {
   const [students, setStudents] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [editing, setEditing] = useState<Row | null>(null);
 
   const load = async () => {
     setLoading(true);
     try {
       setStudents((await fetchAllStudents()) as Row[]);
-      setError("");
     } catch {
-      setError("Failed to load students");
+      toast.error("Failed to load students");
     } finally {
       setLoading(false);
     }
@@ -63,22 +61,15 @@ export default function AdminStudents() {
       });
       await load();
       setEditing(null);
-      setSuccess("Student profile updated successfully!");
-      setError("");
-      setTimeout(() => setSuccess(""), 3000);
+      toast.success("Student profile updated successfully!");
     } catch {
-      setError("Failed to update student. Please try again.");
+      toast.error("Failed to update student. Please try again.");
     }
   };
 
   return (
-    <div className="p-8 max-md:p-4">
+    <div>
       <PageHeader title="Students Management" subtitle="Manage student accounts and profiles" />
-
-      {success && <SuccessBanner>{success}</SuccessBanner>}
-      {error && (
-        <ErrorBanner message={error} onDismiss={() => setError("")} className={ERROR_SCOPED} />
-      )}
 
       <DataTable
         columns={COLUMNS}

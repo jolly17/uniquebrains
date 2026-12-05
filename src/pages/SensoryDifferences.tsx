@@ -5,6 +5,7 @@ import {
   Block,
   Callout,
   Comparison,
+  Definition,
   ComparisonCard,
   FeatureList,
   Note,
@@ -17,19 +18,11 @@ import { CONTENT_PAGES } from "@/services/contentCommentService";
 const SIDES = [
   {
     key: "hypo",
-    icon: "🔵",
     title: "Hyposensitivity (Under-responsive)",
-    color: "#3498DB",
-    colorTo: "#2980B9",
-    tint: "from-[#EFF6FF] to-[#DBEAFE]",
   },
   {
     key: "hyper",
-    icon: "🟣",
     title: "Hypersensitivity (Over-responsive)",
-    color: "#9B59B6",
-    colorTo: "#8E44AD",
-    tint: "from-[#FAF5FF] to-[#F3E8FF]",
   },
 ] as const;
 
@@ -39,7 +32,7 @@ export default function SensoryDifferences() {
 
   return (
     <ArticlePage
-      title="🌈 Sensory Differences in Neurodivergent Individuals"
+      title="Sensory Differences in Neurodivergent Individuals"
       intro="Neurodivergent people may experience sensory input differently than neurotypical individuals. This can manifest as hyposensitivity (under-responsiveness) or hypersensitivity (over-responsiveness) to sensory stimuli. Select a sense below to explore how these differences appear in daily life."
       commentsPage={CONTENT_PAGES.SENSORY_DIFFERENCES}
       commentsTitle="Share Your Sensory Experience"
@@ -55,13 +48,13 @@ export default function SensoryDifferences() {
       ))}
 
       {definition && (
-        <div className="mb-8 rounded-2xl border-l-6 border-[#3498DB] bg-linear-135 from-[#E8F4F8] to-[#D4E9F2] px-7 py-5 text-[16px] leading-[1.6] text-[#2C3744] shadow-[0_4px_16px_rgba(52,152,219,0.1)] max-tablet:px-5 max-tablet:py-4 max-tablet:text-[15px] max-md:mb-6 max-md:rounded-xl max-md:border-l-4 max-md:px-[18px] max-md:py-3.5 max-md:text-[14px] max-xs:px-3.5 max-xs:py-3 max-xs:text-[13px] dark:bg-[#3498DB]/10 dark:bg-none dark:text-foreground">
-          <strong className="text-[17px] text-[#2980B9] capitalize">{sense}:</strong> {definition}
-        </div>
+        <Definition>
+          <strong className="text-(--ink) capitalize">{sense}:</strong> {definition}
+        </Definition>
       )}
 
       <Comparison>
-        {SIDES.map(({ key, tint, ...card }) => {
+        {SIDES.map(({ key, ...card }) => {
           const side = SENSE_DATA[sense][key];
           return (
             <ComparisonCard key={key} subtitle={side.subtitle} {...card}>
@@ -71,10 +64,8 @@ export default function SensoryDifferences() {
               <Block title="Real-World Examples" divided>
                 <Pills items={side.examples} />
               </Block>
-              <Callout title="💡 Helpful Accommodations" tint={tint}>
-                <p className="m-0 text-[14px] leading-[1.7] text-[#2C3744] max-md:text-[13px] max-md:leading-[1.6] dark:text-foreground">
-                  {side.accommodations}
-                </p>
+              <Callout title="Helpful Accommodations">
+                <p className="m-0 text-base leading-[1.7] text-(--ink)">{side.accommodations}</p>
               </Callout>
             </ComparisonCard>
           );

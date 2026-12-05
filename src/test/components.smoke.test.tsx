@@ -56,7 +56,7 @@ describe("Care Roadmap Components - Smoke Tests", () => {
       };
 
       render(<ResourceCard resource={mockResource} />);
-      expect(screen.getByText("✓ Verified")).toBeInTheDocument();
+      expect(screen.getByText("Verified")).toBeInTheDocument();
     });
   });
 

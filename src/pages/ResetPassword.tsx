@@ -1,23 +1,35 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 
 import {
-  AUTH_FORM,
-  AUTH_GROUP,
-  AUTH_INPUT,
   AUTH_LINK,
+  AUTH_SUBMIT,
   AUTH_SUBTITLE,
   AUTH_TITLE,
+  AuthError,
   AuthFooter,
   AuthShell,
   AuthStatus,
+  TextField,
 } from "@/components/AuthShell";
+import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
 import { updatePassword } from "@/lib/auth";
-import { BTN_PRIMARY, ERROR_BOX, FORM_LABEL } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
-import { cn } from "@/lib/utils";
 
-const FULL_LINK = cn(BTN_PRIMARY, "block w-full p-3.5 text-center no-underline max-md:py-3");
+const schema = z
+  .object({
+    password: z.string().min(8, "Password must be at least 8 characters long."),
+    confirm: z.string().min(1, "Please confirm your password."),
+  })
+  .refine((v) => v.password === v.confirm, {
+    path: ["confirm"],
+    message: "Passwords do not match.",
+  });
+type Values = z.infer<typeof schema>;
 
 const footer = (
   <AuthFooter>
@@ -29,14 +41,15 @@ const footer = (
 );
 
 export default function ResetPassword() {
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [ready, setReady] = useState(false);
   const [expired, setExpired] = useState(false);
   const navigate = useNavigate();
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { password: "", confirm: "" },
+  });
 
   useEffect(() => {
     const {
@@ -62,13 +75,8 @@ export default function ResetPassword() {
     };
   }, []);
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async ({ password }: Values) => {
     setError("");
-    if (password !== confirm) return setError("Passwords do not match.");
-    if (password.length < 8) return setError("Password must be at least 8 characters long.");
-
-    setLoading(true);
     try {
       const { error: updateError } = await updatePassword(password);
       if (updateError) {
@@ -79,8 +87,6 @@ export default function ResetPassword() {
       }
     } catch {
       setError("An unexpected error occurred. Please try again.");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -88,15 +94,13 @@ export default function ResetPassword() {
     return (
       <AuthShell logo>
         <AuthStatus
-          icon="⚠️"
+          tone="error"
           title="Invalid or Expired Link"
           message="This password reset link is invalid or has expired. Please request a new one."
         >
-          <div className="mb-6">
-            <Link to="/forgot-password" className={FULL_LINK}>
-              Request New Link
-            </Link>
-          </div>
+          <Button asChild className={`${AUTH_SUBMIT} mb-6`}>
+            <Link to="/forgot-password">Request New Link</Link>
+          </Button>
           {footer}
         </AuthStatus>
       </AuthShell>
@@ -107,7 +111,7 @@ export default function ResetPassword() {
     return (
       <AuthShell logo>
         <AuthStatus
-          icon="⏳"
+          tone="wait"
           title="Verifying Link..."
           message="Please wait while we verify your password reset link."
         />
@@ -119,44 +123,17 @@ export default function ResetPassword() {
     return (
       <AuthShell logo>
         <AuthStatus
-          icon="✅"
+          tone="success"
           title="Password Updated!"
           message="Your password has been successfully reset. You'll be redirected to the login page shortly."
         >
-          <div className="mb-6">
-            <Link to="/login" className={FULL_LINK}>
-              Sign In Now
-            </Link>
-          </div>
+          <Button asChild className={`${AUTH_SUBMIT} mb-6`}>
+            <Link to="/login">Sign In Now</Link>
+          </Button>
         </AuthStatus>
       </AuthShell>
     );
   }
-
-  const input = (
-    id: string,
-    label: string,
-    value: string,
-    set: (v: string) => void,
-    autoFocus = false,
-  ) => (
-    <div className={AUTH_GROUP}>
-      <label htmlFor={id} className={FORM_LABEL}>
-        {label}
-      </label>
-      <input
-        id={id}
-        type="password"
-        value={value}
-        onChange={(e) => set(e.target.value)}
-        required
-        placeholder="••••••••"
-        minLength={8}
-        autoFocus={autoFocus}
-        className={AUTH_INPUT}
-      />
-    </div>
-  );
 
   return (
     <AuthShell logo>
@@ -165,15 +142,32 @@ export default function ResetPassword() {
         Enter your new password below. Make sure it's at least 8 characters long.
       </p>
 
-      {error && <div className={ERROR_BOX}>{error}</div>}
+      <AuthError>{error}</AuthError>
 
-      <form onSubmit={submit} className={AUTH_FORM}>
-        {input("newPassword", "New Password", password, setPassword, true)}
-        {input("confirmPassword", "Confirm New Password", confirm, setConfirm)}
-        <button type="submit" disabled={loading} className={cn(BTN_PRIMARY, "w-full")}>
-          {loading ? "Updating..." : "Reset Password"}
-        </button>
-      </form>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(submit)} className="flex flex-col gap-6" noValidate>
+          <TextField
+            control={form.control}
+            name="password"
+            label="New Password"
+            type="password"
+            placeholder="••••••••"
+            autoComplete="new-password"
+            autoFocus
+          />
+          <TextField
+            control={form.control}
+            name="confirm"
+            label="Confirm New Password"
+            type="password"
+            placeholder="••••••••"
+            autoComplete="new-password"
+          />
+          <Button type="submit" disabled={form.formState.isSubmitting} className={AUTH_SUBMIT}>
+            {form.formState.isSubmitting ? "Updating..." : "Reset Password"}
+          </Button>
+        </form>
+      </Form>
 
       {footer}
     </AuthShell>

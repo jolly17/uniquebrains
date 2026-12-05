@@ -1,7 +1,38 @@
 import { useMemo, useState, type ReactNode } from "react";
+import {
+  columnFilteringFeature,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createSortedRowModel,
+  globalFilteringFeature,
+  rowPaginationFeature,
+  rowSortingFeature,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
-import { ADMIN_SPINNER } from "@/lib/styles";
+import { Button } from "@/components/ui/button";
+import { BTN_LIP, SHEET } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = Record<string, any>;
@@ -13,6 +44,17 @@ export type Column<R extends Row = Row> = {
 export type Filter = { key: string; label: string; options: { value: string; label: string }[] };
 
 const PER_PAGE = 20;
+const ALL = "__all";
+
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  columnFilteringFeature,
+  globalFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  rowPaginationFeature,
+  paginatedRowModel: createPaginatedRowModel(),
+});
 
 function exportCsv(columns: Column[], data: Row[], filename: string) {
   const cell = (v: unknown) => {
@@ -36,7 +78,8 @@ function exportCsv(columns: Column[], data: Row[], filename: string) {
   URL.revokeObjectURL(url);
 }
 
-function compare(a: unknown, b: unknown, key: string, dir: 1 | -1) {
+// ascending only, the table flips it for desc
+function compare(a: unknown, b: unknown, key: string) {
   if (a == null && b == null) return 0;
   if (a == null) return 1;
   if (b == null) return -1;
@@ -44,24 +87,16 @@ function compare(a: unknown, b: unknown, key: string, dir: 1 | -1) {
     a = a ? 1 : 0;
     b = b ? 1 : 0;
   }
-  if (typeof a === "number" && typeof b === "number") return (a - b) * dir;
+  if (typeof a === "number" && typeof b === "number") return a - b;
   if (/date|created_at|updated_at/.test(key)) {
     const da = +new Date(a as string);
     const db = +new Date(b as string);
-    if (!isNaN(da) && !isNaN(db)) return (da - db) * dir;
+    if (!isNaN(da) && !isNaN(db)) return da - db;
   }
   const sa = String(a).toLowerCase();
   const sb = String(b).toLowerCase();
-  return sa < sb ? -dir : sa > sb ? dir : 0;
+  return sa < sb ? -1 : sa > sb ? 1 : 0;
 }
-
-const CONTROL_BTN =
-  "flex cursor-pointer items-center gap-1.5 rounded-lg border border-(--border-color) bg-white px-4 py-2 text-[0.875rem] font-medium whitespace-nowrap text-(--text-primary) transition-all duration-200";
-const PAGE_BTN =
-  "cursor-pointer rounded-md border border-(--border-color) bg-white px-4 py-2 font-medium transition-all duration-200 enabled:hover:border-(--primary-color) enabled:hover:bg-(--primary-color) enabled:hover:text-white disabled:cursor-not-allowed disabled:opacity-50";
-// the topics page restyled every edit/delete button, this one included
-const ACTION_BTN =
-  "cursor-pointer rounded-md border-none px-4 py-2 text-[0.875rem] font-medium whitespace-nowrap text-white transition-all duration-200 max-md:w-full";
 
 export default function DataTable<R extends Row>({
   columns,
@@ -80,217 +115,270 @@ export default function DataTable<R extends Row>({
   filters?: Filter[];
   exportFilename?: string;
 }) {
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
   const [active, setActive] = useState<Record<string, string>>({});
-  const [sort, setSort] = useState<{ key: string | null; dir: 1 | -1 }>({ key: null, dir: 1 });
 
-  const rows = useMemo(() => {
-    const q = search.toLowerCase();
-    const out = data.filter((row) => {
-      if (q && !columns.some((c) => row[c.key] && row[c.key].toString().toLowerCase().includes(q)))
-        return false;
-      return Object.entries(active).every(([k, v]) => {
-        if (!v) return true;
-        return v === "true" || v === "false" ? String(row[k]) === v : row[k] === v;
+  // the dropdown filters narrow the data before the table sees it
+  const filtered = useMemo(
+    () =>
+      data.filter((row) =>
+        Object.entries(active).every(([k, v]) => {
+          if (!v) return true;
+          return v === "true" || v === "false" ? String(row[k]) === v : row[k] === v;
+        }),
+      ),
+    [data, active],
+  );
+
+  const defs = useMemo(
+    () =>
+      columns.map((c) => ({
+        id: c.key,
+        header: c.label,
+        accessorFn: (row: R) => row[c.key],
+        sortFn: (
+          a: { getValue: (id: string) => unknown },
+          b: { getValue: (id: string) => unknown },
+        ) => compare(a.getValue(c.key), b.getValue(c.key), c.key),
+        meta: { render: c.render },
+      })),
+    [columns],
+  );
+
+  const table = useTable({
+    features,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    columns: defs as any,
+    data: filtered,
+    initialState: { pagination: { pageIndex: 0, pageSize: PER_PAGE } },
+    globalFilterFn: (row: { original: unknown }, _id: string, value: unknown) => {
+      const q = String(value).toLowerCase();
+      return columns.some((c) => {
+        const v = (row.original as R)[c.key];
+        return v && v.toString().toLowerCase().includes(q);
       });
-    });
-    const { key, dir } = sort;
-    return key ? [...out].sort((a, b) => compare(a[key], b[key], key, dir)) : out;
-  }, [data, search, active, sort, columns]);
+    },
+    getColumnCanGlobalFilter: () => true,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  } as any);
 
-  const pages = Math.ceil(rows.length / PER_PAGE);
-  const start = (page - 1) * PER_PAGE;
-  const shown = rows.slice(start, start + PER_PAGE);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const t = table as any;
+  const search: string = t.state.globalFilter ?? "";
+  const pageIndex: number = t.state.pagination.pageIndex;
+  const total: number = t.getPrePaginationRowModel().rows.length;
+  const pages: number = t.getPageCount();
+  const start = pageIndex * PER_PAGE;
   const actions = Boolean(onEdit || onDelete);
-
-  // asc, then desc, then off
-  const toggleSort = (key: string) => {
-    setSort((s) =>
-      s.key !== key ? { key, dir: 1 } : s.dir === 1 ? { key, dir: -1 } : { key: null, dir: 1 },
-    );
-    setPage(1);
-  };
 
   if (loading) {
     return (
-      <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 p-12 text-(--text-secondary)">
-        <div className={ADMIN_SPINNER} />
-        <p className="m-0 text-[0.95rem]">Loading data...</p>
+      <div className="flex flex-col gap-2" aria-busy="true">
+        <Skeleton className="h-9 w-full max-w-[400px]" />
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+        <p role="status" className="sr-only">
+          Loading data...
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-(--border-color) bg-white dark:bg-[#1f2937]">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-(--border-color) p-6 max-md:flex-col max-md:items-stretch">
-        <div className="flex flex-1 flex-wrap items-center gap-4 max-md:flex-col">
-          <input
-            type="text"
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-1 flex-wrap items-center gap-3">
+          <Input
+            type="search"
+            aria-label="Search"
             placeholder="Search..."
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            className="max-w-[400px] min-w-[200px] flex-1 rounded-lg border border-(--border-color) bg-white px-4 py-3 text-[0.95rem] focus:border-(--primary-color) focus:outline-none max-md:max-w-full"
+            onChange={(e) => t.setGlobalFilter(e.target.value)}
+            className="h-8 max-w-[320px] min-w-[200px] flex-1"
           />
-          {filters.length > 0 && (
-            <div className="flex flex-wrap items-center gap-4">
-              {filters.map((f) => (
-                <div key={f.key} className="flex items-center gap-2">
-                  <label
-                    htmlFor={`filter-${f.key}`}
-                    className="text-[0.875rem] font-medium whitespace-nowrap text-(--text-primary)"
-                  >
-                    {f.label}:
-                  </label>
-                  <select
-                    id={`filter-${f.key}`}
-                    value={active[f.key] || ""}
-                    onChange={(e) => {
-                      setActive((a) => ({ ...a, [f.key]: e.target.value }));
-                      setPage(1);
-                    }}
-                    className="min-w-[150px] cursor-pointer rounded-md border border-(--border-color) bg-white px-3 py-2 text-[0.875rem] focus:border-(--primary-color) focus:outline-none"
-                  >
-                    <option value="">All</option>
-                    {f.options.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
+          {filters.map((f) => (
+            <div key={f.key} className="flex items-center gap-2">
+              <Label
+                htmlFor={`filter-${f.key}`}
+                className="text-[0.9375rem] font-semibold whitespace-nowrap"
+              >
+                {f.label}:
+              </Label>
+              <Select
+                value={active[f.key] || ALL}
+                onValueChange={(v) => {
+                  setActive((a) => ({ ...a, [f.key]: v === ALL ? "" : v }));
+                  t.setPageIndex(0);
+                }}
+              >
+                <SelectTrigger id={`filter-${f.key}`} size="sm" className="min-w-[150px]">
+                  <SelectValue placeholder="All" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>All</SelectItem>
+                  {f.options.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          )}
+          ))}
         </div>
 
-        <div className="flex shrink-0 items-center gap-4 max-md:justify-between">
-          <button
-            type="button"
+        <div className="flex shrink-0 items-center gap-3">
+          <span className="text-[0.9375rem] whitespace-nowrap text-(--muted-ink)">
+            Showing {total === 0 ? 0 : start + 1}-{Math.min(start + PER_PAGE, total)} of {total}
+          </span>
+          <Button
+            className={cn(BTN_LIP.outline, BTN_LIP.sm)}
+            variant="outline"
+            size="sm"
             title="Export filtered data to CSV"
-            disabled={rows.length === 0}
-            onClick={() => exportCsv(columns as Column[], rows, exportFilename)}
-            className={cn(
-              CONTROL_BTN,
-              "enabled:hover:border-[#16a34a] enabled:hover:bg-[#f0fdf4] enabled:hover:text-[#16a34a] disabled:cursor-not-allowed disabled:opacity-50",
-            )}
+            disabled={total === 0}
+            onClick={() =>
+              exportCsv(
+                columns as Column[],
+                t.getPrePaginationRowModel().rows.map((r: { original: Row }) => r.original),
+                exportFilename,
+              )
+            }
           >
-            📥 Export CSV
-          </button>
-          <div className="text-[0.875rem] whitespace-nowrap text-(--text-secondary)">
-            Showing {rows.length === 0 ? 0 : start + 1}-{Math.min(start + PER_PAGE, rows.length)} of{" "}
-            {rows.length}
-          </div>
+            Export CSV
+          </Button>
         </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse [&_td]:border-t [&_td]:border-(--border-color) [&_td]:px-6 [&_td]:py-4 [&_td]:text-(--text-primary) max-md:[&_td]:px-4 max-md:[&_td]:py-3 max-md:[&_td]:text-[0.875rem] [&_th]:px-6 [&_th]:py-4 [&_th]:text-left [&_th]:text-[0.875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:text-(--text-primary) [&_th]:uppercase max-md:[&_th]:px-4 max-md:[&_th]:py-3">
-          <thead className="bg-[#f9fafb] dark:bg-[#111827] dark:[&_th]:bg-[#111827] dark:[&_th]:text-[#e5e7eb]">
-            <tr>
-              {columns.map((c) => {
-                const on = sort.key === c.key;
-                return (
-                  <th
-                    key={c.key}
-                    title={`Sort by ${c.label}`}
-                    onClick={() => toggleSort(c.key)}
-                    className={cn(
-                      "group cursor-pointer transition-[background] duration-150 select-none hover:bg-[#f3f4f6] dark:hover:bg-[#374151]",
-                      on && "bg-[#eef2ff] text-[#4f46e5]! hover:bg-[#eef2ff]",
-                    )}
-                  >
-                    {/* the old site header's .header-content padding and width leaked in here */}
-                    <span className="mx-auto flex max-w-[1200px] items-center justify-between gap-1 px-8 py-4 max-md:px-4 max-md:py-3">
-                      {c.label}
-                      <span
-                        className={cn(
-                          "text-[0.75rem] opacity-40 transition-opacity duration-150 group-hover:opacity-100 max-md:hidden",
-                          on && "text-[#4f46e5] opacity-100",
-                        )}
+      <div className={cn(SHEET, "overflow-hidden")}>
+        <Table>
+          <TableHeader>
+            {t.getHeaderGroups().map((group: { id: string; headers: unknown[] }) => (
+              <TableRow key={group.id}>
+                {group.headers.map((h) => {
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  const header = h as any;
+                  const dir = header.column.getIsSorted();
+                  const Icon = dir === "asc" ? ArrowUp : dir === "desc" ? ArrowDown : ArrowUpDown;
+                  return (
+                    <TableHead
+                      key={header.id}
+                      aria-sort={
+                        dir === "asc" ? "ascending" : dir === "desc" ? "descending" : "none"
+                      }
+                      className="h-10 px-3 py-2 align-middle text-[0.9375rem] text-(--muted-ink)"
+                    >
+                      <button
+                        type="button"
+                        title={`Sort by ${header.column.columnDef.header}`}
+                        onClick={header.column.getToggleSortingHandler()}
+                        className="inline-flex cursor-pointer items-center gap-1.5 font-bold hover:text-(--ink)"
                       >
-                        {!on ? " ↕" : sort.dir === 1 ? " ↑" : " ↓"}
-                      </span>
-                    </span>
-                  </th>
-                );
-              })}
-              {actions && <th>Actions</th>}
-            </tr>
-          </thead>
-          <tbody className="[&>tr:hover]:bg-[#f9fafb] dark:[&>tr:hover]:bg-[#374151]">
-            {shown.length === 0 ? (
-              <tr>
-                {/* display:flex from the analytics empty box leaked onto this cell, so colSpan never took */}
-                <td
+                        {header.column.columnDef.header}
+                        <Icon
+                          className={dir ? "size-3.5 text-(--brand-ink)" : "size-3.5 opacity-40"}
+                        />
+                      </button>
+                    </TableHead>
+                  );
+                })}
+                {actions && (
+                  <TableHead className="h-10 px-3 py-2 align-middle text-[0.9375rem] font-bold text-(--muted-ink)">
+                    Actions
+                  </TableHead>
+                )}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {t.getRowModel().rows.length === 0 ? (
+              <TableRow>
+                <TableCell
                   colSpan={columns.length + (actions ? 1 : 0)}
-                  className="flex h-[250px] items-center justify-center rounded-lg bg-[#f9fafb] p-12! text-center italic dark:bg-[#111827]"
+                  className="h-32 text-center text-[0.9375rem] text-(--muted-ink)"
                 >
                   No data found
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
-              shown.map((row, i) => (
-                <tr key={row.id || i}>
-                  {columns.map((c) => (
-                    <td key={c.key}>{c.render ? c.render(row[c.key], row) : row[c.key]}</td>
-                  ))}
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              t.getRowModel().rows.map((row: any) => (
+                <TableRow key={row.id}>
+                  {columns.map((c) => {
+                    const v = row.original[c.key];
+                    return (
+                      <TableCell
+                        key={c.key}
+                        className="px-3 py-2 align-middle text-[0.9375rem] whitespace-normal"
+                      >
+                        {c.render ? c.render(v, row.original) : v}
+                      </TableCell>
+                    );
+                  })}
                   {actions && (
-                    <td className="flex gap-2 max-md:flex-col">
-                      {onEdit && (
-                        <button
-                          type="button"
-                          onClick={() => onEdit(row)}
-                          className={cn(
-                            ACTION_BTN,
-                            "bg-[#4f46e5] hover:bg-[#4338ca] max-md:flex-1",
-                          )}
-                        >
-                          Edit
-                        </button>
-                      )}
-                      {onDelete && (
-                        <button
-                          type="button"
-                          onClick={() => onDelete(row)}
-                          className={cn(ACTION_BTN, "bg-[#ef4444] hover:bg-[#dc2626]")}
-                        >
-                          Delete
-                        </button>
-                      )}
-                    </td>
+                    <TableCell className="px-3 py-2 align-middle">
+                      <div className="flex items-center gap-2">
+                        {onEdit && (
+                          <Button
+                            className={cn(
+                              BTN_LIP.default,
+                              BTN_LIP.sm,
+                              cn(BTN_LIP.outline, BTN_LIP.sm),
+                            )}
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onEdit(row.original)}
+                          >
+                            Edit
+                          </Button>
+                        )}
+                        {onDelete && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className={cn(
+                              BTN_LIP.outline,
+                              BTN_LIP.sm,
+                              cn(BTN_LIP.outline, BTN_LIP.sm, "text-destructive"),
+                            )}
+                            onClick={() => onDelete(row.original)}
+                          >
+                            Delete
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
                   )}
-                </tr>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {pages > 1 && (
-        <div className="flex items-center justify-center gap-4 border-t border-(--border-color) p-6">
-          <button
-            type="button"
-            className={PAGE_BTN}
-            disabled={page === 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+        <div className="flex items-center justify-center gap-4">
+          <Button
+            className={cn(BTN_LIP.outline, BTN_LIP.sm)}
+            variant="outline"
+            size="sm"
+            disabled={!t.getCanPreviousPage()}
+            onClick={() => t.previousPage()}
           >
             Previous
-          </button>
-          <span className="text-[0.875rem] text-(--text-secondary)">
-            Page {page} of {pages}
+          </Button>
+          <span className="text-[0.9375rem] text-(--muted-ink)">
+            Page {pageIndex + 1} of {pages}
           </span>
-          <button
-            type="button"
-            className={PAGE_BTN}
-            disabled={page === pages}
-            onClick={() => setPage((p) => Math.min(pages, p + 1))}
+          <Button
+            className={cn(BTN_LIP.outline, BTN_LIP.sm)}
+            variant="outline"
+            size="sm"
+            disabled={!t.getCanNextPage()}
+            onClick={() => t.nextPage()}
           >
             Next
-          </button>
+          </Button>
         </div>
       )}
     </div>

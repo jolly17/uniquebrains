@@ -6,8 +6,11 @@ import CourseCarousel from "@/components/CourseCarousel";
 import ErrorState from "@/components/ErrorState";
 import PageErrorBoundary from "@/components/PageErrorBoundary";
 import StarRating from "@/components/StarRating";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { SHEET } from "@/lib/styles";
+import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
-import { LOADING_GRID } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
 import { getProfileById } from "@/services/profileService";
 import { getAllPublishedCourses } from "@/services/courseService";
@@ -31,23 +34,14 @@ type Review = {
   courses: { title: string } | null;
 };
 
-const PAGE = "mx-auto max-w-[1200px] px-4 py-8 max-sm:px-2 max-sm:py-4";
-const CARD =
-  "rounded-2xl bg-white p-8 shadow-[0_4px_20px_rgba(0,0,0,0.08)] dark:bg-[#1f2937] max-sm:p-6";
-const H2 = "text-[1.75rem] font-bold text-(--text-primary)";
-
 function Stat({ value, label }: { value: ReactNode; label: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 text-white">
-      {value}
-      <span className="mt-1 text-[14px] font-medium tracking-[0.5px] lowercase opacity-90">
-        {label}
-      </span>
+    <div className="flex flex-col gap-1">
+      <span className="text-[1.75rem] leading-none font-extrabold text-(--sec)">{value}</span>
+      <span className="text-[0.9375rem] font-semibold text-(--muted-ink)">{label}</span>
     </div>
   );
 }
-
-const statValue = (n: number) => <span className="mb-1 text-[2rem] font-bold text-white">{n}</span>;
 
 function InstructorProfileContent() {
   const { instructorId = "" } = useParams();
@@ -64,11 +58,11 @@ function InstructorProfileContent() {
 
     (async () => {
       try {
-        const person: Instructor = await getProfileById(instructorId);
+        const [person, theirs]: [Instructor, Course[]] = await Promise.all([
+          getProfileById(instructorId),
+          getAllPublishedCourses(instructorId),
+        ]);
         if (person.role !== "instructor") throw new Error("This profile is not an instructor");
-
-        const all: Course[] = await getAllPublishedCourses();
-        const theirs = all.filter((c) => c.instructor_id === instructorId && c.is_published);
 
         let found: Review[] = [];
         if (theirs.length) {
@@ -107,20 +101,22 @@ function InstructorProfileContent() {
 
   if (loading) {
     return (
-      <div className={PAGE}>
-        <div className={LOADING_GRID}>Loading instructor profile...</div>
+      <div className="flex flex-col gap-6">
+        <p role="status" className="sr-only">
+          Loading instructor profile...
+        </p>
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-32 rounded-2xl" />
       </div>
     );
   }
 
   if (error || !instructor) {
     return (
-      <div className={PAGE}>
-        <ErrorState
-          message={error || "Instructor not found"}
-          onRetry={() => setRetry((n) => n + 1)}
-        />
-      </div>
+      <ErrorState
+        message={error || "Instructor not found"}
+        onRetry={() => setRetry((n) => n + 1)}
+      />
     );
   }
 
@@ -130,63 +126,54 @@ function InstructorProfileContent() {
     : 0;
 
   return (
-    <div className={PAGE}>
-      <div className="mb-12 rounded-2xl bg-linear-135 from-[#667eea] to-[#764ba2] p-12 text-white max-tablet:p-8 max-sm:p-6">
-        <div className="flex items-center gap-8 max-tablet:flex-col max-tablet:text-center">
-          <div className="size-[150px] shrink-0 overflow-hidden rounded-full border-4 border-white shadow-[0_8px_24px_rgba(0,0,0,0.2)] max-sm:size-[120px]">
-            {instructor.avatar_url ? (
-              <img src={instructor.avatar_url} alt={name} className="size-full object-cover" />
-            ) : (
-              <div className="flex size-full items-center justify-center bg-white/25 text-[3rem] font-bold text-white">
-                {instructor.first_name[0]}
-                {instructor.last_name[0]}
-              </div>
+    <div className="flex flex-col gap-10">
+      <header className="flex items-center gap-8 max-tablet:flex-col max-tablet:items-start">
+        <Avatar className="size-32 shrink-0 border-[1.5px] border-(--line)">
+          {instructor.avatar_url && <AvatarImage src={instructor.avatar_url} alt={name} />}
+          <AvatarFallback className="bg-(--sec-tint) text-[2.5rem] font-extrabold text-(--sec)">
+            {instructor.first_name[0]}
+            {instructor.last_name[0]}
+          </AvatarFallback>
+        </Avatar>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <h1 className="text-[2.5rem] text-(--ink) max-sm:text-[2rem]">{name}</h1>
+            <span className="w-fit rounded-full bg-(--sec-tint) px-3 py-1 text-[0.9375rem] font-bold text-(--sec)">
+              Instructor
+            </span>
+            {!!instructor.expertise?.length && (
+              <p className="m-0 text-lg text-(--muted-ink)">{instructor.expertise.join(", ")}</p>
             )}
           </div>
-          <div className="flex-1">
-            <h1 className="mb-4 text-[2.5rem] font-bold text-white max-tablet:text-[2rem] max-sm:text-[1.75rem]">
-              {name}
-            </h1>
-            <div className="mb-6 flex flex-wrap items-center gap-4 max-tablet:justify-center">
-              <span className="rounded-[2rem] bg-white/20 px-4 py-2 text-[0.875rem] font-semibold backdrop-blur-[10px]">
-                👨‍🏫 Instructor
-              </span>
-              {!!instructor.expertise?.length && (
-                <span className="flex items-center gap-2 text-[0.95rem] text-white opacity-95">
-                  🎯 {instructor.expertise.join(", ")}
-                </span>
-              )}
-            </div>
-            <div className="mt-8 flex gap-12 max-tablet:justify-center max-tablet:gap-8 max-sm:gap-6">
-              <Stat value={statValue(courses.length)} label="Courses" />
-              <Stat value={statValue(reviews.length)} label="Reviews" />
-              <Stat value={<StarRating rating={rating} />} label={`${rating.toFixed(1)} Rating`} />
-            </div>
+          <div className="flex gap-10">
+            <Stat value={courses.length} label="Courses" />
+            <Stat value={reviews.length} label="Reviews" />
+            <Stat value={<StarRating rating={rating} />} label={`${rating.toFixed(1)} Rating`} />
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className={`${CARD} mb-12`}>
-        <h2 className={`${H2} mb-4`}>About {instructor.first_name}</h2>
-        <p className="text-[1.125rem] leading-[1.8] whitespace-pre-wrap text-(--text-secondary)">
+      <section>
+        <h2 className="mb-4 text-2xl text-(--ink)">About {instructor.first_name}</h2>
+        <p className="m-0 max-w-[70ch] text-lg leading-relaxed whitespace-pre-wrap text-(--muted-ink)">
           {instructor.bio || "This instructor hasn't added a bio yet."}
         </p>
-      </div>
+      </section>
 
       {courses.length > 0 && (
-        <div className="mb-12">
-          <h2 className={`${H2} mb-8`}>Courses by {instructor.first_name}</h2>
+        <section>
+          <h2 className="mb-6 text-2xl text-(--ink)">Courses by {instructor.first_name}</h2>
           <CourseCarousel courses={courses} />
-        </div>
+        </section>
       )}
 
-      <div className={CARD}>
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 max-sm:flex-col max-sm:items-start">
-          <h2 className={`${H2} m-0`}>Student Reviews</h2>
+      <section>
+        <div className="mb-6 flex flex-wrap items-center gap-4">
+          <h2 className="text-2xl text-(--ink)">Student Reviews</h2>
           {reviews.length > 0 && (
-            <div className="flex items-center gap-4">
-              <StarRating rating={rating} size="large" />
-              <span className="text-[16px] font-medium text-(--text-secondary)">
+            <div className="flex items-center gap-2">
+              <StarRating rating={rating} />
+              <span className="text-base text-(--muted-ink)">
                 {rating.toFixed(1)} out of 5 ({reviews.length}{" "}
                 {reviews.length === 1 ? "review" : "reviews"})
               </span>
@@ -195,48 +182,43 @@ function InstructorProfileContent() {
         </div>
 
         {reviews.length === 0 ? (
-          <div className="p-12 text-center text-(--text-secondary)">
-            <p className="m-0 text-[1.125rem]">
-              No reviews yet. Be the first to review a course by this instructor!
-            </p>
-          </div>
+          <p className="m-0 text-base text-(--muted-ink)">
+            No reviews yet. Be the first to review a course by this instructor!
+          </p>
         ) : (
-          <div className="flex flex-col gap-6">
+          <ul className="m-0 grid list-none grid-cols-2 gap-6 p-0 max-tablet:grid-cols-1">
             {reviews.map((r) => (
-              <div
-                key={r.id}
-                className="rounded-xl border border-[#e5e7eb] bg-[#f9fafb] p-6 transition-all duration-200 hover:border-[#d1d5db] hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] dark:border-[#374151] dark:bg-[#1f2937]"
-              >
-                <div className="mb-4 flex items-start justify-between">
-                  <div>
-                    <div className="mb-1 text-[16px] font-semibold text-(--text-primary)">
+              <li key={r.id} className={cn(SHEET, "flex flex-col gap-3 p-5")}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col">
+                    <span className="font-bold text-(--ink)">
                       {r.profiles?.first_name} {r.profiles?.last_name}
-                    </div>
-                    <div className="mb-1 text-[0.875rem] text-(--text-secondary)">
+                    </span>
+                    <span className="text-[0.9375rem] text-(--muted-ink)">
                       Course:{" "}
                       <Link
                         to={`/courses/${r.course_id}`}
-                        className="font-medium text-(--primary-color) no-underline hover:underline"
+                        className="font-semibold text-(--sec) no-underline hover:underline"
                       >
                         {r.courses?.title || "Unknown Course"}
                       </Link>
-                    </div>
-                    <div className="mt-1 text-[0.875rem] text-(--text-secondary)">
-                      {new Date(r.created_at).toLocaleDateString("en-US", {
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                      })}
-                    </div>
+                    </span>
                   </div>
-                  <StarRating rating={r.rating} />
+                  <StarRating rating={r.rating} size="small" />
                 </div>
-                <p className="m-0 leading-[1.6] text-(--text-secondary)">{r.comment}</p>
-              </div>
+                <p className="m-0 text-base leading-relaxed text-(--ink)">{r.comment}</p>
+                <span className="mt-auto text-[0.9375rem] text-(--muted-ink)">
+                  {new Date(r.created_at).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
     </div>
   );
 }

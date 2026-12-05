@@ -1,52 +1,29 @@
-import { useRef } from "react";
-
 import CourseCard, { type CourseSummary } from "@/components/CourseCard";
-import { cn } from "@/lib/utils";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 
-const ARROW =
-  "absolute top-1/2 z-10 flex size-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-2 border-[#e5e7eb] bg-white text-[2rem] text-(--text-primary) shadow-[0_4px_12px_rgba(0,0,0,0.1)] transition-all duration-200 hover:scale-110 hover:border-(--primary-color) hover:bg-(--primary-color) hover:text-white dark:border-[#374151] dark:bg-[#1f2937] dark:text-[#e5e7eb] max-tablet:hidden";
-
-// sideways strip of course cards, arrows show once there are more than three
+// whole cards only: 1 per view on phones, 2 on tablets, 3 on desktop
 export default function CourseCarousel({ courses }: { courses: CourseSummary[] }) {
-  const track = useRef<HTMLDivElement>(null);
-  const scroll = (dir: -1 | 1) => track.current?.scrollBy({ left: dir * 350, behavior: "smooth" });
-  const arrows = courses.length > 3;
-
   return (
-    <div className="relative">
-      {arrows && (
-        <button
-          type="button"
-          onClick={() => scroll(-1)}
-          aria-label="Scroll left"
-          className={cn(ARROW, "-left-6")}
-        >
-          ‹
-        </button>
-      )}
-      <div
-        ref={track}
-        className="flex [scrollbar-width:none] gap-6 overflow-x-auto scroll-smooth py-4 [&::-webkit-scrollbar]:hidden"
-      >
+    <Carousel opts={{ align: "start", slidesToScroll: "auto" }} className="px-0">
+      <CarouselContent className="-ml-6 py-2">
         {courses.map((c) => (
-          <div
-            key={c.id}
-            className="min-w-[320px] flex-[0_0_320px] max-tablet:min-w-[280px] max-tablet:flex-[0_0_280px]"
-          >
+          <CarouselItem key={c.id} className="pl-6 md:basis-1/2 tablet:basis-1/3">
             <CourseCard course={c} />
-          </div>
+          </CarouselItem>
         ))}
-      </div>
-      {arrows && (
-        <button
-          type="button"
-          onClick={() => scroll(1)}
-          aria-label="Scroll right"
-          className={cn(ARROW, "-right-6")}
-        >
-          ›
-        </button>
+      </CarouselContent>
+      {courses.length > 1 && (
+        <div className="mt-4 flex justify-end gap-2">
+          <CarouselPrevious aria-label="Scroll left" className="static size-10 translate-y-0" />
+          <CarouselNext aria-label="Scroll right" className="static size-10 translate-y-0" />
+        </div>
       )}
-    </div>
+    </Carousel>
   );
 }

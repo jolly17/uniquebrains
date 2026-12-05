@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
-import {
-  ConfirmDialog,
-  ERROR_SCOPED,
-  ErrorBanner,
-  PageHeader,
-  SuccessBanner,
-} from "@/components/admin/AdminUI";
+import { ConfirmDialog, PageHeader } from "@/components/admin/AdminUI";
+import { Button } from "@/components/ui/button";
+import { BTN_LIP, NOTE } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import EditModal, { type Field } from "@/components/admin/EditModal";
 import { fetchAllInstructors, suspendInstructor, updateInstructor } from "@/services/adminService";
@@ -35,8 +33,6 @@ const joined = (v?: string) =>
 export default function AdminInstructors() {
   const [instructors, setInstructors] = useState<Instructor[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [editing, setEditing] = useState<Instructor | null>(null);
   const [toSuspend, setToSuspend] = useState<Instructor | null>(null);
   const [suspending, setSuspending] = useState(false);
@@ -45,9 +41,8 @@ export default function AdminInstructors() {
     setLoading(true);
     try {
       setInstructors((await fetchAllInstructors()) as Instructor[]);
-      setError("");
     } catch {
-      setError("Failed to load instructors");
+      toast.error("Failed to load instructors");
     } finally {
       setLoading(false);
     }
@@ -59,9 +54,7 @@ export default function AdminInstructors() {
   }, []);
 
   const flash = (msg: string) => {
-    setSuccess(msg);
-    setError("");
-    setTimeout(() => setSuccess(""), 3000);
+    toast.success(msg);
   };
 
   const save = async (form: Row) => {
@@ -77,14 +70,13 @@ export default function AdminInstructors() {
       setEditing(null);
       flash("Instructor profile updated successfully!");
     } catch {
-      setError("Failed to update instructor. Please try again.");
+      toast.error("Failed to update instructor. Please try again.");
     }
   };
 
   const confirmSuspend = async () => {
     if (!toSuspend) return;
     setSuspending(true);
-    setError("");
     try {
       await suspendInstructor(toSuspend.id);
       await load();
@@ -92,7 +84,7 @@ export default function AdminInstructors() {
         `Instructor "${toSuspend.first_name} ${toSuspend.last_name}" has been suspended. All their courses have been unpublished.`,
       );
     } catch {
-      setError("Failed to suspend instructor. Please try again.");
+      toast.error("Failed to suspend instructor. Please try again.");
     } finally {
       setToSuspend(null);
       setSuspending(false);
@@ -105,11 +97,11 @@ export default function AdminInstructors() {
       label: "Name",
       render: (_, row) => (
         <div className="flex flex-col gap-1">
-          <span className="font-semibold text-[light-dark(#1f2937,#f9fafb)]">
+          <span className="font-semibold text-(--ink)">
             {row.first_name} {row.last_name}
           </span>
           {row.is_suspended && (
-            <span className="inline-block w-fit rounded-full bg-[#fee2e2] px-2 py-[0.15rem] text-[0.7rem] font-semibold text-[#991b1b]">
+            <span className="inline-block w-fit rounded-full bg-(--color-danger-light) px-2 py-[0.15rem] text-[0.7rem] font-semibold text-(--danger)">
               Suspended
             </span>
           )}
@@ -124,22 +116,22 @@ export default function AdminInstructors() {
       key: "id",
       label: "Actions",
       render: (_, row) => (
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           {row.is_suspended ? (
-            <span className="text-[0.8rem] font-medium text-[#991b1b] italic">Suspended</span>
+            <span className="text-[0.875rem] font-medium text-(--danger) italic">Suspended</span>
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              className={cn(BTN_LIP.outline, BTN_LIP.sm, "text-destructive")}
               title="Suspend instructor and unpublish all courses"
               onClick={(e) => {
                 e.stopPropagation();
                 setToSuspend(row);
-                setError("");
               }}
-              className="cursor-pointer rounded-md border-none bg-[#fef3c7] px-3 py-[0.4rem] text-[0.8rem] font-medium whitespace-nowrap text-[#92400e] transition-all duration-200 hover:bg-[#fde68a] hover:text-[#78350f]"
             >
-              ⛔ Suspend
-            </button>
+              Suspend
+            </Button>
           )}
         </div>
       ),
@@ -147,16 +139,11 @@ export default function AdminInstructors() {
   ];
 
   return (
-    <div className="p-8 max-md:p-4">
+    <div>
       <PageHeader
         title="Instructors Management"
         subtitle="Manage instructor accounts and profiles"
       />
-
-      {success && <SuccessBanner>{success}</SuccessBanner>}
-      {error && (
-        <ErrorBanner message={error} onDismiss={() => setError("")} className={ERROR_SCOPED} />
-      )}
 
       <DataTable
         columns={columns}
@@ -179,7 +166,7 @@ export default function AdminInstructors() {
 
       {toSuspend && (
         <ConfirmDialog
-          title="⚠️ Suspend Instructor"
+          title="Suspend Instructor"
           busy={suspending}
           confirmLabel="Suspend Instructor"
           busyLabel="Suspending..."
@@ -193,11 +180,11 @@ export default function AdminInstructors() {
             </strong>
             ?
           </p>
-          <div className="my-4 rounded-r-md border-l-4 border-[#ef4444] bg-[#fef2f2] p-4">
-            <p className="m-0 mb-2 leading-[1.5] font-semibold text-[light-dark(#4b5563,#d1d5db)]">
+          <div className={cn(NOTE, "my-4 bg-(--color-danger-light)")}>
+            <p className="m-0 mb-2 leading-[1.5] font-semibold text-(--muted-ink)">
               This action will:
             </p>
-            <ul className="m-0 pl-5 text-[0.9rem] text-[#7f1d1d] [&>li]:mb-1">
+            <ul className="m-0 pl-5 text-[0.9rem] text-(--danger) [&>li]:mb-1">
               <li>Unpublish all of their courses ({toSuspend.courses_count || 0} courses)</li>
               <li>Mark their account as suspended</li>
               <li>Students will no longer see their courses</li>

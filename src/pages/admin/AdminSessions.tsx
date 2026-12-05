@@ -1,23 +1,17 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
-import {
-  ConfirmDialog,
-  ERROR_SCOPED,
-  ErrorBanner,
-  PageHeader,
-  SuccessBanner,
-  WARNING_TEXT,
-} from "@/components/admin/AdminUI";
+import { ConfirmDialog, PageHeader, WARNING_TEXT } from "@/components/admin/AdminUI";
 import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import EditModal, { type Field } from "@/components/admin/EditModal";
 import { cn } from "@/lib/utils";
 import { deleteSession, fetchAllSessions, updateSession } from "@/services/adminService";
 
 const BADGE: Record<string, string> = {
-  scheduled: "bg-[#dbeafe] text-[#1e40af]",
-  in_progress: "bg-[#fef3c7] text-[#92400e]",
-  completed: "bg-[#d1fae5] text-[#065f46]",
-  cancelled: "bg-[#fee2e2] text-[#991b1b]",
+  scheduled: "bg-(--brand-tint) text-(--brand-ink)",
+  in_progress: "bg-(--color-warning-light) text-(--ink)",
+  completed: "bg-(--color-success-light) text-(--ink)",
+  cancelled: "bg-(--color-danger-light) text-(--danger)",
 };
 
 const COLUMNS: Column[] = [
@@ -43,7 +37,7 @@ const COLUMNS: Column[] = [
     render: (v) => (
       <span
         className={cn(
-          "inline-block rounded-full px-3 py-1 text-[0.75rem] font-semibold capitalize",
+          "inline-block rounded-full px-3 py-1 text-[0.8125rem] font-semibold capitalize",
           BADGE[v || "scheduled"],
         )}
       >
@@ -60,12 +54,12 @@ const COLUMNS: Column[] = [
           href={v}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium text-[#4f46e5] no-underline transition-colors duration-200 hover:text-[#4338ca] hover:underline"
+          className="font-medium text-(--brand-ink) no-underline transition-colors duration-200 hover:text-(--brand-ink)"
         >
           Join →
         </a>
       ) : (
-        <span className="text-[0.875rem] text-[#9ca3af] italic">No link</span>
+        <span className="text-[0.875rem] text-(--muted-ink) italic">No link</span>
       ),
   },
 ];
@@ -97,8 +91,6 @@ const options = (values: (string | undefined)[], label = (s: string) => s) =>
 export default function AdminSessions() {
   const [sessions, setSessions] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [editing, setEditing] = useState<Row | null>(null);
   const [toDelete, setToDelete] = useState<Row | null>(null);
 
@@ -106,9 +98,8 @@ export default function AdminSessions() {
     setLoading(true);
     try {
       setSessions((await fetchAllSessions()) as Row[]);
-      setError("");
     } catch {
-      setError("Failed to load sessions");
+      toast.error("Failed to load sessions");
     } finally {
       setLoading(false);
     }
@@ -120,8 +111,7 @@ export default function AdminSessions() {
   }, []);
 
   const flash = (msg: string) => {
-    setSuccess(msg);
-    setTimeout(() => setSuccess(""), 3000);
+    toast.success(msg);
   };
 
   const filters = [
@@ -150,7 +140,7 @@ export default function AdminSessions() {
       setEditing(null);
       flash("Session updated successfully!");
     } catch {
-      setError("Failed to update session. Please try again.");
+      toast.error("Failed to update session. Please try again.");
     }
   };
 
@@ -162,19 +152,13 @@ export default function AdminSessions() {
       setToDelete(null);
       flash("Session deleted successfully!");
     } catch {
-      setError("Failed to delete session. Please try again.");
+      toast.error("Failed to delete session. Please try again.");
     }
   };
 
   return (
-    <div className="p-8 max-md:p-4">
+    <div>
       <PageHeader title="Sessions Management" subtitle="View and manage all course sessions" />
-
-      {/* a stray .success-icon rule pushed the tick up */}
-      {success && <SuccessBanner className="rounded-md p-4 [&>span]:mb-4">{success}</SuccessBanner>}
-      {error && (
-        <ErrorBanner message={error} onDismiss={() => setError("")} className={ERROR_SCOPED} />
-      )}
 
       <DataTable
         columns={COLUMNS}

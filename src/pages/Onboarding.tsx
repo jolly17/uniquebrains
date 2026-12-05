@@ -1,11 +1,16 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+import { z } from "zod";
 
-import { AUTH_GROUP, AUTH_INPUT, AUTH_TEXT_INPUT } from "@/components/AuthShell";
+import { CheckTilesField, TextAreaField, TextField } from "@/components/AuthShell";
+import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, FORM_LABEL, SECTION_NOTE } from "@/lib/styles";
+import { BTN_LIP } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
-import { cn } from "@/lib/utils";
 
 const OPTIONS = [
   { value: "none", label: "None / Neurotypical" },
@@ -17,10 +22,16 @@ const OPTIONS = [
   { value: "other", label: "Other" },
 ];
 
-const TEXT = cn(AUTH_INPUT, AUTH_TEXT_INPUT);
-const SECTION = "flex flex-col gap-5";
-const SECTION_TITLE = "m-0 text-[1.25rem] font-bold text-(--text-primary) max-md:text-[1.35rem]!";
-const REQUIRED = <span className="font-semibold text-[#dc2626]">*</span>;
+const schema = z.object({
+  firstName: z.string().trim().min(1, "First name is required"),
+  lastName: z.string().trim().min(1, "Last name is required"),
+  neurodiversityProfile: z.array(z.string()),
+  bio: z.string(),
+  otherNeurodiversity: z.string(),
+});
+type Values = z.infer<typeof schema>;
+
+const HELP = "text-base text-(--muted-ink)";
 
 export default function Onboarding() {
   const navigate = useNavigate();
@@ -30,15 +41,20 @@ export default function Onboarding() {
   const userId = user?.id || state?.userId;
   const userName = state?.userName || user?.user_metadata?.full_name?.split(" ")[0] || "there";
 
-  const [form, setForm] = useState({
-    firstName: "",
-    lastName: "",
-    neurodiversityProfile: [] as string[],
-    bio: "",
-    otherNeurodiversity: "",
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      neurodiversityProfile: [],
+      bio: "",
+      otherNeurodiversity: "",
+    },
   });
-  const [submitting, setSubmitting] = useState(false);
-  const [nameError, setNameError] = useState("");
+  const { reset } = form;
+  const hasOther = useWatch({ control: form.control, name: "neurodiversityProfile" }).includes(
+    "other",
+  );
 
   useEffect(() => {
     if (!userId) return console.error("No user ID available for onboarding");
@@ -50,7 +66,7 @@ export default function Onboarding() {
       .then(({ data, error }) => {
         if (error) return console.error("Error fetching profile:", error);
         if (data)
-          setForm({
+          reset({
             firstName: data.first_name || "",
             lastName: data.last_name || "",
             neurodiversityProfile: data.neurodiversity_profile || [],
@@ -58,162 +74,125 @@ export default function Onboarding() {
             otherNeurodiversity: "",
           });
       });
-  }, [userId]);
+  }, [userId, reset]);
 
-  const toggle = (value: string) =>
-    setForm((f) => ({
-      ...f,
-      neurodiversityProfile: f.neurodiversityProfile.includes(value)
-        ? f.neurodiversityProfile.filter((v) => v !== value)
-        : [...f.neurodiversityProfile, value],
-    }));
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setNameError("");
-    if (!userId) return alert("User ID not found. Please try logging in again.");
-    if (!form.firstName.trim()) return setNameError("First name is required");
-    if (!form.lastName.trim()) return setNameError("Last name is required");
-
-    setSubmitting(true);
+  const submit = async (v: Values) => {
+    if (!userId) return toast.error("User ID not found. Please try logging in again.");
     try {
-      let profile = [...form.neurodiversityProfile];
-      if (profile.includes("other") && form.otherNeurodiversity.trim()) {
-        profile = [...profile.filter((v) => v !== "other"), form.otherNeurodiversity.trim()];
+      let profile = [...v.neurodiversityProfile];
+      if (profile.includes("other") && v.otherNeurodiversity.trim()) {
+        profile = [...profile.filter((x) => x !== "other"), v.otherNeurodiversity.trim()];
       }
       const { error } = await supabase
         .from("profiles")
         .update({
-          first_name: form.firstName.trim(),
-          last_name: form.lastName.trim(),
+          first_name: v.firstName.trim(),
+          last_name: v.lastName.trim(),
           neurodiversity_profile: profile,
-          bio: form.bio.trim() || null,
+          bio: v.bio.trim() || null,
         })
         .eq("id", userId);
       if (error) {
         console.error("Error updating profile:", error);
-        alert("Failed to save profile. Please try again.");
-        return setSubmitting(false);
+        return toast.error("Failed to save profile. Please try again.");
       }
       navigate("/courses/my-courses");
     } catch (err) {
       console.error("Onboarding error:", err);
-      alert("An error occurred. Please try again.");
-      setSubmitting(false);
+      toast.error("An error occurred. Please try again.");
     }
   };
 
-  const nameField = (key: "firstName" | "lastName", label: string) => (
-    <div className={AUTH_GROUP}>
-      <label htmlFor={key} className={FORM_LABEL}>
-        {label} {REQUIRED}
-      </label>
-      <input
-        type="text"
-        id={key}
-        value={form[key]}
-        onChange={(e) => {
-          setForm({ ...form, [key]: e.target.value });
-          setNameError("");
-        }}
-        placeholder={`Enter your ${label.toLowerCase()}`}
-        required
-        className={TEXT}
-      />
-    </div>
-  );
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-linear-135 from-[#667eea] to-[#764ba2] p-8 dark:from-[#1e1b4b] dark:to-[#312e81]">
-      <div className="dark:bg-[#1f2937]">
-        <div className="mb-10 text-center">
-          <h1 className="mb-3 text-[2rem] font-bold text-(--text-primary) max-md:text-[1.75rem]!">
-            Welcome to UniqueBrains, {userName}! 🎉
+    <div className="min-h-screen bg-(--page) p-5 sm:p-6">
+      <div className="mx-auto max-w-[70ch]">
+        <div className="mb-10">
+          <h1 className="mb-3 text-[2rem] max-md:text-[1.75rem]!">
+            Welcome to UniqueBrains, {userName}
           </h1>
-          <p>Let's set up your profile to get started</p>
+          <p className={HELP}>Let's set up your profile to get started</p>
         </div>
 
-        <form onSubmit={submit} className="flex flex-col gap-10">
-          <div className={SECTION}>
-            <h2 className={SECTION_TITLE}>Your Name {REQUIRED}</h2>
-            <p className={SECTION_NOTE}>
-              Please confirm your first and last name. This will be visible to other users on the
-              platform.
-            </p>
-            {nameError && (
-              <div className="rounded-lg bg-[#fee2e2] px-4 py-3 text-[0.875rem] font-medium text-[#991b1b]">
-                {nameError}
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(submit)} className="flex flex-col gap-12" noValidate>
+            <section className="flex flex-col gap-6">
+              <div className="flex flex-col gap-2">
+                <h2 className="text-[1.25rem]">
+                  Your Name <span className="text-(--danger)">*</span>
+                </h2>
+                <p className={HELP}>
+                  Please confirm your first and last name. This will be visible to other users on
+                  the platform.
+                </p>
               </div>
-            )}
-            <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-              {nameField("firstName", "First Name")}
-              {nameField("lastName", "Last Name")}
-            </div>
-          </div>
-
-          <div className={SECTION}>
-            <h2 className={SECTION_TITLE}>Your Neurodiversity Profile (Optional)</h2>
-            <p className={SECTION_NOTE}>
-              Help us personalize your experience by sharing your neurodiversity profile. This is
-              completely optional.
-            </p>
-            <div className="flex flex-col gap-3">
-              {OPTIONS.map((o) => (
-                <label
-                  key={o.value}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-(--border-color) bg-white p-3 text-[0.9rem] font-semibold text-[#374151] transition-all duration-200 hover:border-(--primary-color) hover:bg-[#f9fafb] dark:bg-[#1f2937] dark:text-[#e5e7eb] dark:hover:bg-[#374151]"
-                >
-                  <input
-                    type="checkbox"
-                    checked={form.neurodiversityProfile.includes(o.value)}
-                    onChange={() => toggle(o.value)}
-                    className="mr-2 size-5 cursor-pointer"
-                  />
-                  <span className="text-[0.9375rem] font-medium text-(--text-primary)">
-                    {o.label}
-                  </span>
-                </label>
-              ))}
-            </div>
-            {form.neurodiversityProfile.includes("other") && (
-              <div className={AUTH_GROUP}>
-                <label htmlFor="otherNeurodiversity" className={FORM_LABEL}>
-                  Please specify:
-                </label>
-                <input
-                  type="text"
-                  id="otherNeurodiversity"
-                  value={form.otherNeurodiversity}
-                  onChange={(e) => setForm({ ...form, otherNeurodiversity: e.target.value })}
-                  placeholder="e.g., Sensory Processing Disorder"
-                  className={TEXT}
+              <div className="grid grid-cols-2 gap-6 max-sm:grid-cols-1">
+                <TextField
+                  control={form.control}
+                  name="firstName"
+                  label="First Name *"
+                  placeholder="Enter your first name"
+                />
+                <TextField
+                  control={form.control}
+                  name="lastName"
+                  label="Last Name *"
+                  placeholder="Enter your last name"
                 />
               </div>
-            )}
-          </div>
+            </section>
 
-          <div className={SECTION}>
-            <h2 className={SECTION_TITLE}>About You</h2>
-            <p className={SECTION_NOTE}>
-              Tell us a bit about yourself, your interests, and what you'd like to learn or teach.
-            </p>
-            <div className={AUTH_GROUP}>
-              <textarea
-                value={form.bio}
-                onChange={(e) => setForm({ ...form, bio: e.target.value })}
-                placeholder="e.g., I love art and music, and I'm excited to explore new learning opportunities..."
-                rows={4}
-                className={cn(TEXT, "min-h-[200px] resize-y")}
+            <section className="flex flex-col gap-6">
+              <div className="flex flex-col gap-2">
+                <h2 className="text-[1.25rem]">Your Neurodiversity Profile (Optional)</h2>
+                <p className={HELP}>
+                  Help us personalize your experience by sharing your neurodiversity profile. This
+                  is completely optional.
+                </p>
+              </div>
+              <CheckTilesField
+                control={form.control}
+                name="neurodiversityProfile"
+                label=""
+                options={OPTIONS}
               />
-            </div>
-          </div>
+              {hasOther && (
+                <TextField
+                  control={form.control}
+                  name="otherNeurodiversity"
+                  label="Please specify:"
+                  placeholder="e.g., Sensory Processing Disorder"
+                />
+              )}
+            </section>
 
-          <div className="mt-8 flex justify-end gap-4 border-t-2 border-[#f0f0f0] pt-6 max-md:flex-col">
-            <button type="submit" disabled={submitting} className={cn(BTN_PRIMARY, "w-full")}>
-              {submitting ? "Saving..." : "Complete Setup"}
-            </button>
-          </div>
-        </form>
+            <section className="flex flex-col gap-6">
+              <div className="flex flex-col gap-2">
+                <h2 className="text-[1.25rem]">About You</h2>
+                <p className={HELP}>
+                  Tell us a bit about yourself, your interests, and what you'd like to learn or
+                  teach.
+                </p>
+              </div>
+              <TextAreaField
+                control={form.control}
+                name="bio"
+                label=""
+                rows={5}
+                placeholder="e.g., I love art and music, and I'm excited to explore new learning opportunities..."
+              />
+            </section>
+
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                disabled={form.formState.isSubmitting}
+                className={`${BTN_LIP.default} max-md:w-full`}
+              >
+                {form.formState.isSubmitting ? "Saving..." : "Complete Setup"}
+              </Button>
+            </div>
+          </form>
+        </Form>
       </div>
     </div>
   );

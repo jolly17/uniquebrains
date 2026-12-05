@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 
-import { INFO_BANNER } from "@/lib/styles";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { NOTE } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
-export default function InfoBanner({ icon, children }: { icon?: boolean; children: ReactNode }) {
+export default function InfoBanner({ children }: { icon?: boolean; children: ReactNode }) {
   return (
-    <div className={INFO_BANNER}>
-      {icon && <span className="shrink-0 text-[1.25rem]">ℹ️</span>}
-      <p>{children}</p>
-    </div>
+    <Alert className={cn(NOTE, "border-0")}>
+      <AlertDescription className="text-base text-(--ink)">{children}</AlertDescription>
+    </Alert>
   );
 }

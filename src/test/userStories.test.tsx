@@ -23,7 +23,7 @@ describe("Component Tests", () => {
       render(<ErrorState message="Course not found" onRetry={onRetry} />);
 
       expect(screen.getByText("Course not found")).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
       expect(onRetry).toHaveBeenCalled();
     });
 
@@ -58,12 +58,9 @@ describe("Component Tests", () => {
 
       expect(screen.getByText("Test Course")).toBeInTheDocument();
       expect(screen.getByText(/By John Doe/i)).toBeInTheDocument();
-      // Free appears in both badge and price
-      const freeElements = screen.getAllByText("Free");
-      expect(freeElements.length).toBeGreaterThan(0);
     });
 
-    it("should show free badge for free courses", async () => {
+    it("should warn when only a few spots are left", async () => {
       const { default: CourseCard } = await import("../components/CourseCard");
       const mockCourse = {
         id: "1",
@@ -74,6 +71,8 @@ describe("Component Tests", () => {
         price: 0,
         averageRating: 4.0,
         totalRatings: 5,
+        enrollmentLimit: 10,
+        currentEnrollment: 8,
       };
 
       render(
@@ -82,9 +81,7 @@ describe("Component Tests", () => {
         </BrowserRouter>,
       );
 
-      // Free appears in both badge and price, so use getAllByText
-      const freeElements = screen.getAllByText("Free");
-      expect(freeElements.length).toBeGreaterThan(0);
+      expect(screen.getByText("2 spots left")).toBeInTheDocument();
     });
   });
 
@@ -111,7 +108,7 @@ describe("Component Tests", () => {
 
       render(<ResourceCard resource={mockResource} />);
       expect(screen.getByText("Test Resource")).toBeInTheDocument();
-      expect(screen.getByText("✓ Verified")).toBeInTheDocument();
+      expect(screen.getByText("Verified")).toBeInTheDocument();
     });
   });
 

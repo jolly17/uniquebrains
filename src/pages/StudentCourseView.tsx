@@ -6,9 +6,12 @@ import CourseTabs from "@/components/CourseTabs";
 import HomeworkDetailsModal from "@/components/HomeworkDetailsModal";
 import HomeworkSubmissionModal from "@/components/HomeworkSubmissionModal";
 import InfoBanner from "@/components/InfoBanner";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import type { Homework, Submission } from "@/lib/homework";
-import { BTN_PRIMARY, LOADING_GRID } from "@/lib/styles";
+import { BTN_LIP, SHEET } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getCourseById } from "@/services/courseService";
 import { getCourseSessions } from "@/services/sessionService";
@@ -41,15 +44,14 @@ type Session = {
 type Tab = "sessions" | "homework" | "resources" | "chat";
 
 const TABS = [
-  ["sessions", "📅 Sessions"],
-  ["homework", "📝 Homework"],
-  ["resources", "📚 Resources"],
-  ["chat", "💬 Chat"],
+  ["sessions", "Sessions"],
+  ["homework", "Homework"],
+  ["resources", "Resources"],
+  ["chat", "Chat"],
 ] as const;
-const PAGE = "mx-auto max-w-[1200px] p-8 max-md:p-4";
-const H3 = "mb-4 text-[1.25rem] font-bold text-(--text-primary)";
-const LABEL = "text-[0.875rem] leading-[1.6] font-medium text-(--text-secondary)";
-const VALUE = "text-[1rem] font-semibold text-(--text-primary)";
+const H3 = "mb-4 text-xl text-(--ink)";
+const LABEL = "text-[0.9375rem] font-semibold text-(--muted-ink)";
+const VALUE = "text-base font-bold text-(--ink)";
 
 const readList = (key: string): { id: string }[] => JSON.parse(localStorage.getItem(key) || "[]");
 
@@ -84,11 +86,13 @@ export default function StudentCourseView() {
     let live = true;
     (async () => {
       try {
-        const c = await getCourseById(courseId);
+        const [c, s] = await Promise.all([
+          getCourseById(courseId),
+          getCourseSessions(courseId, activeStudent?.id || uid),
+        ]);
         if (!live) return;
         setCourse(c);
-        const s = await getCourseSessions(courseId, activeStudent?.id || uid);
-        if (live) setSessions(s || []);
+        setSessions(s || []);
       } catch (err) {
         console.error("Error fetching course:", err);
         if (live) setError("Failed to load course");
@@ -175,27 +179,23 @@ export default function StudentCourseView() {
 
   if (loading) {
     return (
-      <div className={PAGE}>
-        <div className={LOADING_GRID}>
-          <p>Loading course...</p>
-        </div>
+      <div className="flex flex-col gap-6">
+        <p role="status" className="sr-only">
+          Loading course...
+        </p>
+        <Skeleton className="h-16 w-80" />
+        <Skeleton className="h-64 rounded-2xl" />
       </div>
     );
   }
 
   if (error || !course) {
     return (
-      <div className={PAGE}>
-        <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 p-12 text-center text-[#ef4444]">
-          <p className="text-[18px] text-[#dc2626]">{error || "Course not found"}</p>
-          <button
-            type="button"
-            onClick={() => navigate("/my-courses")}
-            className={cn(BTN_PRIMARY, "mt-4")}
-          >
-            ← Back to My Courses
-          </button>
-        </div>
+      <div className="flex flex-col items-start gap-4">
+        <p className="m-0 text-lg text-(--danger)">{error || "Course not found"}</p>
+        <Button size="lg" className={BTN_LIP.default} onClick={() => navigate("/my-courses")}>
+          Back to My Courses
+        </Button>
       </div>
     );
   }
@@ -205,47 +205,42 @@ export default function StudentCourseView() {
   const percent = sessions.length ? Math.round((done / sessions.length) * 100) : 0;
 
   return (
-    <div className={PAGE}>
-      <div className="mb-8">
+    <div>
+      <div className="mb-8 flex flex-col gap-2">
         <BackButton to="/my-courses" label="Back to My Courses" />
-        <h1 className="mb-2 text-[2rem] font-bold text-(--text-primary)">{course.title}</h1>
-        <p className="mt-2 text-[1rem] text-(--text-secondary)">with {course.instructorName}</p>
+        <h1 className="text-[2rem] text-(--ink)">{course.title}</h1>
+        <p className="m-0 text-base text-(--muted-ink)">with {course.instructorName}</p>
       </div>
 
       <CourseTabs tabs={TABS} active={tab} onChange={openTab} badges={badges} />
 
       <div className="min-h-[400px]">
-        <div className="rounded-xl bg-white p-8 max-md:p-6 dark:bg-[#1f2937]">
+        <div className="flex flex-col gap-10">
           {tab === "sessions" && (
             <>
-              <h2 className="mb-6 text-[1.75rem] font-bold text-(--text-primary)">Sessions</h2>
-
+              <h2 className="text-[1.75rem] text-(--ink)">Sessions</h2>
               {sessions.length > 0 && (
-                <div className="mb-8 rounded-xl border-2 border-[#e5e7eb] bg-white p-6 dark:border-[#374151] dark:bg-[#111827]">
-                  <div className="mb-3 flex items-center justify-between font-semibold text-[#1a1a1a] dark:text-[#f9fafb]">
-                    <span className="text-[1rem] text-(--text-primary)">Course Progress</span>
-                    <span className="text-[1.25rem] leading-[1.6] font-bold text-[#4f46e5]">
-                      {percent}% Complete
-                    </span>
+                <section className="flex max-w-xl flex-col gap-3">
+                  <div className="flex items-baseline justify-between">
+                    <h2 className="text-xl text-(--ink)">Course Progress</h2>
+                    <span className="text-base font-bold text-(--sec)">{percent}% Complete</span>
                   </div>
-                  <div className="mb-3 h-2 flex-1 overflow-hidden rounded bg-[#e5e7eb]">
-                    <div
-                      className="h-full rounded bg-linear-90 from-[#7c3aed] to-[#a78bfa] transition-[width] duration-300"
-                      style={{ width: `${percent}%` }}
-                    />
-                  </div>
-                  <div className="text-center text-[0.875rem] text-(--text-secondary)">
-                    <span>
-                      {done} of {sessions.length} sessions completed
-                    </span>
-                  </div>
-                </div>
+                  <Progress value={percent} className="h-2" />
+                  <p className="m-0 text-base text-(--muted-ink)">
+                    {done} of {sessions.length} sessions completed
+                  </p>
+                </section>
               )}
 
               {course.course_type === "group" && !!course.selected_days?.length && (
-                <div className="mb-8 rounded-xl border-2 border-[#4f46e5] bg-[#f0f9ff] p-6 dark:bg-[rgba(79,70,229,0.12)]">
-                  <h3 className={H3}>📅 Class Schedule</h3>
-                  <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+                <section>
+                  <h2 className={H3}>Class Schedule</h2>
+                  <div
+                    className={cn(
+                      SHEET,
+                      "grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-6 p-6",
+                    )}
+                  >
                     <Detail label="Days:" value={course.selected_days.join(", ")} />
                     <Detail
                       label="Time:"
@@ -259,100 +254,98 @@ export default function StudentCourseView() {
                     />
                     <Detail label="Duration:" value={`${course.session_duration} minutes`} />
                     <Detail label="Frequency:" value={course.frequency || "Weekly"} />
+                    {course.start_date && (
+                      <Detail
+                        label="Start Date:"
+                        value={new Date(course.start_date).toLocaleDateString("en-US")}
+                      />
+                    )}
+                    {course.has_end_date && course.end_date && (
+                      <Detail
+                        label="End Date:"
+                        value={new Date(course.end_date).toLocaleDateString("en-US")}
+                      />
+                    )}
                   </div>
-                  {course.start_date && (
-                    <div className="flex items-center gap-2 border-t border-[#bfdbfe] pt-4">
-                      <span className={LABEL}>Start Date:</span>
-                      <span className={VALUE}>
-                        {new Date(course.start_date).toLocaleDateString("en-US")}
-                      </span>
-                      {course.has_end_date && course.end_date && (
-                        <>
-                          <span className={cn(LABEL, "ml-8")}>End Date:</span>
-                          <span className={VALUE}>
-                            {new Date(course.end_date).toLocaleDateString("en-US")}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
+                </section>
               )}
 
               {course.course_type === "one-on-one" && (
-                <div className="mb-8 rounded-xl border-2 border-[#4f46e5] bg-[#f0f9ff] p-6 dark:bg-[rgba(79,70,229,0.12)]">
-                  <h3 className={H3}>📅 Class Schedule</h3>
-                  <p className="m-0 text-[0.95rem] leading-[1.6] text-(--text-secondary)">
-                    📝 Your class schedule will be arranged directly with your instructor after
+                <section>
+                  <h2 className={H3}>Class Schedule</h2>
+                  <p className="m-0 max-w-[70ch] text-base leading-relaxed text-(--ink)">
+                    Your class schedule will be arranged directly with your instructor after
                     enrollment. They will reach out to you to find times that work best for both of
                     you.
                   </p>
-                </div>
+                </section>
               )}
 
               {sessions.length > 0 ? (
-                <div className="mt-8">
-                  <h3 className={H3}>All Sessions</h3>
-                  {sessions.map((s) => {
-                    const at = new Date(s.session_date);
-                    const past = at < now;
-                    return (
-                      <div
-                        key={s.id}
-                        className={cn(
-                          "mb-4 grid grid-cols-[auto_1fr_auto] items-center gap-6 rounded-xl border-2 border-[#e5e7eb] bg-white p-5 hover:border-(--primary-color) hover:shadow-[0_4px_6px_rgba(0,0,0,0.05)] max-md:grid-cols-[1fr] max-md:gap-4 dark:border-[#374151] dark:bg-[#111827]",
-                          past && "bg-[#f9fafb] opacity-70",
-                        )}
-                      >
-                        <div className="flex min-w-[120px] flex-col items-center justify-center gap-1 rounded-lg bg-[#f9fafb] p-3 dark:bg-[#1f2937]">
-                          <div className="text-center text-[0.95rem] font-semibold text-(--text-primary)">
-                            {at.toLocaleDateString("en-US", {
-                              weekday: "short",
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
-                          </div>
-                          <div className="mt-1 text-[0.875rem] text-(--text-secondary)">
-                            {at.toLocaleTimeString("en-US", {
-                              hour: "numeric",
-                              minute: "2-digit",
-                              hour12: true,
-                            })}
-                          </div>
-                          <div className="mt-1 rounded-sm bg-[#f3f4f6] px-2 py-1 text-[0.75rem] text-(--text-secondary) dark:bg-[#374151]">
-                            {s.duration_minutes} min
-                          </div>
-                        </div>
-                        <div className="flex flex-col gap-2">
-                          <div className="text-[1rem] font-semibold text-(--text-primary)">
-                            {s.title || "Session"}
-                          </div>
-                          {course.meeting_link && (
-                            <a
-                              href={course.meeting_link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex w-fit items-center gap-2 rounded-lg bg-(--primary-color) px-4 py-2 text-[0.875rem] leading-[1.6] font-medium text-white no-underline transition-all duration-200 hover:-translate-y-px hover:bg-[#5b21b6]"
-                            >
-                              🔗 Join Meeting
-                            </a>
+                <section>
+                  <h2 className={H3}>All Sessions</h2>
+                  <div className="flex flex-col gap-4">
+                    {sessions.map((s) => {
+                      const at = new Date(s.session_date);
+                      const past = at < now;
+                      return (
+                        <div
+                          key={s.id}
+                          className={cn(
+                            SHEET,
+                            "grid grid-cols-[auto_1fr_auto] items-center gap-6 p-5 max-md:grid-cols-1 max-md:gap-4",
+                            past && "opacity-70",
                           )}
-                        </div>
-                        <div className="flex items-center max-md:justify-start">
+                        >
+                          <div className="flex min-w-[140px] flex-col items-center justify-center gap-1 rounded-xl bg-(--surface-2) p-3 text-center">
+                            <div className="text-base font-bold text-(--ink)">
+                              {at.toLocaleDateString("en-US", {
+                                weekday: "short",
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}
+                            </div>
+                            <div className="text-base text-(--muted-ink)">
+                              {at.toLocaleTimeString("en-US", {
+                                hour: "numeric",
+                                minute: "2-digit",
+                                hour12: true,
+                              })}
+                              {s.duration_minutes ? ` · ${s.duration_minutes} min` : ""}
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-start gap-2">
+                            <div className="text-base font-bold text-(--ink)">
+                              {s.title || "Session"}
+                            </div>
+                            {course.meeting_link && (
+                              <Button asChild size="sm" className={cn(BTN_LIP.default, BTN_LIP.sm)}>
+                                <a
+                                  href={course.meeting_link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  Join Meeting
+                                </a>
+                              </Button>
+                            )}
+                          </div>
                           <span
                             className={cn(
-                              "rounded-full px-3 py-1 text-[0.75rem] font-semibold capitalize",
-                              past ? "bg-[#d1fae5] text-[#065f46]" : "bg-[#dbeafe] text-[#1e40af]",
+                              "w-fit rounded-full border px-3 py-1 text-[0.9375rem] font-bold",
+                              past
+                                ? "border-(--line) bg-(--surface-2) text-(--muted-ink)"
+                                : "border-(--sec) bg-(--sec-tint) text-(--sec)",
                             )}
                           >
-                            {past ? "✓ Completed" : "Upcoming"}
+                            {past ? "Completed" : "Upcoming"}
                           </span>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
+                </section>
               ) : (
                 <InfoBanner icon>
                   Your upcoming class sessions will appear here. Check back soon!

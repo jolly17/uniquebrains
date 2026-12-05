@@ -1,10 +1,29 @@
+import {
+  ChartBar,
+  CheckCircle,
+  FileText,
+  SkipForward,
+  UploadSimple,
+  Warning,
+  XCircle,
+} from "@phosphor-icons/react";
 import { useRef, useState, type DragEvent } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/admin/AdminUI";
 import { useAuth } from "@/context/AuthContext";
 import { MILESTONES } from "@/data/milestones";
-import { BTN_PRIMARY, BTN_SECONDARY } from "@/lib/styles";
+import { Button } from "@/components/ui/button";
+import { BTN_LIP, NOTE, SHEET } from "@/lib/styles";
+import { Progress } from "@/components/ui/progress";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { bulkUploadResources, generateErrorReport } from "@/services/bulkUploadService";
 
@@ -18,18 +37,28 @@ type Results = {
 };
 
 const STATS = [
-  { key: "successful", label: "Successful", icon: "✅", tone: "bg-[#f0fdf4] border-[#86efac]" },
-  { key: "failed", label: "Failed", icon: "❌", tone: "bg-[#fef2f2] border-[#fca5a5]" },
-  { key: "skipped", label: "Skipped", icon: "⏭️", tone: "bg-[#fef9c3] border-[#fde047]" },
-  { key: "total", label: "Total", icon: "📊", tone: "bg-[#eff6ff] border-[#93c5fd]" },
+  {
+    key: "successful",
+    label: "Successful",
+    icon: CheckCircle,
+    tone: "bg-(--color-success-light) border-(--color-success)",
+  },
+  {
+    key: "failed",
+    label: "Failed",
+    icon: XCircle,
+    tone: "bg-(--color-danger-light) border-(--danger)",
+  },
+  {
+    key: "skipped",
+    label: "Skipped",
+    icon: SkipForward,
+    tone: "bg-(--color-warning-light) border-(--color-warning)",
+  },
+  { key: "total", label: "Total", icon: ChartBar, tone: "bg-(--brand-tint) border-(--brand)" },
 ] as const;
 
-const CARD = "rounded-xl bg-white p-8 max-sm:p-6 dark:bg-[#1f2937]";
-const CELL = "border-b border-[#e5e7eb] p-3 text-left text-[0.9rem]";
-// the page-level red error box leaked onto the error cell, so it floats bottom right
-const ERROR_CELL =
-  "fixed right-8 bottom-8 z-[1000] mt-1.5 mb-8 flex max-w-[400px] items-center justify-between gap-3 rounded-lg border-2 border-[#ef4444] border-b border-b-[#e5e7eb] bg-[#fee2e2] p-3 text-left text-[0.9rem] leading-[1.5] text-[#1a1a1a] shadow-[0_4px_12px_rgba(0,0,0,0.15)] max-md:right-4 max-md:bottom-4 max-md:left-4 max-md:max-w-none";
-
+const CARD = `${SHEET} p-6 max-sm:p-5`;
 function download(href: string, name: string) {
   const a = document.createElement("a");
   a.href = href;
@@ -106,38 +135,34 @@ export default function AdminCareResources() {
   };
 
   return (
-    <div className="mx-auto max-w-[1400px] p-8 max-sm:p-4">
+    <div>
       <PageHeader
         title="Care Resources Management"
         subtitle="Upload and manage care roadmap resources"
-        leaked
       />
 
-      <div className="grid grid-cols-[2fr_1fr] gap-8 max-lg:grid-cols-1">
-        <div className={cn(CARD, "shadow-[0_2px_8px_rgba(0,0,0,0.1)]")}>
-          <h2 className="m-0 mb-6 text-[1.5rem] font-bold text-[light-dark(#1a1a1a,#f9fafb)]">
-            Bulk Upload Resources
-          </h2>
+      <div className="grid grid-cols-[2fr_1fr] gap-6 max-lg:grid-cols-1">
+        <div className={CARD}>
+          <h2 className="m-0 mb-4 text-[1.5rem] text-(--ink)">Bulk Upload Resources</h2>
 
-          <div className="mb-8 rounded-lg bg-[#f8f9fa] p-6 dark:bg-[#111827]">
-            <h3 className="m-0 mb-4 text-[1.1rem] font-bold text-[light-dark(#1a1a1a,#f9fafb)]">
-              📋 Instructions
-            </h3>
-            <ol className="mt-4 mr-0 mb-6 ml-6 p-0 text-[#666] [&>li]:mb-2">
+          <div className="mb-6 flex flex-col items-start gap-3 rounded-lg bg-(--surface-2) p-5">
+            <h3 className="m-0 text-[1.1rem] text-(--ink)">Instructions</h3>
+            <ol className="m-0 ml-6 p-0 text-(--muted-ink) [&>li]:mb-2">
               <li>Download the CSV template below</li>
               <li>Fill in resource details (coordinates will be auto-generated from addresses)</li>
               <li>Upload the completed file</li>
               <li>Review results and fix any errors</li>
             </ol>
-            <button
-              type="button"
-              className={BTN_SECONDARY}
+            <Button
+              className={cn(BTN_LIP.outline, BTN_LIP.sm)}
+              variant="outline"
+              size="sm"
               onClick={() =>
                 download("/templates/care-resources-template.csv", "care-resources-template.csv")
               }
             >
-              📥 Download CSV Template
-            </button>
+              Download CSV Template
+            </Button>
           </div>
 
           <div
@@ -147,12 +172,12 @@ export default function AdminCareResources() {
             onDrop={onDrop}
             onClick={() => inputRef.current?.click()}
             className={cn(
-              "mb-6 cursor-pointer rounded-xl border-2 border-dashed p-12 text-center transition-all duration-300 max-sm:px-4 max-sm:py-8",
+              "mb-6 cursor-pointer rounded-xl border-2 border-dashed p-12 text-center transition-colors duration-300 max-sm:px-4 max-sm:py-8",
               file
-                ? "border-[#10b981] bg-[#f0fdf4]"
+                ? "border-(--color-success) bg-(--color-success-light)"
                 : dragActive
-                  ? "scale-[1.02] border-[#7c3aed] bg-[#f2efff]"
-                  : "border-[#d1d5db] bg-[#fafafa] hover:border-[#7c3aed] hover:bg-[#f9f5ff] dark:bg-[#111827]",
+                  ? "border-(--brand) bg-(--brand-tint)"
+                  : "border-(--line) bg-(--surface-2) hover:border-(--brand)",
             )}
           >
             <input
@@ -164,20 +189,18 @@ export default function AdminCareResources() {
             />
 
             {file ? (
-              <div className="flex items-center gap-4 rounded-lg border border-[#e5e7eb] bg-white px-5 py-4 dark:bg-[#1f2937]">
-                <span className="text-[2.5rem]">📄</span>
+              <div className={cn(SHEET, "flex items-center gap-4 px-5 py-4")}>
+                <FileText weight="duotone" size={20} />
                 <div>
-                  <p className="m-0 text-[0.95rem] font-semibold text-[light-dark(#1a1a1a,#f9fafb)]">
-                    {file.name}
-                  </p>
-                  <p className="m-0 mt-1 text-[0.9rem] text-[#666]">
+                  <p className="m-0 text-[0.95rem] font-semibold text-(--ink)">{file.name}</p>
+                  <p className="m-0 mt-1 text-[0.9rem] text-(--muted-ink)">
                     {(file.size / 1024).toFixed(2)} KB
                   </p>
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-2 [&>p]:m-0 [&>p]:text-[#666]">
-                <span className="mb-2 text-[3rem]">📤</span>
+              <div className="flex flex-col items-center gap-2 [&>p]:m-0 [&>p]:text-(--muted-ink)">
+                <UploadSimple weight="duotone" size={20} className="mb-2" />
                 <p>Drag & drop your CSV or Excel file here</p>
                 <p className="text-[0.9rem]">or click to browse</p>
                 <p className="text-[0.85rem]">Supports: .csv, .xlsx, .xls</p>
@@ -186,59 +209,49 @@ export default function AdminCareResources() {
           </div>
 
           {file && !uploading && (
-            <div className="flex justify-center gap-4 max-sm:flex-col">
-              <button type="button" className={BTN_PRIMARY} onClick={upload}>
-                🚀 Upload Resources
-              </button>
-              <button type="button" className={BTN_SECONDARY} onClick={clearFile}>
-                ✕ Clear
-              </button>
+            <div className="flex items-center justify-center gap-3 max-sm:flex-col">
+              <Button className={cn(BTN_LIP.default)} onClick={upload}>
+                Upload Resources
+              </Button>
+              <Button className={cn(BTN_LIP.outline)} variant="outline" onClick={clearFile}>
+                Clear
+              </Button>
             </div>
           )}
 
           {uploading && (
-            <div className="mt-6 rounded-lg bg-[#f8f9fa] p-6 dark:bg-[#111827]">
-              <div className="mb-3 flex items-center justify-between font-semibold text-[light-dark(#1a1a1a,#f9fafb)]">
+            <div className="mt-6 rounded-lg bg-(--surface-2) p-6">
+              <div className="mb-3 flex items-center justify-between font-semibold text-(--ink)">
                 <span>Uploading resources...</span>
                 <span>
                   {progress.current} / {progress.total}
                 </span>
               </div>
-              <div className="mb-3 h-2 overflow-hidden rounded-sm bg-[#e5e7eb]">
-                <div
-                  className="h-full rounded-sm bg-linear-90 from-[#7c3aed] to-[#a78bfa] transition-[width] duration-300"
-                  style={{
-                    width: `${progress.total ? (progress.current / progress.total) * 100 : 0}%`,
-                  }}
-                />
-              </div>
-              <p className="m-0 text-center text-[0.85rem] text-[#666]">
-                ⏱️ This may take 1-2 seconds per resource for geocoding
+              <Progress
+                value={progress.total ? (progress.current / progress.total) * 100 : 0}
+                className="mb-3"
+              />
+              <p className="m-0 text-center text-[0.85rem] text-(--muted-ink)">
+                This may take 1-2 seconds per resource for geocoding
               </p>
             </div>
           )}
 
           {results && (
-            <div className="mt-8 border-t-2 border-[#e5e7eb] pt-8">
-              <h3 className="m-0 mb-6 text-[1.3rem] font-bold text-[light-dark(#1a1a1a,#f9fafb)]">
-                Upload Results
-              </h3>
+            <div className="mt-6 border-t border-(--line) pt-6">
+              <h3 className="m-0 mb-4 text-[1.3rem] text-(--ink)">Upload Results</h3>
 
-              <div className="mb-8 grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+              <div className="mb-6 grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
                 {STATS.map((s) => (
-                  <div
-                    key={s.key}
-                    className={cn("flex items-center gap-4 rounded-lg border p-6", s.tone)}
-                  >
-                    {/* icon box and lowercase label came from the dashboard stat cards */}
-                    <span className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-[rgba(79,70,229,0.1)] text-[2rem] leading-[1.6] max-md:size-12">
-                      {s.icon}
+                  <div key={s.key} className={cn(SHEET, "flex items-center gap-4 p-6", s.tone)}>
+                    <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-(--sec-tint) text-(--sec) max-md:size-12">
+                      <s.icon weight="duotone" size={20} />
                     </span>
                     <div>
-                      <p className="m-0 text-[1.8rem] font-bold text-[#1a1a1a] max-md:text-[2rem]">
+                      <p className="m-0 text-[1.8rem] font-bold text-(--ink) max-md:text-[2rem]">
                         {results[s.key]}
                       </p>
-                      <p className="m-0 mt-1 text-[0.9rem] font-medium tracking-[0.5px] text-[#5C7A99] lowercase max-md:text-[12px]">
+                      <p className="m-0 mt-1 text-[0.9rem] font-medium text-(--muted-ink) max-md:text-[12px]">
                         {s.label}
                       </p>
                     </div>
@@ -247,50 +260,48 @@ export default function AdminCareResources() {
               </div>
 
               {results.errors.length > 0 && (
-                <div className="mt-8 rounded-lg border border-[#fca5a5] bg-[#fef2f2] p-6">
-                  <div className="mb-4 flex items-center justify-between max-sm:flex-col max-sm:items-start max-sm:gap-4">
-                    <h4 className="m-0 font-bold text-[#991b1b]">
-                      ⚠️ Errors ({results.errors.length})
+                <div className={cn(NOTE, "mt-6 bg-(--color-danger-light) p-4")}>
+                  <div className="mb-3 flex items-center justify-between gap-3 max-sm:flex-col max-sm:items-start">
+                    <h4 className="m-0 flex items-center gap-1.5 text-(--danger)">
+                      <Warning weight="duotone" size={20} />
+                      Errors ({results.errors.length})
                     </h4>
-                    <button
-                      type="button"
-                      className={cn(
-                        BTN_SECONDARY,
-                        "px-4 py-2 text-[0.9rem] max-md:py-3 max-md:text-[14px]",
-                      )}
+                    <Button
+                      className={cn(BTN_LIP.outline, BTN_LIP.sm)}
+                      variant="outline"
+                      size="sm"
                       onClick={downloadErrors}
                     >
-                      📥 Download Error Report
-                    </button>
+                      Download Error Report
+                    </Button>
                   </div>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full border-collapse overflow-hidden rounded-lg bg-white">
-                      <thead>
-                        <tr>
+                    <Table className="bg-(--surface)">
+                      <TableHeader>
+                        <TableRow>
                           {["Row", "Name", "Address", "Error"].map((h) => (
-                            <th
-                              key={h}
-                              className={cn(CELL, "bg-[#f9fafb] font-semibold text-[#374151]")}
-                            >
+                            <TableHead key={h} className="px-3 py-2">
                               {h}
-                            </th>
+                            </TableHead>
                           ))}
-                        </tr>
-                      </thead>
-                      <tbody>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {results.errors.slice(0, 10).map((e, i) => (
-                          <tr key={i}>
-                            <td className={cn(CELL, "text-[#1a1a1a]")}>{e.row}</td>
-                            <td className={cn(CELL, "text-[#1a1a1a]")}>{e.name}</td>
-                            <td className={cn(CELL, "text-[#1a1a1a]")}>{e.address}</td>
-                            <td className={ERROR_CELL}>{e.error}</td>
-                          </tr>
+                          <TableRow key={i}>
+                            <TableCell className="px-3 py-2">{e.row}</TableCell>
+                            <TableCell className="px-3 py-2">{e.name}</TableCell>
+                            <TableCell className="px-3 py-2">{e.address}</TableCell>
+                            <TableCell className="px-3 py-2 whitespace-normal text-(--danger)">
+                              {e.error}
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                     {results.errors.length > 10 && (
-                      <p className="m-0 mt-4 text-center text-[0.85rem] text-[#666]">
+                      <p className="m-0 mt-4 text-center text-[0.85rem] text-(--muted-ink)">
                         Showing first 10 errors. Download full report for all{" "}
                         {results.errors.length} errors.
                       </p>
@@ -300,8 +311,8 @@ export default function AdminCareResources() {
               )}
 
               {results.successful > 0 && (
-                <div className="my-6 flex items-center justify-center gap-3 rounded-lg border border-[#86efac] bg-[#f0fdf4] p-4 text-center text-[1.1rem] font-semibold text-[#166534]">
-                  🎉 Successfully uploaded {results.successful} resource
+                <div className="mt-6 text-center font-semibold text-(--ink)">
+                  Successfully uploaded {results.successful} resource
                   {results.successful !== 1 ? "s" : ""}!
                 </div>
               )}
@@ -312,14 +323,12 @@ export default function AdminCareResources() {
         <div
           className={cn(
             CARD,
-            "sticky top-8 h-fit border border-[#e5e7eb] shadow-[0_4px_12px_rgba(0,0,0,0.08)] max-lg:static dark:border-[#374151]",
-            "[&_h4]:mx-0 [&_h4]:mt-6 [&_h4]:mb-2 [&_h4]:text-[1rem] [&_h4]:font-bold [&_h4]:text-[light-dark(#374151,#e5e7eb)]",
-            "[&_li]:mb-1 [&_p]:my-2 [&_p]:leading-[1.6] [&_p]:text-[#666] [&_ul]:mt-2 [&_ul]:mr-0 [&_ul]:mb-0 [&_ul]:ml-6 [&_ul]:p-0 [&_ul]:text-[#666]",
+            "sticky top-6 h-fit max-lg:static",
+            "[&_h4]:mx-0 [&_h4]:mt-6 [&_h4]:mb-2 [&_h4]:text-[1rem] [&_h4]:font-bold [&_h4]:text-(--ink)",
+            "[&_li]:mb-1 [&_p]:my-2 [&_p]:leading-[1.6] [&_p]:text-(--muted-ink) [&_ul]:mt-2 [&_ul]:mr-0 [&_ul]:mb-0 [&_ul]:ml-6 [&_ul]:p-0 [&_ul]:text-(--muted-ink)",
           )}
         >
-          <h3 className="m-0 mb-4 text-[1.2rem] font-bold text-[light-dark(#1a1a1a,#f9fafb)]">
-            ℹ️ About Geocoding
-          </h3>
+          <h3 className="m-0 mb-4 text-[1.2rem] text-(--ink)">About Geocoding</h3>
           <p>
             You don&apos;t need to provide coordinates! The system automatically converts addresses
             to coordinates using geocoding services.
@@ -342,7 +351,7 @@ export default function AdminCareResources() {
             <li>Country (2-letter code: US, IN, GB, etc.)</li>
           </ul>
 
-          <h4> Online Services:</h4>
+          <h4>Online Services:</h4>
           <p>For virtual/online services with no physical location:</p>
           <ul>
             <li>Set address to &quot;Online&quot; or &quot;Virtual&quot;</li>

@@ -11,9 +11,15 @@ export function ModeToggle() {
     setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
 
   return (
-    <Button variant="ghost" size="icon" onClick={toggle} aria-label="Toggle theme">
-      <Sun className="size-5 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-      <Moon className="absolute size-5 scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={toggle}
+      aria-label="Toggle theme"
+      className="relative text-(--ink) hover:bg-(--surface-2)"
+    >
+      <Sun className="size-5 dark:hidden" />
+      <Moon className="hidden size-5 dark:block" />
     </Button>
   );
 }

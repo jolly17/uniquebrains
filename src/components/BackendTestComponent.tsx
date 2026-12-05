@@ -45,7 +45,7 @@ export default function BackendTestComponent() {
         },
         user,
       );
-      add("Course Creation", `✅ Success: ${course.course.title}`);
+      add("Course Creation", `Success: ${course.course.title}`);
       const courseId = course.course.id;
 
       add("Creating homework...", "Starting");
@@ -61,7 +61,7 @@ export default function BackendTestComponent() {
         },
         user.id,
       );
-      add("Homework Creation", `✅ Success: ${homework.title}`);
+      add("Homework Creation", `Success: ${homework.title}`);
 
       add("Creating resource...", "Starting");
       const resource = await createResource(
@@ -74,7 +74,7 @@ export default function BackendTestComponent() {
         },
         user.id,
       );
-      add("Resource Creation", `✅ Success: ${resource.title}`);
+      add("Resource Creation", `Success: ${resource.title}`);
 
       add("Sending message...", "Starting");
       await sendMessage(
@@ -85,22 +85,22 @@ export default function BackendTestComponent() {
         },
         user.id,
       );
-      add("Message Sending", "✅ Success: Message sent");
+      add("Message Sending", "Success: Message sent");
 
       add("Fetching courses...", "Starting");
       const courses = await getInstructorCourses(user.id);
-      add("Fetch Courses", `✅ Success: Found ${courses.length} courses`);
+      add("Fetch Courses", `Success: Found ${courses.length} courses`);
 
       add("Getting statistics...", "Starting");
       const stats = await getCourseStats(user.id);
-      add("Course Statistics", `✅ Success: ${stats.totalCourses} total courses`);
+      add("Course Statistics", `Success: ${stats.totalCourses} total courses`);
 
-      add("All Tests", "🎉 All tests completed successfully!");
+      add("All Tests", "All tests completed successfully");
     } catch (err) {
       console.error("Test failed:", err);
       const msg = (err as Error).message;
       setError(msg);
-      add("Test Failed", `❌ Error: ${msg}`);
+      add("Test Failed", `Error: ${msg}`);
     } finally {
       setLoading(false);
     }
@@ -116,9 +116,7 @@ export default function BackendTestComponent() {
 
   return (
     <DevTestPanel
-      title="🧪 Backend Integration Test"
-      border="border-[#3b82f6]"
-      button="bg-[#3b82f6]"
+      title="Backend integration test"
       runLabel="Run All Tests"
       runningLabel="Running Tests..."
       loading={loading}
@@ -132,17 +130,16 @@ export default function BackendTestComponent() {
       results={results}
       resultsTitle="Test Results:"
       resultsClass="max-h-[400px]"
-      infoClass="border-[#bae6fd] bg-[#f0f9ff]"
       info={
         <>
           <h4>What this test does:</h4>
           <ul>
-            <li>✅ Creates a test course with sessions</li>
-            <li>✅ Creates a homework assignment</li>
-            <li>✅ Creates a course resource</li>
-            <li>✅ Sends a test message</li>
-            <li>✅ Fetches instructor courses</li>
-            <li>✅ Gets course statistics</li>
+            <li>Creates a test course with sessions</li>
+            <li>Creates a homework assignment</li>
+            <li>Creates a course resource</li>
+            <li>Sends a test message</li>
+            <li>Fetches instructor courses</li>
+            <li>Gets course statistics</li>
           </ul>
           <p>
             <strong>Note:</strong> This creates real data in your database. You may want to delete

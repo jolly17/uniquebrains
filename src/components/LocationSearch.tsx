@@ -1,6 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { MapPin, X } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
 
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Command, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+
+import { BTN_LIP } from "@/lib/styles";
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
 const HEADERS = { "User-Agent": "UniqueBrains Care Roadmap (contact@uniquebrains.com)" };
@@ -15,7 +20,7 @@ type Props = {
 };
 
 const SPINNER =
-  "inline-block size-4 animate-[spin_0.6s_linear_infinite] rounded-full border-2 border-[#e0e0e0] border-t-[#4a90e2] motion-reduce:animate-none motion-reduce:border-r-[#4a90e2]";
+  "inline-block size-4 animate-[spin_0.6s_linear_infinite] rounded-full border-2 border-(--line) border-t-(--brand) motion-reduce:animate-none motion-reduce:border-r-(--brand)";
 
 const GEO_ERRORS: Record<number, string> = {
   1: "Location access denied. Please enter an address manually.",
@@ -33,10 +38,7 @@ export default function LocationSearch({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState(-1);
   const [locating, setLocating] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     if (query.trim().length < 3) return;
@@ -55,7 +57,6 @@ export default function LocationSearch({
         const data: Suggestion[] = await res.json();
         setSuggestions(data);
         setOpen(data.length > 0);
-        setSelected(-1);
       } catch (err) {
         console.error("Location search error:", err);
         setError("Failed to search location. Please try again.");
@@ -68,18 +69,6 @@ export default function LocationSearch({
     return () => clearTimeout(timer);
   }, [query]);
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (!listRef.current?.contains(t) && !inputRef.current?.contains(t)) {
-        setOpen(false);
-        setSelected(-1);
-      }
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, []);
-
   const pick = (s: Suggestion) => {
     onLocationFound({
       lat: parseFloat(s.lat),
@@ -90,7 +79,6 @@ export default function LocationSearch({
     setQuery(s.display_name);
     setOpen(false);
     setSuggestions([]);
-    setSelected(-1);
   };
 
   const useMyLocation = () => {
@@ -125,28 +113,11 @@ export default function LocationSearch({
     );
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (!open || !suggestions.length) {
-      if (e.key === "Escape") {
-        setQuery("");
-        setSuggestions([]);
-        setOpen(false);
-      }
-      return;
-    }
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setSelected((i) => Math.min(i + 1, suggestions.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setSelected((i) => (i > 0 ? i - 1 : -1));
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (suggestions[selected]) pick(suggestions[selected]);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
+  const change = (value: string) => {
+    setQuery(value);
+    if (value.trim().length < 3) {
+      setSuggestions([]);
       setOpen(false);
-      setSelected(-1);
     }
   };
 
@@ -154,111 +125,99 @@ export default function LocationSearch({
     setQuery("");
     setSuggestions([]);
     setOpen(false);
-    setSelected(-1);
     setError(null);
-    inputRef.current?.focus();
   };
 
   return (
-    <div className="relative w-full max-w-[500px] max-md:max-w-full">
-      <div className="relative mb-3 flex items-center">
-        <input
-          ref={inputRef}
-          type="text"
-          placeholder={placeholder}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            if (e.target.value.trim().length < 3) {
-              setSuggestions([]);
-              setOpen(false);
-            }
-          }}
-          onKeyDown={onKeyDown}
-          onFocus={() => suggestions.length > 0 && setOpen(true)}
-          aria-label="Search for a location"
-          aria-autocomplete="list"
-          aria-controls="location-suggestions"
-          aria-expanded={open}
-          className="w-full rounded-lg border-2 border-[#e0e0e0] bg-white py-3 pr-10 pl-4 text-[1rem] transition-[border-color,box-shadow] duration-200 outline-none placeholder:text-[#999] focus:border-[#4a90e2] focus:shadow-[0_0_0_3px_rgba(74,144,226,0.1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a90e2] motion-reduce:transition-none max-md:py-[0.65rem] max-md:pl-[0.85rem] max-md:text-[0.95rem]"
-        />
-        {loading && (
-          <div
-            aria-live="polite"
-            className="pointer-events-none absolute right-4 flex items-center"
+    <div className="w-full max-w-[500px] max-md:max-w-full">
+      <Command shouldFilter={false} className="overflow-visible bg-transparent">
+        <Popover open={open && suggestions.length > 0} onOpenChange={setOpen}>
+          <PopoverAnchor asChild>
+            <div className="relative rounded-xl border-[1.5px] border-(--line) bg-(--surface) [&_[data-slot=command-input-wrapper]]:h-12 [&_[data-slot=command-input-wrapper]]:border-b-0">
+              <CommandInput
+                placeholder={placeholder}
+                value={query}
+                onValueChange={change}
+                onFocus={() => suggestions.length > 0 && setOpen(true)}
+                aria-label="Search for a location"
+                className="pr-10 text-base"
+              />
+              {loading && (
+                <span aria-live="polite" className="pointer-events-none absolute top-4 right-4">
+                  <span className={SPINNER} />
+                </span>
+              )}
+              {query && !loading && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={clear}
+                  aria-label="Clear search"
+                  className="absolute top-2 right-2 text-(--muted-ink)"
+                >
+                  <X weight="bold" size={16} />
+                </Button>
+              )}
+            </div>
+          </PopoverAnchor>
+          <PopoverContent
+            align="start"
+            onOpenAutoFocus={(e) => e.preventDefault()}
+            className="z-[1100] w-(--radix-popover-trigger-width) p-1"
           >
-            <span className={SPINNER} />
-          </div>
-        )}
-        {query && !loading && (
-          <button
-            type="button"
-            onClick={clear}
-            aria-label="Clear search"
-            className="absolute right-3 flex cursor-pointer items-center justify-center border-none bg-transparent p-1 text-[1.25rem] leading-none text-[#999] transition-colors duration-200 hover:text-[#333] focus:rounded focus:outline-2 focus:outline-offset-2 focus:outline-[#4a90e2] motion-reduce:transition-none"
-          >
-            ✕
-          </button>
-        )}
-      </div>
+            <CommandList className="max-h-[250px]">
+              {suggestions.map((s) => (
+                <CommandItem
+                  key={s.place_id}
+                  value={`${s.place_id}`}
+                  onSelect={() => pick(s)}
+                  className="items-start gap-3 px-3 py-2.5 text-base leading-snug"
+                >
+                  <MapPin
+                    weight="duotone"
+                    size={18}
+                    className="mt-0.5 shrink-0 text-(--sec)"
+                    aria-hidden
+                  />
+                  {s.display_name}
+                </CommandItem>
+              ))}
+            </CommandList>
+          </PopoverContent>
+        </Popover>
+      </Command>
 
-      <button
-        type="button"
-        onClick={useMyLocation}
-        disabled={locating}
-        aria-label="Use my current location"
-        className={cn(
-          "flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-[#4a90e2] bg-[#f0f7ff] px-4 py-3 text-[0.95rem] font-medium text-[#4a90e2] [transition:background-color_0.2s_ease,transform_0.1s_ease] focus:outline-2 focus:outline-offset-2 focus:outline-[#4a90e2] enabled:hover:-translate-y-px enabled:hover:bg-[#e3f2ff] enabled:active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none max-md:px-[0.85rem] max-md:py-[0.65rem] max-md:text-[0.9rem]",
-          !showGeolocation && "hidden",
-        )}
-      >
-        {locating ? (
-          <>
-            <span className={SPINNER} />
-            <span>Getting location...</span>
-          </>
-        ) : (
-          <>
-            <span className="text-[1.1rem]">📍</span>
-            <span>Use My Location</span>
-          </>
-        )}
-      </button>
+      {showGeolocation && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={useMyLocation}
+          disabled={locating}
+          aria-label="Use my current location"
+          className={`${BTN_LIP.outline} mt-3 w-full`}
+        >
+          {locating ? (
+            <>
+              <span className={SPINNER} />
+              <span>Getting location...</span>
+            </>
+          ) : (
+            <>
+              <MapPin weight="duotone" size={18} aria-hidden />
+              <span>Use My Location</span>
+            </>
+          )}
+        </Button>
+      )}
 
       {error && (
         <div
           role="alert"
-          className="mt-2 rounded-md border border-[#ffcccc] bg-[#fff3f3] p-3 text-[0.9rem] leading-[1.4] text-[#d32f2f]"
+          className="mt-3 rounded-xl border-[1.5px] border-(--danger) bg-(--color-danger-light) p-3 leading-snug text-(--ink)"
         >
           {error}
         </div>
-      )}
-
-      {open && suggestions.length > 0 && (
-        <ul
-          ref={listRef}
-          id="location-suggestions"
-          role="listbox"
-          className="absolute top-[calc(100%+0.5rem)] right-0 left-0 z-[1000] m-0 max-h-[300px] list-none overflow-y-auto rounded-lg border border-[#e0e0e0] bg-white p-0 shadow-[0_4px_12px_rgba(0,0,0,0.1)] max-md:max-h-[250px]"
-        >
-          {suggestions.map((s, i) => (
-            <li
-              key={s.place_id}
-              role="option"
-              aria-selected={i === selected}
-              onClick={() => pick(s)}
-              className={cn(
-                "flex cursor-pointer items-start gap-3 border-b border-[#f5f5f5] px-4 py-3 transition-colors duration-150 last:border-b-0 hover:bg-[#f0f7ff] motion-reduce:transition-none max-md:px-[0.85rem] max-md:py-[0.65rem]",
-                i === selected && "bg-[#f0f7ff]",
-              )}
-            >
-              <span className="mt-[0.1rem] shrink-0 text-[1rem]">📍</span>
-              <span className="flex-1 text-[0.9rem] leading-[1.4] text-[#333] max-md:text-[0.85rem]">
-                {s.display_name}
-              </span>
-            </li>
-          ))}
-        </ul>
       )}
     </div>
   );

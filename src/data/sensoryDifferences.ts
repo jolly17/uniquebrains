@@ -19,21 +19,21 @@ type Side = {
 
 export const SENSE_GROUPS: { title: string; topics: Topic<Sense>[] }[] = [
   {
-    title: "🌍 Environmental Senses",
+    title: "Environmental Senses",
     topics: [
-      { value: "sight", label: "Sight", icon: "👁️" },
-      { value: "hearing", label: "Hearing", icon: "👂" },
-      { value: "touch", label: "Touch", icon: "✋" },
-      { value: "taste", label: "Taste", icon: "👅" },
-      { value: "smell", label: "Smell", icon: "👃" },
+      { value: "sight", label: "Sight", icon: "Eye" },
+      { value: "hearing", label: "Hearing", icon: "Ear" },
+      { value: "touch", label: "Touch", icon: "HandPalm" },
+      { value: "taste", label: "Taste", icon: "Drop" },
+      { value: "smell", label: "Smell", icon: "Wind" },
     ],
   },
   {
-    title: "🧠 Internal Senses",
+    title: "Internal Senses",
     topics: [
-      { value: "interoception", label: "Interoception", icon: "💓" },
-      { value: "proprioception", label: "Proprioception", icon: "🦴" },
-      { value: "vestibular", label: "Vestibular", icon: "🌀" },
+      { value: "interoception", label: "Interoception", icon: "Heartbeat" },
+      { value: "proprioception", label: "Proprioception", icon: "PersonSimpleWalk" },
+      { value: "vestibular", label: "Vestibular", icon: "Spiral" },
     ],
   },
 ];

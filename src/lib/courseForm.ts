@@ -1,23 +1,25 @@
+import { NOTE, SHEET } from "@/lib/styles";
+
 // option lists shared by the create and edit course forms
 
 export const CATEGORIES: [string, string][] = [
-  ["performing-arts", "Performing Arts 🎭"],
-  ["visual-arts", "Visual Arts 🎨"],
-  ["parenting", "Parenting 👨‍👩‍👧‍👦"],
-  ["academics", "Academics 📚"],
-  ["language", "Language 🌍"],
-  ["spirituality", "Spirituality 🧘"],
-  ["lifeskills", "Life Skills 🌱"],
-  ["hobbies", "Hobbies & Fun 🎮"],
-  ["networking", "Networking ☕"],
+  ["performing-arts", "Performing Arts"],
+  ["visual-arts", "Visual Arts"],
+  ["parenting", "Parenting"],
+  ["academics", "Academics"],
+  ["language", "Language"],
+  ["spirituality", "Spirituality"],
+  ["lifeskills", "Life Skills"],
+  ["hobbies", "Hobbies & Fun"],
+  ["networking", "Networking"],
 ];
 
 export const AGE_GROUPS: [string, string][] = [
-  ["All ages", "👥 All ages"],
-  ["5-8 years", "🧒 5-8 years"],
-  ["9-12 years", "👦 9-12 years"],
-  ["13-18 years", "🧑 13-18 years"],
-  ["Adults", "👨 Adults"],
+  ["All ages", "All ages"],
+  ["5-8 years", "5-8 years"],
+  ["9-12 years", "9-12 years"],
+  ["13-18 years", "13-18 years"],
+  ["Adults", "Adults"],
 ];
 
 export const TIMEZONES: [string, string][] = [
@@ -49,3 +51,8 @@ export const WEEKDAYS = [
 
 export const toggle = (days: string[], day: string) =>
   days.includes(day) ? days.filter((d) => d !== day) : [...days, day];
+
+// form panel and message looks shared by the course forms
+export const PANEL = `${SHEET} gap-6 py-6 shadow-none`;
+export const ERROR_NOTE = "rounded-[0.875rem] bg-(--color-danger-light) px-5 py-4 text-(--ink)";
+export const INFO_NOTE = NOTE;

@@ -1,14 +1,30 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Books,
+  CalendarBlank,
+  ChatsCircle,
+  ClipboardText,
+  NotePencil,
+  UsersThree,
+} from "@phosphor-icons/react";
+import { format, parseISO } from "date-fns";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import { z } from "zod";
 
 import BackButton from "@/components/BackButton";
-import { Options } from "@/components/CourseForm";
+import { DateField, DaysField, SelectField, TextField, TimeField } from "@/components/CourseForm";
 import { StatGrid } from "@/components/Dashboard";
-import TimeInput from "@/components/TimeInput";
-import CourseTabs from "@/components/CourseTabs";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Form } from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
-import { AGE_GROUPS, CATEGORIES, TIMEZONES, WEEKDAYS, toggle } from "@/lib/courseForm";
-import { BTN_PRIMARY, BTN_SECONDARY, LOADING_GRID } from "@/lib/styles";
+import { AGE_GROUPS, CATEGORIES, PANEL, TIMEZONES } from "@/lib/courseForm";
+import { BTN_LIP } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getCourseById, updateCourse } from "@/services/courseService";
 import { getCourseSessions } from "@/services/sessionService";
@@ -38,12 +54,12 @@ type Course = {
 };
 
 const TABS = [
-  ["details", "📋 Course Details"],
-  ["sessions", "📅 Sessions"],
-  ["students", "👥 Students"],
-  ["homework", "📝 Homework"],
-  ["resources", "📚 Resources"],
-  ["chat", "💬 Chat"],
+  ["details", "Course Details", ClipboardText],
+  ["sessions", "Sessions", CalendarBlank],
+  ["students", "Students", UsersThree],
+  ["homework", "Homework", NotePencil],
+  ["resources", "Resources", Books],
+  ["chat", "Chat", ChatsCircle],
 ] as const;
 
 const FREQUENCIES: [string, string][] = [
@@ -51,20 +67,31 @@ const FREQUENCIES: [string, string][] = [
   ["biweekly", "Bi-weekly (Every 2 weeks)"],
   ["never", "Never (One-time event)"],
 ];
+const DURATIONS: [string, string][] = [15, 30, 45, 60].map((m) => [String(m), `${m} minutes`]);
 
-const PAGE = "mx-auto max-w-[1200px] p-8 max-md:p-4";
-const INPUT =
-  "rounded-lg border border-[#d1d5db] p-3 text-[1rem] font-[inherit] focus:border-[#3b82f6] focus:shadow-[0_0_0_3px_rgba(59,130,246,0.1)] focus:outline-none dark:border-[#374151] dark:bg-[#1f2937] dark:text-[#f9fafb]";
-const ROW = "grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-6 max-md:grid-cols-1";
-const HINT = "mt-1 text-[0.875rem] text-[#6b7280]";
+const schema = z.object({
+  title: z.string().trim().min(1, "Please fill in title and description"),
+  description: z.string().trim().min(1, "Please fill in title and description"),
+  category: z.string(),
+  ageGroup: z.string(),
+  enrollmentLimit: z.string().refine((v) => !v || Number(v) >= 1, "Must be at least 1"),
+  sessionDuration: z.string(),
+  sessionTime: z.string(),
+  selectedDays: z.array(z.string()),
+  timezone: z.string(),
+  meetingLink: z.string(),
+  endDate: z.string(),
+  frequency: z.string(),
+});
+type Draft = z.infer<typeof schema>;
 
-const toDraft = (c: Course) => ({
+const toDraft = (c: Course): Draft => ({
   title: c.title || "",
   description: c.description || "",
   category: c.category || "",
   ageGroup: c.age_group || "",
-  enrollmentLimit: c.enrollment_limit || "",
-  sessionDuration: c.session_duration || "",
+  enrollmentLimit: String(c.enrollment_limit || ""),
+  sessionDuration: String(c.session_duration || ""),
   sessionTime: c.session_time || "",
   selectedDays: c.selected_days || [],
   timezone: c.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -72,22 +99,18 @@ const toDraft = (c: Course) => ({
   endDate: c.end_date || "",
   frequency: c.frequency || "weekly",
 });
-type Draft = ReturnType<typeof toDraft>;
 
-function Detail({ label, children }: { label: string; children: ReactNode }) {
+const label = (list: [string, string][], v?: string | null) =>
+  list.find(([value]) => value === v)?.[1] ?? v;
+
+function Detail({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      <label className="text-[0.9rem] font-semibold text-[#374151] dark:text-[#e5e7eb]">
-        {label}
-      </label>
-      {children}
+    <div className="flex flex-col gap-1">
+      <dt className="font-extrabold text-(--ink)">{title}</dt>
+      <dd className="m-0 text-(--muted-ink)">{children}</dd>
     </div>
   );
 }
-
-const Value = ({ children }: { children: ReactNode }) => (
-  <p className="m-0 text-[1rem] text-[#6b7280]">{children}</p>
-);
 
 function DetailsTab({
   course,
@@ -98,18 +121,18 @@ function DetailsTab({
 }) {
   const { user } = useAuth();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<Draft>(() => toDraft(course));
-  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  const form = useForm<Draft>({ resolver: zodResolver(schema), defaultValues: toDraft(course) });
+  const { control } = form;
+  const frequency = useWatch({ control, name: "frequency" });
 
-  const save = async () => {
+  const save = async (draft: Draft) => {
     if (!user) return;
-    if (!draft.title || !draft.description) return alert("Please fill in title and description");
     try {
       const scheduleChanged =
         draft.sessionTime !== course.session_time ||
-        draft.sessionDuration !== course.session_duration ||
+        draft.sessionDuration !== String(course.session_duration ?? "") ||
         JSON.stringify(draft.selectedDays) !== JSON.stringify(course.selected_days) ||
-        draft.endDate !== course.end_date ||
+        draft.endDate !== (course.end_date ?? "") ||
         draft.frequency !== course.frequency;
 
       const fields = {
@@ -138,242 +161,151 @@ function DetailsTab({
         scheduleChanged,
       );
       setEditing(false);
-      alert(
+      toast.success(
         scheduleChanged
           ? "Course details updated successfully! All future sessions have been updated to match the new schedule."
           : "Course details updated successfully!",
       );
     } catch (err) {
       console.error("Error updating course details:", err);
-      alert("Failed to update course details");
+      toast.error("Failed to update course details");
     }
   };
 
   const cancel = () => {
-    setDraft(toDraft(course));
+    form.reset(toDraft(course));
     setEditing(false);
   };
 
-  const frequencyLabel = FREQUENCIES.find(([v]) => v === (course.frequency || "weekly"))?.[1];
-
   return (
-    <div className="rounded-lg bg-white p-8 shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:bg-[#1f2937]">
-      <div className="mb-8 flex items-center justify-between border-b-2 border-[#e5e7eb] pb-4 max-md:flex-col max-md:gap-4 dark:border-[#374151]">
-        <h2 className="m-0 text-[1.5rem] font-bold text-[#111827] dark:text-[#f9fafb]">
-          Course Information
-        </h2>
+    <Card className={PANEL}>
+      <CardHeader className="flex flex-row items-center justify-between gap-4 max-md:flex-col max-md:items-start">
+        <CardTitle className="text-xl">Course Information</CardTitle>
         {editing ? (
-          <div className="flex gap-2">
-            <button type="button" onClick={save} className={BTN_PRIMARY}>
-              Save Changes
-            </button>
-            <button type="button" onClick={cancel} className={BTN_SECONDARY}>
+          <div className="flex gap-3">
+            <Button variant="outline" className={BTN_LIP.outline} onClick={cancel}>
               Cancel
-            </button>
+            </Button>
+            <Button
+              className={BTN_LIP.default}
+              onClick={form.handleSubmit(save)}
+              disabled={form.formState.isSubmitting}
+            >
+              Save Changes
+            </Button>
           </div>
         ) : (
-          <button type="button" onClick={() => setEditing(true)} className={BTN_PRIMARY}>
+          <Button className={BTN_LIP.default} onClick={() => setEditing(true)}>
             Edit Details
-          </button>
+          </Button>
         )}
-      </div>
-
-      <div className="flex flex-col gap-6">
-        <Detail label="Course Title">
-          {editing ? (
-            <input
-              type="text"
-              value={draft.title}
-              onChange={(e) => set({ title: e.target.value })}
-              className={INPUT}
-            />
-          ) : (
-            <Value>{course.title}</Value>
-          )}
-        </Detail>
-
-        <Detail label="Description">
-          {editing ? (
-            <textarea
-              value={draft.description}
-              onChange={(e) => set({ description: e.target.value })}
-              rows={4}
-              className={cn(INPUT, "min-h-[100px] resize-y")}
-            />
-          ) : (
-            <Value>{course.description}</Value>
-          )}
-        </Detail>
-
-        <div className={ROW}>
-          <Detail label="Category">
-            {editing ? (
-              <select
-                value={draft.category}
-                onChange={(e) => set({ category: e.target.value })}
-                className={INPUT}
-              >
-                <Options list={CATEGORIES} />
-              </select>
-            ) : (
-              <Value>{course.category}</Value>
-            )}
-          </Detail>
-          <Detail label="Age Group">
-            {editing ? (
-              <select
-                value={draft.ageGroup}
-                onChange={(e) => set({ ageGroup: e.target.value })}
-                className={INPUT}
-              >
-                <Options list={AGE_GROUPS} />
-              </select>
-            ) : (
-              <Value>{course.age_group}</Value>
-            )}
-          </Detail>
-          <Detail label="Max Students">
-            {editing ? (
-              <input
-                type="number"
-                value={draft.enrollmentLimit}
-                onChange={(e) => set({ enrollmentLimit: e.target.value })}
-                min="1"
-                placeholder="Unlimited"
-                className={INPUT}
+      </CardHeader>
+      <CardContent>
+        {editing ? (
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(save)} className="flex flex-col gap-6">
+              <TextField control={control} name="title" label="Course Title" />
+              <TextField
+                control={control}
+                name="description"
+                label="Description"
+                multiline
+                rows={4}
               />
-            ) : (
-              <Value>{course.enrollment_limit || "Unlimited"}</Value>
-            )}
-          </Detail>
-        </div>
-
-        <h3 className="mt-8 mb-4 text-[1.17em] font-bold text-(--text-primary)">Schedule</h3>
-
-        <div className={ROW}>
-          <Detail label="Session Time">
-            {editing ? (
-              <TimeInput
-                name="sessionTime"
-                value={draft.sessionTime}
-                onChange={(e) => set({ sessionTime: e.target.value })}
+              <div className="grid grid-cols-3 gap-6 max-md:grid-cols-1">
+                <SelectField
+                  control={control}
+                  name="category"
+                  label="Category"
+                  options={CATEGORIES}
+                />
+                <SelectField
+                  control={control}
+                  name="ageGroup"
+                  label="Age Group"
+                  options={AGE_GROUPS}
+                />
+                <TextField
+                  control={control}
+                  name="enrollmentLimit"
+                  label="Max Students"
+                  type="number"
+                  min={1}
+                  placeholder="Unlimited"
+                />
+              </div>
+              <h3 className="mt-6">Schedule</h3>
+              <div className="grid grid-cols-3 gap-6 max-md:grid-cols-1">
+                <TimeField control={control} name="sessionTime" label="Session Time" />
+                <SelectField
+                  control={control}
+                  name="sessionDuration"
+                  label="Duration (minutes)"
+                  options={DURATIONS}
+                  placeholder="Select duration"
+                />
+                <SelectField
+                  control={control}
+                  name="timezone"
+                  label="Timezone"
+                  options={TIMEZONES}
+                />
+              </div>
+              <DaysField control={control} name="selectedDays" label="Days" />
+              <div className="grid grid-cols-2 gap-6 max-md:grid-cols-1">
+                <SelectField
+                  control={control}
+                  name="frequency"
+                  label="Repeat Every"
+                  options={FREQUENCIES}
+                  hint={
+                    frequency === "never"
+                      ? "One session will be created for each selected day above"
+                      : 'Choose "Never" for single-session workshops'
+                  }
+                />
+                <DateField
+                  control={control}
+                  name="endDate"
+                  label="End Date (Optional)"
+                  hint="Leave empty for ongoing course"
+                />
+              </div>
+              <TextField
+                control={control}
+                name="meetingLink"
+                label="Meeting Link"
+                type="url"
+                placeholder="https://zoom.us/j/... or https://meet.google.com/..."
               />
-            ) : (
-              <Value>{course.session_time || "Not set"}</Value>
-            )}
-          </Detail>
-          <Detail label="Duration (minutes)">
-            {editing ? (
-              <select
-                value={draft.sessionDuration}
-                onChange={(e) => set({ sessionDuration: e.target.value })}
-                className={INPUT}
-              >
-                <option value="">Select duration</option>
-                {[15, 30, 45, 60].map((m) => (
-                  <option key={m} value={m}>{`${m} minutes`}</option>
-                ))}
-              </select>
-            ) : (
-              <Value>{`${course.session_duration} minutes`}</Value>
-            )}
-          </Detail>
-          <Detail label="Timezone">
-            {editing ? (
-              <select
-                value={draft.timezone}
-                onChange={(e) => set({ timezone: e.target.value })}
-                className={INPUT}
-              >
-                <Options list={TIMEZONES} />
-              </select>
-            ) : (
-              <Value>{course.timezone || "Not set"}</Value>
-            )}
-          </Detail>
-        </div>
-
-        <Detail label="Days">
-          {editing ? (
-            <div className="flex flex-wrap gap-2">
-              {WEEKDAYS.map((day) => {
-                const on = draft.selectedDays.includes(day);
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    onClick={() => set({ selectedDays: toggle(draft.selectedDays, day) })}
-                    className={cn(
-                      "cursor-pointer rounded-lg border-2 px-4 py-2 text-[0.9rem] font-medium",
-                      on
-                        ? "border-[#3b82f6] bg-[#3b82f6] text-white"
-                        : "border-[#d1d5db] bg-white text-[#374151]",
-                    )}
-                  >
-                    {day.slice(0, 3)}
-                  </button>
-                );
-              })}
+            </form>
+          </Form>
+        ) : (
+          <dl className="m-0 grid grid-cols-2 gap-6 max-md:grid-cols-1">
+            <div className="col-span-full">
+              <Detail title="Course Title">{course.title}</Detail>
             </div>
-          ) : (
-            <Value>{course.selected_days?.join(", ") || "Not set"}</Value>
-          )}
-        </Detail>
-
-        <Detail label="Repeat Every">
-          {editing ? (
-            <>
-              <select
-                value={draft.frequency}
-                onChange={(e) => set({ frequency: e.target.value })}
-                className={INPUT}
-              >
-                <Options list={FREQUENCIES} />
-              </select>
-              <p className={HINT}>
-                {draft.frequency === "never"
-                  ? "💡 One session will be created for each selected day above"
-                  : '💡 Choose "Never" for single-session workshops'}
-              </p>
-            </>
-          ) : (
-            <Value>{frequencyLabel}</Value>
-          )}
-        </Detail>
-
-        <Detail label="End Date (Optional)">
-          {editing ? (
-            <>
-              <input
-                type="date"
-                value={draft.endDate}
-                onChange={(e) => set({ endDate: e.target.value })}
-                className={INPUT}
-              />
-              <p className={HINT}>💡 Leave empty for ongoing course</p>
-            </>
-          ) : (
-            <Value>
-              {course.end_date ? new Date(course.end_date).toLocaleDateString("en-US") : "Ongoing"}
-            </Value>
-          )}
-        </Detail>
-
-        <Detail label="Meeting Link">
-          {editing ? (
-            <input
-              type="url"
-              value={draft.meetingLink}
-              onChange={(e) => set({ meetingLink: e.target.value })}
-              placeholder="https://zoom.us/j/... or https://meet.google.com/..."
-              className={INPUT}
-            />
-          ) : (
-            <Value>{course.meeting_link || "Not set"}</Value>
-          )}
-        </Detail>
-      </div>
-    </div>
+            <div className="col-span-full">
+              <Detail title="Description">{course.description}</Detail>
+            </div>
+            <Detail title="Category">{label(CATEGORIES, course.category)}</Detail>
+            <Detail title="Age Group">{course.age_group}</Detail>
+            <Detail title="Max Students">{course.enrollment_limit || "Unlimited"}</Detail>
+            <Detail title="Session Time">{course.session_time || "Not set"}</Detail>
+            <Detail title="Duration (minutes)">
+              {course.session_duration ? `${course.session_duration} minutes` : "Not set"}
+            </Detail>
+            <Detail title="Timezone">{label(TIMEZONES, course.timezone) || "Not set"}</Detail>
+            <Detail title="Days">{course.selected_days?.join(", ") || "Not set"}</Detail>
+            <Detail title="Repeat Every">{label(FREQUENCIES, course.frequency || "weekly")}</Detail>
+            <Detail title="End Date (Optional)">
+              {course.end_date ? format(parseISO(course.end_date), "PPP") : "Ongoing"}
+            </Detail>
+            <Detail title="Meeting Link">{course.meeting_link || "Not set"}</Detail>
+          </dl>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -399,12 +331,14 @@ export default function ManageCourse() {
     let live = true;
     (async () => {
       try {
-        const c = await getCourseById(courseId);
+        const [c, , students] = await Promise.all([
+          getCourseById(courseId),
+          loadSessions(),
+          getCourseEnrollments(courseId, user.id),
+        ]);
         if (!live) return;
         setCourse(c);
-        await loadSessions();
-        const students = await getCourseEnrollments(courseId, user.id);
-        if (live) setEnrolled(students || []);
+        setEnrolled(students || []);
       } catch (err) {
         console.error("Error fetching course:", err);
         if (live) setError("Failed to load course");
@@ -434,25 +368,27 @@ export default function ManageCourse() {
 
   if (loading) {
     return (
-      <div className={PAGE}>
-        <div className={LOADING_GRID}>Loading course...</div>
+      <div className="flex flex-col gap-6">
+        <p className="sr-only" role="status">
+          Loading course...
+        </p>
+        <Skeleton className="h-10 w-72" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-80 w-full" />
       </div>
     );
   }
 
   if (error || !course) {
     return (
-      <div className={PAGE}>
-        <div className={LOADING_GRID}>
-          <p>{error || "Course not found"}</p>
-          <button
-            type="button"
-            onClick={() => navigate("/instructor/dashboard")}
-            className={BTN_PRIMARY}
-          >
-            Back to Dashboard
-          </button>
-        </div>
+      <div className="flex flex-col items-start gap-4">
+        <p className="text-lg">{error || "Course not found"}</p>
+        <Button
+          className={cn(BTN_LIP.default, BTN_LIP.lg)}
+          onClick={() => navigate("/instructor/dashboard")}
+        >
+          Back to Dashboard
+        </Button>
       </div>
     );
   }
@@ -466,17 +402,13 @@ export default function ManageCourse() {
   const now = new Date();
 
   return (
-    <div className={PAGE}>
-      <div className="mb-8">
-        <BackButton to="/instructor/dashboard" label="Back to Dashboard" />
-        <h1 className="mb-2 text-[2rem] font-bold text-(--text-primary)">{course.title}</h1>
-        <p className="text-[1rem] text-(--text-secondary) max-md:text-[0.875rem]">
-          Manage your course content and students
-        </p>
-      </div>
+    <div>
+      <BackButton to="/instructor/dashboard" label="Back to Dashboard" />
+      <h1 className="mb-2">{course.title}</h1>
+      <p className="mb-8 text-(--muted-ink)">Manage your course content and students</p>
 
       <StatGrid
-        className="mb-8 grid-cols-[repeat(auto-fit,minmax(200px,1fr))] text-[0.875rem] text-(--text-secondary)"
+        className="mb-10 grid-cols-[repeat(auto-fit,minmax(200px,1fr))] text-[0.9375rem] text-(--muted-ink)"
         stats={[
           [enrolled.length, "Enrolled Students"],
           [limit > 0 ? Math.max(0, limit - enrolled.length) : "∞", "Spots Remaining"],
@@ -484,10 +416,22 @@ export default function ManageCourse() {
         ]}
       />
 
-      <CourseTabs tabs={TABS} active={tab} onChange={open} badges={{ chat: unread }} />
+      <Tabs value={tab} onValueChange={open} className="gap-6">
+        <TabsList className="h-auto w-full justify-start overflow-x-auto">
+          {TABS.map(([key, text, Icon]) => (
+            <TabsTrigger key={key} value={key} className="px-4 py-2 text-base">
+              <Icon aria-hidden="true" weight="duotone" />
+              {text}
+              {key === "chat" && unread > 0 && (
+                <span className="ml-1 min-w-5 rounded-full bg-(--danger) px-1.5 text-center text-sm font-bold text-white">
+                  {unread}
+                </span>
+              )}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-      <div className="min-h-[400px]">
-        {tab === "details" && (
+        <TabsContent value="details">
           <DetailsTab
             course={course}
             onSaved={async (next, scheduleChanged) => {
@@ -495,13 +439,23 @@ export default function ManageCourse() {
               if (scheduleChanged) await loadSessions();
             }}
           />
-        )}
-        {tab === "sessions" && <ManageSessions />}
-        {tab === "students" && <CourseStudents course={course} />}
-        {tab === "homework" && <CourseHomework />}
-        {tab === "resources" && <CourseResources />}
-        {tab === "chat" && <CourseChat course={course} />}
-      </div>
+        </TabsContent>
+        <TabsContent value="sessions">
+          <ManageSessions />
+        </TabsContent>
+        <TabsContent value="students">
+          <CourseStudents course={course} />
+        </TabsContent>
+        <TabsContent value="homework">
+          <CourseHomework />
+        </TabsContent>
+        <TabsContent value="resources">
+          <CourseResources />
+        </TabsContent>
+        <TabsContent value="chat">
+          <CourseChat course={course} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

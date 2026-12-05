@@ -1,3 +1,4 @@
+import { CalendarCheck, Info, WarningCircle } from "@phosphor-icons/react";
 import { Fragment, useState } from "react";
 
 import {
@@ -5,19 +6,31 @@ import {
   Block,
   Callout,
   Comparison,
+  Definition,
+  Pictogram,
   ComparisonCard,
   FeatureList,
   Note,
   TopicPicker,
 } from "@/components/article";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { SHEET } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 import { TOPIC_DATA, TOPIC_GROUPS, type HygieneTopic } from "@/data/hygieneGuide";
-import { tone } from "@/lib/tone";
 import { CONTENT_PAGES } from "@/services/contentCommentService";
 
-const SIDES = [
-  { key: "sensory", icon: "🧠", color: "#E67E22", tint: "from-[#FFF8F0] to-[#FFECD2]" },
-  { key: "cognitive", icon: "💡", color: "#2ECC71", tint: "from-[#F0FFF4] to-[#D4EDDA]" },
-] as const;
+// main used red/yellow/orange dots for urgency
+const PRIORITY_ICON = (p: string) =>
+  p === "Important" ? (
+    <Info weight="duotone" size={18} className="text-(--sun)" aria-hidden />
+  ) : p === "Plan Ahead" ? (
+    <CalendarCheck weight="duotone" size={18} className="text-(--sec)" aria-hidden />
+  ) : (
+    <WarningCircle weight="duotone" size={18} className="text-(--danger)" aria-hidden />
+  );
+
+const SIDES = [{ key: "sensory" }, { key: "cognitive" }] as const;
 
 const REMINDERS = [
   "Every child is different — adapt timelines and strategies to the individual, not the calendar.",
@@ -31,89 +44,80 @@ const REMINDERS = [
 export default function HygieneGuide() {
   const [topic, setTopic] = useState<HygieneTopic>("toilet");
   const data = TOPIC_DATA[topic];
-  const group = TOPIC_GROUPS.find((g) => g.value === data.group)!;
 
   return (
     <ArticlePage
       compact
-      title="🧼 Hygiene & Body Care Guide"
+      title="Hygiene & Body Care Guide"
       intro="A practical guide for supporting autistic individuals through hygiene milestones. Every skill has both a sensory and cognitive component — both must be addressed for success. Select a topic below to explore challenges and strategies."
       commentsPage={CONTENT_PAGES.HYGIENE_GUIDE}
       commentsTitle="Share Your Tips & Experiences"
     >
-      <div className="mb-9 flex items-center gap-4 rounded-2xl bg-linear-135 from-[#667eea] to-[#764ba2] px-7 py-5 text-white shadow-[0_6px_20px_rgba(102,126,234,0.3)] max-tablet:mb-7 max-tablet:flex-col max-tablet:px-6 max-tablet:py-[18px] max-tablet:text-center max-md:mb-6 max-md:gap-3 max-md:rounded-[14px] max-md:px-5 max-md:py-4 max-xs:mb-5 max-xs:rounded-xl max-xs:px-4 max-xs:py-3.5">
-        <div className="shrink-0 text-[36px] max-md:text-[28px] max-xs:text-[24px]">⚖️</div>
-        <div className="text-[15px] leading-[1.6] max-md:text-[14px] max-xs:text-[13px]">
-          <strong className="mb-1 block text-[17px] max-md:text-[15px] max-xs:text-[14px]">
-            Dual Approach Required
-          </strong>
-          Each hygiene skill requires addressing both sensory barriers (how things feel) and
-          cognitive understanding (why and how). Success comes from tackling both sides together.
-        </div>
-      </div>
+      <Definition>
+        <strong className="mb-1 block text-lg">Dual Approach Required</strong>
+        Each hygiene skill requires addressing both sensory barriers (how things feel) and cognitive
+        understanding (why and how). Success comes from tackling both sides together.
+      </Definition>
 
       {TOPIC_GROUPS.map((g) => (
         <TopicPicker
           key={g.value}
           title={g.title}
-          color={g.color}
-          colorTo={g.colorTo}
           topics={g.topics}
           value={topic}
           onChange={setTopic}
         />
       ))}
 
-      <div
-        style={tone(group.color, group.colorTo)}
-        className="mb-7 flex items-center gap-4 rounded-2xl bg-linear-135 from-(--tone) to-(--tone-to) px-7 py-5 text-white max-tablet:flex-col max-tablet:text-center max-md:mb-[22px] max-md:gap-3 max-md:rounded-[14px] max-md:px-5 max-md:py-4 max-xs:mb-[18px] max-xs:rounded-xl max-xs:px-4 max-xs:py-3.5"
-      >
-        <div className="text-[36px] max-md:text-[28px] max-xs:text-[24px]">{data.icon}</div>
-        <div>
-          <h2 className="mt-0 mb-1 text-[22px] font-bold max-md:text-[18px] max-xs:text-[16px]">
-            {data.title}
-          </h2>
-          <div className="flex flex-wrap gap-4 text-[14px] opacity-90 max-md:gap-3 max-md:text-[13px] max-xs:gap-2.5 max-xs:text-[12px]">
-            <span className="flex items-center gap-1">{data.priority}</span>
-            <span className="flex items-center gap-1">📅 {data.age}</span>
+      <Card className={cn(SHEET, "mb-7 flex-row items-center gap-4 p-6 shadow-none")}>
+        <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-(--sec-tint) text-(--sec)">
+          <Pictogram name={data.icon} size={32} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <h2 className="text-[1.375rem]">{data.title}</h2>
+          <div className="flex flex-wrap items-center gap-3 text-base text-(--muted-ink)">
+            <Badge
+              variant="outline"
+              className="gap-1.5 border-(--sec) px-3 py-1 text-base text-(--ink)"
+            >
+              {PRIORITY_ICON(data.priority)}
+              {data.priority}
+            </Badge>
+            <span>Age: {data.age}</span>
           </div>
         </div>
-      </div>
+      </Card>
 
       {data.steps.length > 0 && (
-        <div className="mb-7 rounded-2xl border-2 border-[rgba(102,126,234,0.15)] bg-linear-135 from-[#F8F9FF] to-[#EEF0FF] p-6 max-md:mb-[22px] max-md:rounded-[14px] max-md:p-[18px] max-xs:mb-[18px] max-xs:rounded-xl max-xs:p-3.5 dark:border-border dark:bg-muted dark:bg-none">
-          <h3 className="mt-0 mb-4 flex items-center gap-2 text-[18px] font-bold text-[#2C3744] max-md:mb-3.5 max-md:text-[16px] max-xs:mb-3 max-xs:text-[15px] dark:text-foreground">
-            📋 Recommended Progression
-          </h3>
-          <div className="flex flex-wrap items-center justify-center gap-2 max-tablet:flex-col">
+        <Card className={cn(SHEET, "mb-7 gap-4 p-6 shadow-none")}>
+          <h3 className="text-[1.125rem]">Recommended Progression</h3>
+          <ol className="flex flex-wrap items-center gap-2">
             {data.steps.map((step, i) => (
-              <span key={step}>
-                <span className="inline-flex items-center gap-2 rounded-xl border-2 border-[rgba(102,126,234,0.2)] bg-white px-[18px] py-3 text-[14px] font-semibold text-[#2C3744] shadow-[0_3px_10px_rgba(0,0,0,0.08)] max-md:rounded-[10px] max-md:px-3.5 max-md:py-2.5 max-md:text-[13px] max-xs:rounded-lg max-xs:px-3 max-xs:py-2 max-xs:text-[12px] dark:border-border dark:bg-card dark:text-foreground">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-linear-135 from-[#667eea] to-[#764ba2] text-[12px] font-bold text-white max-md:size-[22px] max-md:text-[11px] max-xs:size-5 max-xs:text-[10px]">
+              <li key={step} className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-2 rounded-xl bg-(--surface-2) px-4 py-2.5 text-base font-semibold text-(--ink)">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--sec) text-sm font-bold text-white">
                     {i + 1}
                   </span>
                   {step}
                 </span>
                 {i < data.steps.length - 1 && (
-                  <span className="mx-1 text-[20px] font-bold text-[#667eea] max-md:mx-0 max-md:text-[16px]">
-                    →
-                  </span>
+                  <span className="text-xl font-bold text-(--sec)">→</span>
                 )}
-              </span>
+              </li>
             ))}
-          </div>
-        </div>
+          </ol>
+        </Card>
       )}
 
       <Comparison>
-        {SIDES.map(({ key, tint, ...card }) => {
+        {SIDES.map(({ key, ...card }) => {
           const side = data[key];
           return (
             <ComparisonCard key={key} title={side.title} subtitle={side.subtitle} {...card}>
               <Block title="Common Challenges">
                 <FeatureList items={side.challenges} />
               </Block>
-              <Callout title="✅ Strategies That Help" tint={tint}>
+              <Callout title="Strategies That Help">
                 <FeatureList items={side.strategies} boxed />
               </Callout>
             </ComparisonCard>

@@ -1,3 +1,4 @@
+import { CalendarBlank, ChalkboardTeacher, Clock } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -15,7 +16,12 @@ import NeurodiversityBadges from "@/components/NeurodiversityBadges";
 import PortalSwitcher from "@/components/PortalSwitcher";
 import StarRating from "@/components/StarRating";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, BTN_SECONDARY, LOADING_GRID } from "@/lib/styles";
+import { toast } from "sonner";
+
+import { confirm } from "@/components/confirm";
+import { Button } from "@/components/ui/button";
+import { BTN_LIP } from "@/lib/styles";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getStudentEnrollments, withdrawStudent } from "@/services/enrollmentService";
 import { getCourseById } from "@/services/courseService";
 
@@ -33,7 +39,6 @@ type Course = {
   totalRatings: number;
 };
 
-const PAGE = "mx-auto max-w-[1200px] p-8 max-md:p-4";
 const capitalize = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : "");
 
 export default function MyCourses() {
@@ -72,7 +77,12 @@ export default function MyCourses() {
   }, [studentId, activeStudent]);
 
   const unenroll = async (course: Course) => {
-    if (!window.confirm(`Are you sure you want to unenroll from "${course.title}"?`)) return;
+    const ok = await confirm({
+      title: `Are you sure you want to unenroll from "${course.title}"?`,
+      confirmLabel: "Unenroll",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       setLeaving(course.id);
       if (!enrollments.some((e) => e.course_id === course.id))
@@ -82,7 +92,7 @@ export default function MyCourses() {
       setEnrollments((all) => all.filter((e) => e.course_id !== course.id));
     } catch (err) {
       console.error("Error unenrolling:", err);
-      alert("Failed to unenroll. Please try again.");
+      toast.error("Failed to unenroll. Please try again.");
     } finally {
       setLeaving(null);
     }
@@ -90,10 +100,19 @@ export default function MyCourses() {
 
   if (loading || error) {
     return (
-      <div className={PAGE}>
-        <div className={LOADING_GRID}>
-          <p>{error || "Loading your courses..."}</p>
-        </div>
+      <div className="mt-8 flex flex-col gap-6">
+        {error ? (
+          <p className="text-(--muted-ink)">{error}</p>
+        ) : (
+          <>
+            <p className="sr-only" role="status">
+              Loading your courses...
+            </p>
+            <Skeleton className="h-12 w-72" />
+            <Skeleton className="h-32 rounded-2xl" />
+            <Skeleton className="h-40 rounded-2xl" />
+          </>
+        )}
       </div>
     );
   }
@@ -106,30 +125,30 @@ export default function MyCourses() {
   const sessionsDone = Math.floor(enrollments.reduce((sum, e) => sum + (e.progress || 0), 0) / 10);
 
   return (
-    <div className={PAGE}>
+    <div>
       <PortalSwitcher />
 
       <DashboardHeader
         title={activeStudent ? `${name}'s Dashboard` : "My Learning Dashboard"}
         summary={
           <div className="flex flex-col gap-2">
-            <p className="m-0 text-(--text-secondary)">
+            <p className="m-0 text-(--muted-ink)">
               {activeStudent
                 ? `Learning progress for ${name}`
-                : `Welcome back, ${profile?.first_name || "Student"}!`}
+                : `Welcome back, ${profile?.first_name || "Student"}`}
             </p>
             <NeurodiversityBadges profile={neuro} size="small" showLabel={false} />
           </div>
         }
         actions={
           <div className="flex flex-wrap gap-3">
-            <Link to="/courses" className={BTN_PRIMARY}>
-              Browse More Courses
-            </Link>
+            <Button asChild size="lg" className={BTN_LIP.default}>
+              <Link to="/courses">Browse More Courses</Link>
+            </Button>
             {availablePortals?.includes("teach") && (
-              <Link to="/teach/create-course" className={BTN_SECONDARY}>
-                Create Course
-              </Link>
+              <Button asChild size="lg" variant="outline" className={BTN_LIP.outline}>
+                <Link to="/teach/create-course">Create Course</Link>
+              </Button>
             )}
           </div>
         }
@@ -146,26 +165,35 @@ export default function MyCourses() {
 
       <DashboardSection>
         {courses.length ? (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-4">
             {courses.map((course) => (
-              <div key={course.id} className={`${COURSE_ROW} max-md:p-4`}>
-                <div className="flex-1">
+              <div key={course.id} className={COURSE_ROW}>
+                <div className="min-w-0 flex-1">
                   <CourseRowTitle id={course.id} title={course.title} />
-                  <p className="line-clamp-2 text-[0.875rem] leading-[1.4] text-(--text-secondary)">
+                  <p className="line-clamp-2 text-base leading-normal text-(--muted-ink)">
                     {course.description}
                   </p>
-                  <div className="mb-4 flex flex-col flex-wrap gap-6">
-                    <span className={`${META} font-semibold`}>👨‍🏫 {course.instructorName}</span>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+                    <span className={`${META} flex items-center gap-2 font-semibold`}>
+                      <ChalkboardTeacher aria-hidden="true" weight="duotone" size={20} />
+                      {course.instructorName}
+                    </span>
                     {!course.is_self_paced && course.session_duration && (
-                      <span className={META}>📅 {course.session_duration} min sessions</span>
+                      <span className={`${META} flex items-center gap-2`}>
+                        <CalendarBlank aria-hidden="true" weight="duotone" size={20} />
+                        {course.session_duration} min sessions
+                      </span>
                     )}
-                    {course.is_self_paced && <span className={META}>⏰ Self-paced</span>}
-                  </div>
-                  <div className="mt-4 flex flex-wrap items-center gap-8 border-t border-[#e5e7eb] pt-4 dark:border-[#374151]">
-                    <div className="flex items-center gap-2">
-                      <StarRating rating={course.averageRating} />
-                      <span className={META}>({course.totalRatings} ratings)</span>
-                    </div>
+                    {course.is_self_paced && (
+                      <span className={`${META} flex items-center gap-2`}>
+                        <Clock aria-hidden="true" weight="duotone" size={20} />
+                        Self-paced
+                      </span>
+                    )}
+                    <span className={`${META} flex items-center gap-2`}>
+                      <StarRating rating={course.averageRating} size="small" />(
+                      {course.totalRatings} ratings)
+                    </span>
                   </div>
                 </div>
 

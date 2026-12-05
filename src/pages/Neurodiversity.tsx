@@ -16,17 +16,11 @@ import { CONTENT_PAGES } from "@/services/contentCommentService";
 const SIDES = [
   {
     key: "neurotypical",
-    icon: "🔵",
     title: "Neurotypical Experience",
-    color: "#4ECDC4",
-    colorTo: "#44A08D",
   },
   {
     key: "neurodivergent",
-    icon: "🟣",
     title: "Neurodivergent Experience",
-    color: "#9B59B6",
-    colorTo: "#8E44AD",
   },
 ] as const;
 
@@ -35,7 +29,7 @@ export default function Neurodiversity() {
 
   return (
     <ArticlePage
-      title="🧠 Neurodiversity Experience Comparison"
+      title="Neurodiversity Experience Comparison"
       intro="Explore how neurotypical and neurodivergent individuals experience different aspects of cognition and daily life. Select a domain below to learn about the unique characteristics and strengths of each experience."
       commentsPage={CONTENT_PAGES.NEURODIVERSITY}
       commentsTitle="Share Your Experience"

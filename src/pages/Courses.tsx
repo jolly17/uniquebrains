@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { SquaresFour as Squares } from "@phosphor-icons/react";
+import Fuse from "fuse.js";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import CourseCard, { type CourseSummary } from "@/components/CourseCard";
@@ -8,24 +10,30 @@ import PageHero, {
   HERO_BTN_SECONDARY,
 } from "@/components/PageHero";
 import SEO from "@/components/SEO";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAuth } from "@/context/AuthContext";
+import { BTN_LIP, CHIP } from "@/lib/styles";
+import { getCategoryPictogram } from "@/utils/courseImageGenerator";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
-import { addBreadcrumb } from "@/lib/sentry";
-import { LOADING_GRID } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { addBreadcrumb } from "@/lib/sentry";
 import { getAllPublishedCourses } from "@/services/courseService";
 
 const CATEGORIES = [
-  { value: "all", label: "All", icon: "🌟" },
-  { value: "performing-arts", label: "Performing Arts", icon: "🎭" },
-  { value: "visual-arts", label: "Visual Arts", icon: "🎨" },
-  { value: "parenting", label: "Parenting", icon: "👨‍👩‍👧‍👦" },
-  { value: "academics", label: "Academics", icon: "📚" },
-  { value: "language", label: "Language", icon: "🌍" },
-  { value: "spirituality", label: "Spirituality", icon: "🧘" },
-  { value: "lifeskills", label: "Life Skills", icon: "🌱" },
-  { value: "hobbies", label: "Hobbies & Fun", icon: "🎮" },
-  { value: "networking", label: "Networking", icon: "☕" },
+  { value: "all", label: "All" },
+  { value: "performing-arts", label: "Performing Arts" },
+  { value: "visual-arts", label: "Visual Arts" },
+  { value: "parenting", label: "Parenting" },
+  { value: "academics", label: "Academics" },
+  { value: "language", label: "Language" },
+  { value: "spirituality", label: "Spirituality" },
+  { value: "lifeskills", label: "Life Skills" },
+  { value: "hobbies", label: "Hobbies & Fun" },
+  { value: "networking", label: "Networking" },
 ];
 
 export default function Courses() {
@@ -43,7 +51,7 @@ export default function Courses() {
       category: "navigation",
       message: "Courses page loaded",
       level: "info",
-      data: { userId: user?.id, retryCount: retry },
+      data: { retryCount: retry },
     });
     getAllPublishedCourses()
       .then((data: CourseSummary[]) => {
@@ -59,14 +67,19 @@ export default function Courses() {
     return () => {
       live = false;
     };
-  }, [user, retry]);
+  }, [retry]);
 
-  const term = search.toLowerCase();
-  const filtered = courses.filter(
-    (c) =>
-      (c.title.toLowerCase().includes(term) || c.description.toLowerCase().includes(term)) &&
-      (category === "all" || c.category === category),
+  const fuse = useMemo(
+    () =>
+      new Fuse(courses, {
+        keys: ["title", "description", "instructorName"],
+        threshold: 0.35,
+        ignoreLocation: true,
+      }),
+    [courses],
   );
+  const matches = search.trim() ? fuse.search(search.trim()).map((r) => r.item) : courses;
+  const filtered = matches.filter((c) => category === "all" || c.category === category);
 
   return (
     <>
@@ -75,81 +88,88 @@ export default function Courses() {
         description="Explore free courses taught by passionate instructors who celebrate unique learning styles. From arts to academics, find courses designed for neurodivergent children and adults."
         keywords="neurodiversity courses, free online learning, ADHD courses, autism education, special education courses, neurodivergent learning"
       />
-      <div className="min-h-screen bg-(--color-off-white) dark:bg-[#111827]">
+      <div className="min-h-screen">
         <PageHero
-          title="📚 Discover Courses"
+          title="Discover Courses"
           subtitle="Here every brain learns differently. Explore free courses taught by passionate instructors who celebrate unique learning styles."
         >
           {user && (
             <div className={HERO_ACTIONS}>
               <Link to="/courses/my-courses" className={HERO_BTN_PRIMARY}>
-                📖 My Courses
+                My Courses
               </Link>
               <Link to="/teach/create-course" className={HERO_BTN_SECONDARY}>
-                ✏️ Create Course
+                Create Course
               </Link>
             </div>
           )}
         </PageHero>
 
-        <div className="my-8 flex flex-col gap-6 max-md:mt-6">
-          <input
-            type="text"
-            placeholder="Search courses..."
+        <div className="mb-8 flex flex-col gap-4">
+          <Input
+            type="search"
+            aria-label="Search courses"
+            placeholder="Search by title, topic or teacher"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-(--border-color) bg-(--background-light) px-5 py-3.5 text-[1rem] focus:border-(--primary-color) focus:outline-none"
+            className="h-12 max-w-xl bg-(--surface) text-base md:text-base"
           />
-          <div className="flex flex-wrap gap-3">
-            {CATEGORIES.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                onClick={() => setCategory(c.value)}
-                className={cn(
-                  "cursor-pointer rounded-[2rem] border border-(--border-color) bg-(--background-light) px-5 py-2 font-medium text-(--text-primary) transition-all duration-200 hover:border-(--primary-color) hover:text-(--primary-color) dark:bg-[#374151] dark:text-[#e5e7eb]",
-                  category === c.value &&
-                    "border-(--primary-color) bg-(--primary-color) text-white hover:text-white dark:bg-[#4f46e5] dark:text-white",
-                )}
-              >
-                {c.icon} {c.label}
-              </button>
-            ))}
-          </div>
+          <ToggleGroup
+            type="single"
+            value={category}
+            onValueChange={(v) => v && setCategory(v)}
+            spacing={2}
+            aria-label="Category"
+            className="flex-wrap gap-2 pb-1"
+          >
+            {CATEGORIES.map((c) => {
+              const Pictogram = c.value === "all" ? Squares : getCategoryPictogram(c.value);
+              return (
+                <ToggleGroupItem key={c.value} value={c.value} className={cn(CHIP, "gap-2")}>
+                  <Pictogram aria-hidden="true" weight="duotone" size={22} />
+                  {c.label}
+                </ToggleGroupItem>
+              );
+            })}
+          </ToggleGroup>
         </div>
 
         {loading ? (
-          <div className={LOADING_GRID}>
-            <p>Loading courses...</p>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-6 max-md:grid-cols-1">
+            <p role="status" className="sr-only">
+              Loading courses...
+            </p>
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="h-80 rounded-2xl" />
+            ))}
           </div>
         ) : error ? (
-          <div className="mx-auto my-8 max-w-[500px] rounded-lg bg-white p-12 text-center text-(--text-secondary) shadow-[0_2px_8px_rgba(0,0,0,0.1)] dark:bg-[#1f2937]">
-            <div className="mb-4 text-[3rem]">😕</div>
-            <h2 className="mb-4 text-[#333] dark:text-[#e5e7eb]">Failed to load courses</h2>
-            <p className="mb-8 text-[#666] dark:text-[#9ca3af]">{error}</p>
-            <button
-              type="button"
-              onClick={() => setRetry((n) => n + 1)}
-              className="cursor-pointer rounded-md bg-[#667eea] px-6 py-3 text-[1rem] font-medium text-white"
-            >
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>Failed to load courses</EmptyTitle>
+              <EmptyDescription>{error}</EmptyDescription>
+            </EmptyHeader>
+            <Button size="lg" className={BTN_LIP.default} onClick={() => setRetry((n) => n + 1)}>
               Try Again
-            </button>
+            </Button>
+          </Empty>
+        ) : filtered.length > 0 ? (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-6 max-md:grid-cols-1">
+            {filtered.map((c) => (
+              <CourseCard key={c.id} course={c} />
+            ))}
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] items-start gap-8 max-md:grid-cols-1">
-            {filtered.length > 0 ? (
-              filtered.map((c) => <CourseCard key={c.id} course={c} />)
-            ) : (
-              <div className="col-span-full px-8 py-16 text-center text-(--text-secondary)">
-                <p>No courses found matching your criteria</p>
-                {courses.length === 0 && (
-                  <p className="mt-4 text-[#6b7280]">
-                    No courses have been published yet. Check back soon!
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>No courses found matching your criteria</EmptyTitle>
+              <EmptyDescription>
+                {courses.length === 0
+                  ? "No courses have been published yet. Check back soon!"
+                  : "Try a different search or category."}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         )}
       </div>
     </>

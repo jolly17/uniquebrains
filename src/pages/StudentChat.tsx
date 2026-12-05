@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
-import InfoBanner from "@/components/InfoBanner";
-import { useAuth } from "@/context/AuthContext";
-import { CHAT_SCROLLBAR, type Message, formatTime, senderName, subscribeToChat } from "@/lib/chat";
-import { BTN_PRIMARY, LOADING_GRID } from "@/lib/styles";
+import ChatPane from "@/components/chat/ChatPane";
+import { Button } from "@/components/ui/button";
+import { BTN_LIP, NOTE } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
+import { type Message, senderName, subscribeToChat } from "@/lib/chat";
 import { getConversation, getCourseMessages, sendMessage } from "@/services/messageService";
 
 type Props = {
@@ -15,17 +17,16 @@ type Props = {
 export default function StudentChat({ courseId, course }: Props) {
   const { user } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
-  const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [online, setOnline] = useState<Set<string>>(new Set());
-  const endRef = useRef<HTMLDivElement>(null);
   const group = course?.course_type === "group";
   const instructor = course?.instructor_id;
 
   const load = useCallback(async () => {
-    if (!user) return;
+    // wait for the course, the chat type decides what to load
+    if (!user || !course) return;
     setLoading(true);
     setError("");
     try {
@@ -39,7 +40,7 @@ export default function StudentChat({ courseId, course }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [courseId, user, group, instructor]);
+  }, [courseId, user, course, group, instructor]);
 
   useEffect(() => {
     if (!courseId || !user) return;
@@ -55,15 +56,10 @@ export default function StudentChat({ courseId, course }: Props) {
     });
   }, [courseId, user, group, instructor, load]);
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
   if (!user) return null;
 
-  const send = async (e?: FormEvent) => {
-    e?.preventDefault();
-    if (!text.trim() || sending) return;
+  const send = async (text: string) => {
+    if (!text.trim() || sending) return false;
     setSending(true);
     try {
       const sent = await sendMessage(
@@ -72,138 +68,58 @@ export default function StudentChat({ courseId, course }: Props) {
         user.id,
       );
       if (sent) setMessages((prev) => [...prev, sent]);
-      setText("");
+      return true;
     } catch (err) {
       console.error("Error sending message:", err);
-      alert("Failed to send message. Please try again.");
+      toast.error("Failed to send message. Please try again.");
+      return false;
     } finally {
       setSending(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="w-full">
-        <div className={cn(LOADING_GRID, "p-8")}>
-          <p>Loading chat...</p>
-        </div>
-      </div>
-    );
-  }
-
   if (error) {
     return (
-      <div className="w-full">
-        <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 p-8 text-center text-[#ef4444]">
-          <p className="text-[18px] text-[#dc2626]">{error}</p>
-          <button type="button" onClick={load} className={cn(BTN_PRIMARY, "mt-4")}>
-            Try Again
-          </button>
-        </div>
+      <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 text-center">
+        <p className="text-lg text-(--danger)">{error}</p>
+        <Button className={BTN_LIP.default} onClick={load}>
+          Try Again
+        </Button>
       </div>
     );
   }
 
-  return (
-    <div className="w-full">
-      <h2 className="mb-6 text-[1.75rem] font-bold text-(--text-primary)">
-        {group ? "💬 Class Chat" : "💬 Chat with Your Instructor"}
-        {!group && instructor && online.has(instructor) && (
-          <span className="online-indicator" title="Instructor is online">
-            🟢
-          </span>
-        )}
-      </h2>
+  const nameFor = (m: Message) =>
+    senderName(m) + (m.sender_id === instructor ? " (Instructor)" : "");
+  const live = group
+    ? online.size > 0
+      ? `${online.size} online`
+      : undefined
+    : instructor && online.has(instructor)
+      ? "Instructor is online"
+      : undefined;
 
-      <InfoBanner icon>
+  return (
+    <div>
+      <h2 className="mb-3 text-2xl text-(--ink)">
+        {group ? "Class Chat" : "Chat with Your Instructor"}
+      </h2>
+      <p className={cn(NOTE, "mb-4")}>
         {group
           ? "Chat with your instructor and classmates"
           : "Private conversation - only you and your instructor can see these messages"}
-      </InfoBanner>
-
-      <div className="flex h-[600px] flex-col overflow-hidden rounded-xl border border-(--border-color) bg-white max-md:h-[500px] dark:bg-[#1f2937]">
-        {/* the course chat's css used to add the inner border and gap here too */}
-        <div
-          className={cn(
-            "mb-4 flex flex-1 flex-col gap-4 overflow-y-auto rounded-xl border border-(--border-color) bg-white p-6 dark:bg-[#1f2937]",
-            CHAT_SCROLLBAR,
-          )}
-        >
-          {messages.length > 0 ? (
-            <>
-              {messages.map((m) => {
-                const mine = m.sender_id === user.id;
-                return (
-                  <div
-                    key={m.id}
-                    className={cn(
-                      "flex max-w-[70%] animate-slide-in flex-col max-md:max-w-[85%]",
-                      mine && "items-end self-end",
-                    )}
-                  >
-                    <div className="mb-1.5 flex items-center justify-between gap-3">
-                      <span className="text-[0.875rem] font-semibold text-(--text-secondary)">
-                        {mine ? "You" : senderName(m)}
-                        {m.sender_id === instructor && " (Instructor)"}
-                        {!mine && online.has(m.sender_id) && (
-                          <span className="online-indicator" title="Online">
-                            🟢
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-[0.75rem] whitespace-nowrap text-(--text-secondary)">
-                        {formatTime(m.created_at)}
-                      </span>
-                    </div>
-                    <div
-                      className={cn(
-                        "rounded-xl px-4 py-3.5 leading-[1.5] wrap-break-word whitespace-pre-wrap",
-                        mine
-                          ? "bg-(--primary-color) text-white"
-                          : "bg-[#f3f4f6] text-(--text-primary) dark:bg-[#374151]",
-                      )}
-                    >
-                      {m.content}
-                    </div>
-                  </div>
-                );
-              })}
-              <div ref={endRef} />
-            </>
-          ) : (
-            <div className="flex h-full items-center justify-center text-(--text-secondary) italic">
-              <p>No messages yet. Start the conversation!</p>
-            </div>
-          )}
-        </div>
-
-        <div className="flex gap-4 border-t border-(--border-color) bg-[#f9fafb] p-5 max-md:flex-col max-md:p-4 dark:bg-[#111827]">
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                send();
-              }
-            }}
-            placeholder="Type your message..."
-            rows={3}
-            disabled={sending}
-            className="flex-1 resize-none rounded-lg border border-(--border-color) bg-white px-4 py-3.5 font-[inherit] text-[1rem] transition-[border-color] duration-200 focus:border-(--primary-color) focus:shadow-[0_0_0_3px_rgba(79,70,229,0.1)] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f3f4f6] max-md:min-h-20 dark:bg-[#1f2937] dark:text-[#f9fafb]"
-          />
-          <button
-            type="button"
-            onClick={() => send()}
-            disabled={!text.trim() || sending}
-            className={cn(
-              BTN_PRIMARY,
-              "min-w-[100px] self-end whitespace-nowrap disabled:cursor-not-allowed disabled:bg-[#9ca3af] disabled:opacity-60 max-md:self-stretch",
-            )}
-          >
-            {sending ? "Sending..." : "Send"}
-          </button>
-        </div>
+      </p>
+      <div className="chat-kit flex h-[600px] overflow-hidden rounded-2xl border-[1.5px] border-(--line) max-md:h-[500px]">
+        <ChatPane
+          messages={messages}
+          meId={user.id}
+          loading={loading}
+          nameFor={nameFor}
+          title={group ? "Class Chat" : "Your instructor"}
+          info={live ?? (group ? "You, your instructor and classmates" : "Private conversation")}
+          onSend={send}
+          sending={sending}
+        />
       </div>
     </div>
   );

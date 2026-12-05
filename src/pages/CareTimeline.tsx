@@ -1,83 +1,165 @@
+import {
+  Briefcase,
+  BookOpenText,
+  GraduationCap,
+  Handshake,
+  House,
+  MagnifyingGlass,
+  PuzzlePiece,
+  Star,
+  type Icon,
+} from "@phosphor-icons/react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import PageHero from "@/components/PageHero";
 import { MILESTONES } from "@/data/milestones";
+import { PRESS } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-// the css stroke width beat the svg attribute on both paths, so it's 8 everywhere
-const LINE = "fill-none stroke-[#7c3aed] stroke-8 opacity-30 animate-dash [stroke-linecap:round]";
+const ICONS: Record<string, Icon> = {
+  diagnosis: MagnifyingGlass,
+  therapies: PuzzlePiece,
+  education: BookOpenText,
+  trainings: GraduationCap,
+  "ngo-advocacy": Handshake,
+  "care-home": House,
+  "jobs-livelihood": Briefcase,
+};
+
+type Point = { x: number; y: number };
+type Layout = { points: Point[]; width: number; height: number };
+
+// stop x for the i-th stop: wide wave on desktop, gentle one hugging the left on mobile
+const stopX = (i: number, width: number, mobile: boolean) =>
+  mobile ? (i % 2 === 0 ? 24 : 40) : width * (i % 2 === 0 ? 0.33 : 0.67);
+
+const pathFor = (pts: Point[]) =>
+  pts.reduce((d, p, i) => {
+    if (i === 0) return `M ${p.x} ${p.y}`;
+    const prev = pts[i - 1];
+    const k = (p.y - prev.y) * 0.55;
+    return `${d} C ${prev.x} ${prev.y + k} ${p.x} ${p.y - k} ${p.x} ${p.y}`;
+  }, "");
 
 export default function CareTimeline() {
   const navigate = useNavigate();
+  const wrap = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useState<Layout | null>(null);
+  const [mobile, setMobile] = useState(false);
+  const n = MILESTONES.length;
+
+  useLayoutEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const measure = () => {
+      const box = el.getBoundingClientRect();
+      const isMobile = window.matchMedia("(max-width: 767px)").matches;
+      const centres = [...el.querySelectorAll<HTMLElement>("[data-stop]")].map((s, i) => {
+        const r = s.getBoundingClientRect();
+        return { x: stopX(i, box.width, isMobile), y: r.top - box.top + r.height / 2 };
+      });
+      setMobile(isMobile);
+      setLayout({ points: centres, width: box.width, height: box.height });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    el.querySelectorAll("[data-stop]").forEach((s) => ro.observe(s));
+    return () => ro.disconnect();
+  }, []);
+
+  const pts = layout?.points ?? [];
 
   return (
-    <div className="min-h-screen bg-linear-135 from-[color:light-dark(#f5f3ff,rgb(139_92_246/0.06))] to-[color:light-dark(#ede9fe,rgb(139_92_246/0.12))] max-xs:px-2 max-xs:py-4">
+    <div>
       <PageHero
-        title="🏥 Your Care Journey"
+        title="Your Care Journey"
         subtitle="From diagnosis to college and beyond—navigate your care journey with our interactive roadmap. Find therapists, schools, and services that actually work."
       />
 
-      <div className="relative mx-auto min-h-[1800px] max-w-[1200px] max-md:min-h-[2200px]">
-        <svg
-          viewBox="0 0 1200 2400"
-          preserveAspectRatio="xMidYMid meet"
-          className="pointer-events-none absolute inset-0 z-1 size-full max-md:hidden"
-        >
-          <path
-            d="M 600 100 Q 800 200, 600 300 Q 400 400, 600 500 Q 800 600, 600 700 Q 400 800, 600 900 Q 800 1000, 600 1100 Q 400 1200, 600 1300 Q 800 1400, 600 1500 Q 400 1600, 600 1700"
-            strokeDasharray="20,10"
-            className={LINE}
-          />
-        </svg>
-        <svg
-          viewBox="0 0 100 2000"
-          preserveAspectRatio="xMidYMid meet"
-          className="pointer-events-none absolute top-0 left-1/2 z-1 hidden h-full w-[100px] -translate-x-1/2 max-md:block"
-        >
-          <path d="M 50 0 L 50 2000" strokeDasharray="15,8" className={LINE} />
-        </svg>
+      <div ref={wrap} className="relative">
+        {layout && (
+          <svg
+            aria-hidden="true"
+            width={layout.width}
+            height={layout.height}
+            className="pointer-events-none absolute inset-0 overflow-visible"
+          >
+            <path
+              d={pathFor(pts)}
+              fill="none"
+              strokeWidth={6}
+              strokeLinecap="round"
+              strokeDasharray="2 14"
+              className="stroke-(--sec)"
+            />
+          </svg>
+        )}
 
-        <div className="relative z-2 max-md:flex max-md:flex-col max-md:gap-8">
+        <ol className="m-0 grid list-none auto-rows-fr gap-4 p-0">
           {MILESTONES.map((m, i) => {
             const left = i % 2 === 0;
+            const Pic = ICONS[m.id] ?? Star;
             const go = () => navigate(m.path);
+            const p = pts[i];
             return (
-              <div
-                key={m.id}
-                role="button"
-                tabIndex={0}
-                onClick={go}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && go()}
-                aria-label={`Navigate to ${m.title}: ${m.description}`}
-                style={{ top: `${100 + i * 200}px` }}
-                className={cn(
-                  "group absolute flex w-[450px] cursor-pointer items-center gap-6 rounded-[20px] bg-[color:light-dark(white,#1f2937)] p-8 shadow-[0_10px_30px_rgba(124,58,237,0.15)] transition-all duration-300 hover:-translate-y-2 hover:scale-102 hover:shadow-[0_20px_40px_rgba(124,58,237,0.25)] focus:outline-3 focus:outline-offset-4 focus:outline-[#7c3aed] max-lg:w-[400px]",
-                  left
-                    ? "left-[50px] origin-right max-lg:left-[30px]"
-                    : "right-[50px] origin-left max-lg:right-[30px]",
-                  "max-md:relative max-md:inset-auto max-md:top-0! max-md:mx-auto max-md:mb-8 max-md:w-full max-md:max-w-[500px] max-md:flex-col max-md:p-6 max-md:text-center max-xs:p-5",
+              <li key={m.id} data-stop className="relative">
+                {p && (
+                  <span
+                    aria-hidden="true"
+                    style={{ left: p.x, top: "50%" }}
+                    className="absolute z-1 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-(--sec) text-xl font-extrabold text-white ring-4 ring-(--page)"
+                  >
+                    {m.order}
+                  </span>
                 )}
-              >
-                <div className="flex size-[50px] shrink-0 items-center justify-center rounded-full bg-linear-135 from-[#7c3aed] to-[#a78bfa] text-[1.5rem] font-bold text-white shadow-[0_4px_12px_rgba(124,58,237,0.3)] max-xs:size-10 max-xs:text-[1.25rem]">
-                  {m.order}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={go}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      go();
+                    }
+                  }}
+                  aria-label={`Navigate to ${m.title}: ${m.description}`}
+                  style={
+                    !mobile && p
+                      ? left
+                        ? { width: Math.max(p.x - 48 - 24, 0) }
+                        : {
+                            width: Math.max((layout?.width ?? 0) - p.x - 48 - 24, 0),
+                            marginLeft: "auto",
+                          }
+                      : undefined
+                  }
+                  className={cn(
+                    PRESS,
+                    "flex h-full flex-col items-start gap-3 p-5 text-left max-md:ml-[72px]",
+                  )}
+                >
+                  <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-(--sec-tint) text-(--sec)">
+                    <Pic weight="duotone" size={32} />
+                  </span>
+                  <h3 className="m-0 text-xl text-(--ink)">{m.title}</h3>
+                  <p className="m-0 leading-relaxed text-(--muted-ink)">{m.description}</p>
                 </div>
-                <div className="shrink-0 text-[3rem] leading-none max-md:text-[2.5rem] max-xs:text-[2rem]">
-                  {m.icon}
-                </div>
-                <div className="flex-1">
-                  <h3 className="mb-2 text-[1.5rem] font-semibold text-[color:light-dark(#1f2937,#f9fafb)] max-md:text-[1.25rem]">
-                    {m.title}
-                  </h3>
-                  <p className="text-[1rem] leading-[1.5] text-[color:light-dark(#6b7280,#9ca3af)] max-xs:text-[0.9rem]">
-                    {m.description}
-                  </p>
-                </div>
-                <div className="shrink-0 text-[2rem] text-[#7c3aed] opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-x-[5px] group-hover:opacity-100 max-md:hidden">
-                  →
-                </div>
-              </div>
+              </li>
             );
           })}
+        </ol>
+
+        <div aria-hidden="true" data-stop className="relative mt-4 h-12">
+          {pts[n] && (
+            <span
+              style={{ left: mobile ? 0 : pts[n].x, top: "50%" }}
+              className="absolute z-1 -translate-y-1/2 rounded-full bg-(--sun) px-5 py-2 font-extrabold whitespace-nowrap text-[#1d2b36] ring-4 ring-(--page) md:-translate-x-1/2"
+            >
+              And beyond
+            </span>
+          )}
         </div>
       </div>
     </div>

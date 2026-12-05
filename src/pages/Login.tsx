@@ -1,32 +1,43 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 
 import {
-  AUTH_FORM,
-  AUTH_GROUP,
-  AUTH_INPUT,
   AUTH_LINK,
+  AUTH_SUBMIT,
   AUTH_SUBTITLE,
   AUTH_TITLE,
+  AuthError,
   AuthFooter,
   AuthShell,
   Divider,
+  TextField,
 } from "@/components/AuthShell";
 import { OAuthButton } from "@/components/OAuthButton";
+import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, ERROR_BOX, FORM_LABEL } from "@/lib/styles";
-import { cn } from "@/lib/utils";
 
 const UNCONFIRMED = "Please verify your email address. Check your inbox for the confirmation link.";
 
+const schema = z.object({
+  email: z.email("Enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+type Values = z.infer<typeof schema>;
+
 export default function Login() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { email: "", password: "" },
+  });
 
   // OAuth reads this after the round trip
   useEffect(() => {
@@ -34,8 +45,7 @@ export default function Login() {
     if (redirectTo) sessionStorage.setItem("redirectAfterLogin", redirectTo);
   }, [location, from]);
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async ({ email, password }: Values) => {
     setError("");
     try {
       const result = await login(email, password);
@@ -61,58 +71,43 @@ export default function Login() {
       <h2 className={AUTH_TITLE}>Welcome Back</h2>
       <p className={AUTH_SUBTITLE}>Sign in to continue your learning journey</p>
 
-      {error && <div className={ERROR_BOX}>{error}</div>}
+      <AuthError>{error}</AuthError>
 
-      <div className="mb-6 flex flex-col gap-3">
-        <OAuthButton provider="google">Continue with Google</OAuthButton>
-      </div>
+      <OAuthButton provider="google">Continue with Google</OAuthButton>
 
       <Divider />
 
-      <form onSubmit={submit} className={AUTH_FORM}>
-        <div className={AUTH_GROUP}>
-          <label htmlFor="email" className={FORM_LABEL}>
-            Email
-          </label>
-          <input
-            id="email"
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(submit)} className="flex flex-col gap-6" noValidate>
+          <TextField
+            control={form.control}
+            name="email"
+            label="Email"
             type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
             placeholder="your@email.com"
-            className={AUTH_INPUT}
+            autoComplete="email"
           />
-        </div>
-
-        <div className={AUTH_GROUP}>
-          <label htmlFor="password" className={FORM_LABEL}>
-            Password
-          </label>
-          <input
-            id="password"
+          <TextField
+            control={form.control}
+            name="password"
+            label="Password"
             type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
             placeholder="••••••••"
-            className={AUTH_INPUT}
+            autoComplete="current-password"
           />
-        </div>
-
-        <div className="-mt-2 text-right">
-          <Link
-            to="/forgot-password"
-            className="text-[0.875rem] font-medium text-(--primary-color) no-underline hover:underline"
-          >
-            Forgot your password?
-          </Link>
-        </div>
-
-        <button type="submit" className={cn(BTN_PRIMARY, "w-full")}>
-          Sign In
-        </button>
-      </form>
+          <div className="-mt-3 text-right">
+            <Link
+              to="/forgot-password"
+              className="text-[0.9375rem] font-bold text-(--brand-ink) no-underline"
+            >
+              Forgot your password?
+            </Link>
+          </div>
+          <Button type="submit" disabled={form.formState.isSubmitting} className={AUTH_SUBMIT}>
+            Sign In
+          </Button>
+        </form>
+      </Form>
 
       <AuthFooter>
         Don't have an account?{" "}

@@ -1,7 +1,23 @@
 import { useEffect, useState } from "react";
 
-import { ADMIN_SPINNER } from "@/lib/styles";
+import {
+  BookOpenText,
+  Bell,
+  CalendarDots,
+  CheckCircle,
+  ChatCircleText,
+  NotePencil,
+  Pencil,
+  Question,
+  Star,
+  User,
+  type Icon,
+} from "@phosphor-icons/react";
+
+import { Skeleton } from "@/components/ui/skeleton";
 import { fetchRecentActivities } from "@/services/adminService";
+import { SHEET } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
 type Activity = {
   id: string;
@@ -11,16 +27,16 @@ type Activity = {
   timestamp: string;
 };
 
-const ICONS: Record<string, string> = {
-  course_created: "📚",
-  enrollment: "📝",
-  session_scheduled: "📅",
-  user_registered: "👤",
-  course_updated: "✏️",
-  session_completed: "✅",
-  question_posted: "❓",
-  answer_posted: "💬",
-  review_submitted: "⭐",
+const ICONS: Record<string, Icon> = {
+  course_created: BookOpenText,
+  enrollment: NotePencil,
+  session_scheduled: CalendarDots,
+  user_registered: User,
+  course_updated: Pencil,
+  session_completed: CheckCircle,
+  question_posted: Question,
+  answer_posted: ChatCircleText,
+  review_submitted: Star,
 };
 
 function ago(ts: string) {
@@ -65,41 +81,45 @@ export default function ActivityFeed() {
   }, []);
 
   return (
-    <div className="min-h-[200px] overflow-hidden rounded-lg border border-[#e5e7eb] bg-white dark:border-[#374151] dark:bg-[#1f2937]">
+    <div className={cn(SHEET, "overflow-hidden")}>
       {loading ? (
-        <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-[#6b7280]">
-          <div className={ADMIN_SPINNER} />
-          <span>Loading activities...</span>
+        <div className="flex flex-col gap-3 p-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-10 w-full" />
+          ))}
+          <span role="status" className="sr-only">
+            Loading activities...
+          </span>
         </div>
       ) : error ? (
-        <div className="p-6 text-center text-[14px] text-[#dc2626]">{error}</div>
+        <div className="p-6 text-center text-[1rem] text-(--danger)">{error}</div>
       ) : activities.length === 0 ? (
-        <div className="flex flex-col items-center justify-center px-6 py-12 text-[#6b7280]">
-          <span className="mb-3 text-[48px] opacity-50">📭</span>
-          <p className="m-0 text-[14px]">No recent activity</p>
-        </div>
+        <p className="m-0 p-6 text-center text-[1rem] text-(--muted-ink)">No recent activity</p>
       ) : (
-        <div className="max-h-[500px] overflow-x-hidden overflow-y-auto rounded-xl bg-(--background-light) shadow-(--shadow) max-md:max-h-[400px] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb]:bg-[#d1d5db] [&::-webkit-scrollbar-thumb:hover]:bg-[#9ca3af] [&::-webkit-scrollbar-track]:bg-[#f3f4f6]">
-          {activities.map((a) => (
-            <div
-              key={a.id}
-              className="flex cursor-pointer items-center gap-3 border-b border-[#f3f4f6] p-4 transition-colors duration-200 last:border-b-0 hover:bg-[#f9fafb] max-md:gap-2.5 max-md:p-3 dark:border-[#374151] dark:hover:bg-[#374151]"
-            >
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#f3f4f6] text-[24px] max-md:size-9 max-md:text-[20px] dark:bg-[#374151]">
-                {ICONS[a.type] || "•"}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="mb-1 text-[14px] leading-[1.5] text-[light-dark(#1f2937,#f9fafb)] max-md:text-[13px]">
-                  {a.description}
+        <div className="max-h-[500px] overflow-x-hidden overflow-y-auto max-md:max-h-[400px]">
+          {activities.map((a) => {
+            const Glyph = ICONS[a.type] || Bell;
+            return (
+              <div
+                key={a.id}
+                className="flex items-center gap-3 border-b border-(--line) p-4 last:border-b-0 hover:bg-(--surface-2) max-md:gap-2.5 max-md:p-3"
+              >
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--sec-tint) text-(--sec) max-md:size-9">
+                  <Glyph weight="duotone" size={20} />
                 </div>
-                <div className="flex items-center gap-1.5 text-[12px] text-[#6b7280] max-md:text-[11px]">
-                  <span className="font-medium text-[#4f46e5]">{a.user_name}</span>
-                  <span className="text-[#d1d5db]">•</span>
-                  <span className="mt-1 text-[0.875rem] text-[#9ca3af]">{ago(a.timestamp)}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 text-[1rem] leading-normal text-(--ink) max-md:text-[0.9375rem]">
+                    {a.description}
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[0.875rem] text-(--muted-ink)">
+                    <span className="font-semibold text-(--brand-ink)">{a.user_name}</span>
+                    <span className="text-(--ink)">•</span>
+                    <span className="mt-1 text-(--muted-ink)">{ago(a.timestamp)}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

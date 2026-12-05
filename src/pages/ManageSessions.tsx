@@ -1,18 +1,37 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckCircle, Warning } from "@phosphor-icons/react";
+import { format } from "date-fns";
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
+import { z } from "zod";
 
-import { AUTH_INPUT } from "@/components/AuthShell";
-import Modal, { MODAL_BODY, ModalFooter, ModalHeader } from "@/components/Modal";
-import TimeInput from "@/components/TimeInput";
-import { useAuth } from "@/context/AuthContext";
+import { confirm } from "@/components/confirm";
+import { DateField, TextField, TimeField } from "@/components/CourseForm";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
-  BTN_PRIMARY,
-  BTN_SECONDARY,
-  BTN_SM,
-  FORM_GROUP,
-  FORM_LABEL,
-  LOADING_GRID,
-} from "@/lib/styles";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Form } from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useAuth } from "@/context/AuthContext";
+import { BTN_LIP } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import {
   createSession,
@@ -40,12 +59,8 @@ type Session = {
 };
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const PAGE = "mx-auto max-w-[1200px] p-8 max-md:p-4";
 const byDate = (a: Session, b: Session) => +new Date(a.session_date) - +new Date(b.session_date);
 const isoDay = (d: Date) => d.toISOString().split("T")[0];
-
-const TOPIC_INPUT =
-  "rounded-lg border-2 border-(--primary-color) px-4 py-3 text-[1rem] font-[inherit] focus:border-[#4f46e5] focus:shadow-[0_0_0_3px_rgba(79,70,229,0.1)] focus:outline-none dark:bg-[#1f2937] dark:text-[#f9fafb]";
 
 // first date on or after `from` that falls on one of the course days, two weeks out at most
 function nextCourseDay(days: string[], from: Date) {
@@ -57,6 +72,105 @@ function nextCourseDay(days: string[], from: Date) {
   return "";
 }
 
+const sessionSchema = z.object({
+  title: z.string(),
+  date: z.string().min(1, "Please fill in date and time"),
+  time: z.string().min(1, "Please fill in date and time"),
+  duration: z.string(),
+});
+type SessionValues = z.infer<typeof sessionSchema>;
+
+function SessionDialog({
+  title,
+  description,
+  submitLabel,
+  initial,
+  withDuration,
+  minDate,
+  prefilled,
+  placeholder,
+  onClose,
+  onSubmit,
+}: {
+  title: string;
+  description?: string;
+  submitLabel: string;
+  initial: SessionValues;
+  withDuration?: boolean;
+  minDate?: string;
+  // create prefills date/time from the course schedule
+  prefilled?: boolean;
+  placeholder: string;
+  onClose: () => void;
+  onSubmit: (v: SessionValues) => Promise<void>;
+}) {
+  const form = useForm<SessionValues>({
+    resolver: zodResolver(sessionSchema),
+    defaultValues: initial,
+  });
+  const { control } = form;
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="shadow-none">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
+            <TextField
+              control={control}
+              name="title"
+              label="Session Topic (Optional)"
+              placeholder={placeholder}
+            />
+            <DateField
+              control={control}
+              name="date"
+              label="Date *"
+              min={minDate}
+              hint={prefilled ? "Prefilled based on course schedule" : undefined}
+            />
+            <TimeField
+              control={control}
+              name="time"
+              label="Time *"
+              hint={prefilled ? "Prefilled from course schedule" : undefined}
+            />
+            {withDuration && (
+              <TextField
+                control={control}
+                name="duration"
+                label="Duration (minutes)"
+                type="number"
+                min={15}
+              />
+            )}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onClose}
+                className={cn(BTN_LIP.outline, BTN_LIP.lg)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={form.formState.isSubmitting}
+                className={cn(BTN_LIP.default, BTN_LIP.lg)}
+              >
+                {submitLabel}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function ManageSessions() {
   const { courseId = "" } = useParams();
   const navigate = useNavigate();
@@ -66,10 +180,8 @@ export default function ManageSessions() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [editing, setEditing] = useState<string | null>(null);
-  const [edit, setEdit] = useState({ title: "", date: "", time: "", duration: "60" });
-  const [creating, setCreating] = useState(false);
-  const [draft, setDraft] = useState({ date: "", time: "", topic: "" });
+  const [editing, setEditing] = useState<Session | null>(null);
+  const [creating, setCreating] = useState<SessionValues | null>(null);
 
   useEffect(() => {
     if (!courseId || !user) return;
@@ -112,13 +224,16 @@ export default function ManageSessions() {
 
     (async () => {
       try {
-        const c: Course = await getCourseById(courseId);
+        const [c, found, enrollments]: [Course, Session[], { profiles?: unknown }[]] =
+          await Promise.all([
+            getCourseById(courseId),
+            getCourseSessions(courseId, user.id),
+            getCourseEnrollments(courseId, user.id),
+          ]);
         if (!live) return;
         setCourse(c);
-        const found: Session[] = await getCourseSessions(courseId, user.id);
         const canGenerate = c.selected_days?.length && c.session_time && c.start_date;
         const list = !found?.length && canGenerate ? await generate(c) : found || [];
-        const enrollments: { profiles?: unknown }[] = await getCourseEnrollments(courseId, user.id);
         if (!live) return;
         setSessions(list);
         setStudentCount(enrollments.filter((e) => e.profiles).length);
@@ -137,67 +252,62 @@ export default function ManageSessions() {
 
   if (loading) {
     return (
-      <div className={PAGE}>
-        <div className={LOADING_GRID}>
-          <p>Loading sessions...</p>
-        </div>
+      <div className="flex flex-col gap-3">
+        <p className="sr-only" role="status">
+          Loading sessions...
+        </p>
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
 
   if (error || !course || !user) {
     return (
-      <div className={PAGE}>
-        <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 p-12 text-center text-[#ef4444]">
-          <p className="text-[18px] text-[#dc2626]">{error || "Course not found"}</p>
-          <button
-            type="button"
-            onClick={() => navigate("/instructor/dashboard")}
-            className={BTN_PRIMARY}
-          >
-            Back to Dashboard
-          </button>
-        </div>
+      <div className="flex flex-col items-start gap-4">
+        <p className="text-lg text-(--danger)">{error || "Course not found"}</p>
+        <Button
+          className={cn(BTN_LIP.default, BTN_LIP.lg)}
+          onClick={() => navigate("/instructor/dashboard")}
+        >
+          Back to Dashboard
+        </Button>
       </div>
     );
   }
 
-  const startEdit = (s: Session) => {
-    const at = new Date(s.session_date);
-    setEditing(s.id);
-    setEdit({
-      title: s.title || "",
-      date: isoDay(at),
-      time: at.toTimeString().slice(0, 5),
-      duration: String(s.duration_minutes || 60),
-    });
-  };
-
-  const saveEdit = async (id: string) => {
+  const saveEdit = async (s: Session, v: SessionValues) => {
     try {
       const updates = {
-        title: edit.title,
-        session_date: new Date(`${edit.date}T${edit.time}`).toISOString(),
-        duration_minutes: parseInt(edit.duration),
+        title: v.title,
+        session_date: new Date(`${v.date}T${v.time}`).toISOString(),
+        duration_minutes: parseInt(v.duration),
       };
-      await updateSession(id, updates, user.id);
-      setSessions((all) => all.map((s) => (s.id === id ? { ...s, ...updates } : s)));
+      await updateSession(s.id, updates, user.id);
+      setSessions((all) => all.map((x) => (x.id === s.id ? { ...x, ...updates } : x)));
       setEditing(null);
     } catch (err) {
       console.error("Error updating session:", err);
-      alert("Failed to update session");
+      toast.error("Failed to update session");
     }
   };
 
   const remove = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this session? This action cannot be undone."))
+    if (
+      !(await confirm({
+        title: "Are you sure you want to delete this session?",
+        description: "This action cannot be undone.",
+        confirmLabel: "Delete",
+        destructive: true,
+      }))
+    )
       return;
     try {
       await deleteSession(id, user.id);
       setSessions((all) => all.filter((s) => s.id !== id));
     } catch (err) {
       console.error("Error deleting session:", err);
-      alert("Failed to delete session");
+      toast.error("Failed to delete session");
     }
   };
 
@@ -205,259 +315,153 @@ export default function ManageSessions() {
     // prefill with the next course day after the last session
     const last = [...sessions].sort(byDate).at(-1);
     const from = last ? new Date(+new Date(last.session_date) + 86_400_000) : new Date();
-    setDraft({
+    setCreating({
+      title: "",
       date: nextCourseDay(course.selected_days ?? [], from),
       time: course.session_time || "",
-      topic: "",
+      duration: "60",
     });
-    setCreating(true);
   };
 
-  const create = async () => {
-    if (!draft.date || !draft.time) return alert("Please fill in date and time");
+  const create = async (v: SessionValues) => {
     try {
       const made = await createSession(
         courseId,
         {
-          title: draft.topic || "Session",
+          title: v.title || "Session",
           description: "",
-          session_date: new Date(`${draft.date}T${draft.time}`).toISOString(),
+          session_date: new Date(`${v.date}T${v.time}`).toISOString(),
           duration_minutes: course.session_duration || 60,
           student_id: null,
         },
         user.id,
       );
       setSessions((all) => [...all, made].sort(byDate));
-      setCreating(false);
+      setCreating(null);
     } catch (err) {
       console.error("Error creating session:", err);
-      alert((err as Error).message || "Failed to create session");
+      toast.error((err as Error).message || "Failed to create session");
     }
   };
 
   return (
-    <div className={PAGE}>
-      <div className="rounded-xl border border-(--border-color) bg-white p-6 dark:bg-[#1f2937]">
-        <div className="mb-6 flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-4">
-          <h2 className="mb-6 text-[1.5rem] font-bold text-(--text-primary)">
-            Group Sessions Schedule
-          </h2>
-          <div className="flex items-center gap-3 max-md:w-full max-md:flex-col">
-            <button type="button" onClick={openCreate} className={BTN_PRIMARY}>
-              + Create Single Session
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-4">
-          {sessions.map((s) => {
-            const at = new Date(s.session_date);
-            return (
-              <div
-                key={s.id}
-                className="flex gap-6 rounded-lg border border-(--border-color) bg-white p-5 transition-shadow duration-200 hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)] max-md:flex-col max-md:gap-4 dark:bg-[#1f2937]"
-              >
-                <div className="flex min-w-[120px] flex-col items-center justify-center gap-1 rounded-lg bg-[#f9fafb] p-3 max-md:w-full dark:bg-[#111827]">
-                  <div className="text-center text-[0.95rem] font-semibold text-(--text-primary)">
-                    {at.toLocaleDateString("en-US", {
-                      weekday: "short",
-                      month: "short",
-                      day: "numeric",
-                    })}
-                  </div>
-                  <div className="mt-1 text-[0.875rem] text-(--text-secondary)">
-                    {at.toLocaleTimeString("en-US", {
-                      hour: "numeric",
-                      minute: "2-digit",
-                      hour12: true,
-                    })}
-                  </div>
-                  <div className="mt-2 text-[0.875rem] font-medium text-[#4f46e5]">
-                    👥 {studentCount} students
-                  </div>
-                </div>
-
-                <div className="flex flex-1 items-center">
-                  {editing === s.id ? (
-                    <div className="flex w-full flex-col gap-4">
-                      <div className="flex w-full flex-col gap-3">
-                        <input
-                          type="text"
-                          value={edit.title}
-                          onChange={(e) => setEdit({ ...edit, title: e.target.value })}
-                          placeholder="Enter session topic..."
-                          autoFocus
-                          className={TOPIC_INPUT}
-                        />
-                        <div className="grid grid-cols-[1fr_1fr_1fr] gap-2">
-                          <input
-                            type="date"
-                            value={edit.date}
-                            onChange={(e) => setEdit({ ...edit, date: e.target.value })}
-                            className={TOPIC_INPUT}
-                          />
-                          <input
-                            type="time"
-                            value={edit.time}
-                            onChange={(e) => setEdit({ ...edit, time: e.target.value })}
-                            className={TOPIC_INPUT}
-                          />
-                          <input
-                            type="number"
-                            value={edit.duration}
-                            onChange={(e) => setEdit({ ...edit, duration: e.target.value })}
-                            placeholder="Duration (min)"
-                            min="15"
-                            step="15"
-                            className={TOPIC_INPUT}
-                          />
-                        </div>
-                      </div>
-                      {/* stacked on desktop, side by side on phones, as the old css had it */}
-                      <div className="flex flex-col gap-2 max-md:w-full max-md:flex-row">
-                        <button
-                          type="button"
-                          onClick={() => saveEdit(s.id)}
-                          className={cn(BTN_PRIMARY, BTN_SM, "max-md:flex-1")}
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditing(null)}
-                          className={cn(BTN_SECONDARY, BTN_SM, "max-md:flex-1")}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex w-full items-center gap-4 max-md:flex-col max-md:items-start">
-                      <div className="flex flex-1 flex-col gap-2 max-md:w-full">
-                        {s.title?.trim() ? (
-                          <>
-                            <div className="flex-1 text-[1rem] font-medium text-(--text-primary)">
-                              {s.title}
-                            </div>
-                            <span className="rounded-md bg-[#d1fae5] px-3 py-1.5 text-[0.875rem] font-medium whitespace-nowrap text-[#065f46]">
-                              ✓ Ready
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <div className="flex-1 text-[1rem] text-(--text-secondary) italic">
-                              No topic set yet
-                            </div>
-                            <span className="rounded-md bg-[#fef3c7] px-3 py-1.5 text-[0.875rem] font-medium whitespace-nowrap text-[#92400e]">
-                              ⚠ Pending
-                            </span>
-                          </>
-                        )}
-                      </div>
-                      <div className="flex gap-2 max-md:w-full max-md:flex-col">
-                        {course.meeting_link && (
-                          <a
-                            href={course.meeting_link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={cn(BTN_PRIMARY, BTN_SM, "leading-[1.6]")}
-                          >
-                            Join Meeting
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => startEdit(s)}
-                          className={cn(BTN_SECONDARY, BTN_SM)}
-                        >
-                          {s.title ? "Edit" : "Set Details"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => remove(s.id)}
-                          className={cn(BTN_SECONDARY, BTN_SM, "text-[#dc2626]")}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+    <div>
+      <div className="mb-6 flex items-center justify-between gap-4 max-md:flex-col max-md:items-start">
+        <h2>Group Sessions Schedule</h2>
+        <Button className={cn(BTN_LIP.default, BTN_LIP.lg)} onClick={openCreate}>
+          + Create Single Session
+        </Button>
       </div>
 
+      {sessions.length === 0 ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>No sessions yet</EmptyTitle>
+            <EmptyDescription>Create a session to get started.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Date</TableHead>
+              <TableHead>Topic</TableHead>
+              <TableHead>Students</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sessions.map((s) => {
+              const at = new Date(s.session_date);
+              const ready = !!s.title?.trim();
+              return (
+                <TableRow key={s.id}>
+                  <TableCell className="whitespace-nowrap">
+                    <div className="font-extrabold text-(--ink)">{format(at, "EEE, MMM d")}</div>
+                    <div className="text-(--muted-ink)">{format(at, "h:mm a")}</div>
+                  </TableCell>
+                  <TableCell className="max-w-[24rem] whitespace-normal">
+                    {ready ? (
+                      s.title
+                    ) : (
+                      <span className="text-(--muted-ink) italic">No topic set yet</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">{studentCount} students</TableCell>
+                  <TableCell>
+                    <Badge variant={ready ? "secondary" : "outline"}>
+                      {ready ? (
+                        <CheckCircle aria-hidden="true" weight="duotone" />
+                      ) : (
+                        <Warning aria-hidden="true" weight="duotone" />
+                      )}
+                      {ready ? "Ready" : "Pending"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-2">
+                      {course.meeting_link && (
+                        <Button asChild size="sm" className={cn(BTN_LIP.default, BTN_LIP.sm)}>
+                          <a href={course.meeting_link} target="_blank" rel="noopener noreferrer">
+                            Join Meeting
+                          </a>
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className={cn(BTN_LIP.outline, BTN_LIP.sm)}
+                        onClick={() => setEditing(s)}
+                      >
+                        {ready ? "Edit" : "Set Details"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className={cn(BTN_LIP.outline, BTN_LIP.sm, "text-(--danger)")}
+                        onClick={() => remove(s.id)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      )}
+
       {creating && (
-        <Modal onClose={() => setCreating(false)}>
-          <ModalHeader title="Create New Session" onClose={() => setCreating(false)} />
+        <SessionDialog
+          title="Create New Session"
+          description="This session will be visible to all enrolled students. Meeting link will use the course default."
+          submitLabel="Create Session"
+          placeholder="e.g., Review scales and introduce new piece"
+          prefilled
+          initial={creating}
+          minDate={isoDay(new Date())}
+          onClose={() => setCreating(null)}
+          onSubmit={create}
+        />
+      )}
 
-          <div className={MODAL_BODY}>
-            <div className="grid grid-cols-[1fr_1fr] gap-4 max-md:grid-cols-[1fr]">
-              <div className={FORM_GROUP}>
-                <label htmlFor="date" className={FORM_LABEL}>
-                  Date *
-                </label>
-                <input
-                  id="date"
-                  type="date"
-                  value={draft.date}
-                  onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-                  min={isoDay(new Date())}
-                  className={cn(AUTH_INPUT, "bg-white")}
-                />
-                <p className="mt-2 text-[0.875rem] text-(--text-secondary)">
-                  Prefilled based on course schedule
-                </p>
-              </div>
-              <div className={FORM_GROUP}>
-                <label htmlFor="time" className={FORM_LABEL}>
-                  Time *
-                </label>
-                <TimeInput
-                  name="time"
-                  value={draft.time}
-                  onChange={(e) => setDraft({ ...draft, time: e.target.value })}
-                />
-                <p className="mt-2 text-[0.875rem] text-(--text-secondary)">
-                  Prefilled from course schedule
-                </p>
-              </div>
-            </div>
-
-            <div className={FORM_GROUP}>
-              <label htmlFor="topic" className={FORM_LABEL}>
-                Session Topic (Optional)
-              </label>
-              <input
-                id="topic"
-                type="text"
-                value={draft.topic}
-                onChange={(e) => setDraft({ ...draft, topic: e.target.value })}
-                placeholder="e.g., Review scales and introduce new piece"
-                className={cn(AUTH_INPUT, "bg-white")}
-              />
-            </div>
-
-            <div className="mt-6 flex items-start gap-3 rounded-lg border-l-4 border-[#3b82f6] bg-[#dbeafe] px-5 py-4">
-              <span className="shrink-0 text-[1.25rem]">ℹ️</span>
-              <p className="m-0 text-[0.875rem] leading-[1.6] text-(--text-primary)">
-                This session will be visible to all enrolled students. Meeting link will use the
-                course default.
-              </p>
-            </div>
-          </div>
-
-          <ModalFooter>
-            <button type="button" onClick={() => setCreating(false)} className={BTN_SECONDARY}>
-              Cancel
-            </button>
-            <button type="button" onClick={create} className={BTN_PRIMARY}>
-              Create Session
-            </button>
-          </ModalFooter>
-        </Modal>
+      {editing && (
+        <SessionDialog
+          title="Edit session"
+          submitLabel="Save"
+          placeholder="Enter session topic..."
+          withDuration
+          initial={{
+            title: editing.title || "",
+            date: isoDay(new Date(editing.session_date)),
+            time: new Date(editing.session_date).toTimeString().slice(0, 5),
+            duration: String(editing.duration_minutes || 60),
+          }}
+          onClose={() => setEditing(null)}
+          onSubmit={(v) => saveEdit(editing, v)}
+        />
       )}
     </div>
   );

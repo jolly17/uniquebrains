@@ -1,3 +1,4 @@
+import { CalendarBlank, CheckCircle, Clock, PencilSimple, UsersThree } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -14,8 +15,12 @@ import {
 import NeurodiversityBadges from "@/components/NeurodiversityBadges";
 import PortalSwitcher from "@/components/PortalSwitcher";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, LOADING_GRID } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+import { confirm } from "@/components/confirm";
+import { Button } from "@/components/ui/button";
+import { BTN_LIP, NOTE } from "@/lib/styles";
+import { Skeleton } from "@/components/ui/skeleton";
 import { deleteCourse, getInstructorCourses } from "@/services/courseService";
 import { getEnrollmentStats } from "@/services/enrollmentService";
 import { getCourseSessions } from "@/services/sessionService";
@@ -52,23 +57,29 @@ export default function InstructorDashboard() {
     try {
       setLoading(true);
       setError("");
-      const mine: Course[] = (await getInstructorCourses(user.id)) || [];
+      const [courseList, enrollStats] = await Promise.all([
+        getInstructorCourses(user.id),
+        getEnrollmentStats(user.id),
+      ]);
+      const mine: Course[] = courseList || [];
       setCourses(mine);
-      setStats(await getEnrollmentStats(user.id));
+      setStats(enrollStats);
 
       // sessions already in the past, summed over every course
       const now = new Date();
-      let done = 0;
-      for (const course of mine) {
-        try {
-          const sessions: { session_date: string }[] =
-            (await getCourseSessions(course.id, user.id)) || [];
-          done += sessions.filter((s) => new Date(s.session_date) < now).length;
-        } catch (err) {
-          console.error(`Error fetching sessions for course ${course.id}:`, err);
-        }
-      }
-      setSessionsDone(done);
+      const perCourse = await Promise.all(
+        mine.map((course) =>
+          getCourseSessions(course.id, user.id).then(
+            (sessions: { session_date: string }[] | null) =>
+              (sessions || []).filter((s) => new Date(s.session_date) < now).length,
+            (err: unknown) => {
+              console.error(`Error fetching sessions for course ${course.id}:`, err);
+              return 0;
+            },
+          ),
+        ),
+      );
+      setSessionsDone(perCourse.reduce((a, n) => a + n, 0));
     } catch (err) {
       console.error("Error fetching dashboard data:", err);
       setError("Failed to load dashboard data");
@@ -84,12 +95,13 @@ export default function InstructorDashboard() {
 
   const remove = async (course: Course) => {
     if (!user) return;
-    if (
-      !window.confirm(
-        `Are you sure you want to delete "${course.title}"? This action cannot be undone.`,
-      )
-    )
-      return;
+    const ok = await confirm({
+      title: `Are you sure you want to delete "${course.title}"?`,
+      description: "This action cannot be undone.",
+      confirmLabel: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       setDeleting(course.id);
       await deleteCourse(course.id, user.id);
@@ -97,22 +109,22 @@ export default function InstructorDashboard() {
       setStats(await getEnrollmentStats(user.id));
     } catch (err) {
       console.error("Error deleting course:", err);
-      alert("Failed to delete course. Please try again.");
+      toast.error("Failed to delete course. Please try again.");
     } finally {
       setDeleting(null);
     }
   };
 
   return (
-    <div className="mx-auto max-w-[1200px]">
+    <div>
       <PortalSwitcher />
 
       <DashboardHeader
         title="Instructor Dashboard"
         summary={
-          <div className="mt-2">
-            <p className="mb-2 text-[0.95rem] text-(--text-secondary)">
-              Welcome back, {profile?.first_name || "Instructor"}!
+          <div className="flex flex-col gap-2">
+            <p className="m-0 text-base text-(--muted-ink)">
+              Welcome back, {profile?.first_name || "Instructor"}
             </p>
             <NeurodiversityBadges
               profile={profile?.neurodiversity_profile}
@@ -122,37 +134,38 @@ export default function InstructorDashboard() {
           </div>
         }
         actions={
-          <Link to="/teach/create-course" className={BTN_PRIMARY}>
-            Create New Course
-          </Link>
+          <Button asChild size="lg" className={BTN_LIP.default}>
+            <Link to="/teach/create-course">Create New Course</Link>
+          </Button>
         }
       />
 
       {!profile?.expertise?.length && (
-        <div className="mb-8 flex items-center justify-between gap-4 rounded-lg border border-[#fbbf24] bg-[#fef3c7] p-4">
-          <div className="flex items-center gap-3">
-            <span className="text-[1.5rem]">📝</span>
-            <p className="m-0 text-[#92400e]">
-              Complete your instructor profile to help students learn more about your teaching
-              specializations
-            </p>
-          </div>
-          <Link to="/profile?section=instructor" className={cn(BTN_PRIMARY, "whitespace-nowrap")}>
-            Complete Profile
-          </Link>
+        <div className={NOTE + " mb-10 flex flex-wrap items-center justify-between gap-4"}>
+          <p className="m-0 max-w-[60ch] text-(--ink)">
+            Complete your instructor profile to help students learn more about your teaching
+            specializations
+          </p>
+          <Button asChild size="lg" className={BTN_LIP.default}>
+            <Link to="/profile?section=instructor">Complete Profile</Link>
+          </Button>
         </div>
       )}
 
       {loading ? (
-        <div className={LOADING_GRID}>
-          <p>Loading dashboard...</p>
+        <div className="flex flex-col gap-6">
+          <p className="sr-only" role="status">
+            Loading dashboard...
+          </p>
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-40 rounded-2xl" />
         </div>
       ) : error ? (
-        <div className={LOADING_GRID}>
-          <p>{error}</p>
-          <button type="button" onClick={load} className={cn(BTN_PRIMARY, "mt-4")}>
+        <div className="flex flex-col items-start gap-4">
+          <p className="m-0 text-(--muted-ink)">{error}</p>
+          <Button size="lg" className={BTN_LIP.default} onClick={load}>
             Retry
-          </button>
+          </Button>
         </div>
       ) : (
         <>
@@ -179,29 +192,43 @@ export default function InstructorDashboard() {
                   const description = clip(course.description);
 
                   return (
-                    <div key={course.id} className={`${COURSE_ROW} max-md:gap-4`}>
-                      <div className="flex-1">
+                    <div key={course.id} className={COURSE_ROW}>
+                      <div className="min-w-0 flex-1">
                         <CourseRowTitle id={course.id} title={course.title} />
                         {description && (
-                          <p className="mb-3 line-clamp-2 text-[0.875rem] leading-[1.5] text-(--text-secondary)">
+                          <p className="m-0 line-clamp-2 text-base leading-normal text-(--muted-ink)">
                             {description}
                           </p>
                         )}
-                        <div className="mb-4 flex flex-col flex-wrap gap-6">
-                          <span className={META}>
-                            👥 {enrolled} active{limit ? ` / ${limit}` : ""} students
+                        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+                          <span className={`${META} flex items-center gap-2`}>
+                            <UsersThree aria-hidden="true" weight="duotone" size={20} />
+                            {enrolled} active{limit ? ` / ${limit}` : ""} students
                             {!!limit && enrolled >= limit && (
-                              <span className="font-semibold"> (FULL)</span>
+                              <span className="font-bold"> (FULL)</span>
                             )}
                           </span>
                           {!course.is_self_paced && course.session_duration && (
-                            <span className={META}>📅 {course.session_duration} min sessions</span>
+                            <span className={`${META} flex items-center gap-2`}>
+                              <CalendarBlank aria-hidden="true" weight="duotone" size={20} />
+                              {course.session_duration} min sessions
+                            </span>
                           )}
-                          {course.is_self_paced && <span className={META}>⏰ Self-paced</span>}
+                          {course.is_self_paced && (
+                            <span className={`${META} flex items-center gap-2`}>
+                              <Clock aria-hidden="true" weight="duotone" size={20} />
+                              Self-paced
+                            </span>
+                          )}
                           <span
-                            className={`${META} rounded-full px-3 py-1 font-semibold capitalize`}
+                            className={`${META} flex items-center gap-1.5 rounded-full border border-(--line) px-3 py-0.5 font-semibold`}
                           >
-                            {course.is_published ? "🟢 Published" : "📝 Draft"}
+                            {course.is_published ? (
+                              <CheckCircle aria-hidden="true" weight="duotone" size={18} />
+                            ) : (
+                              <PencilSimple aria-hidden="true" weight="duotone" size={18} />
+                            )}
+                            {course.is_published ? "Published" : "Draft"}
                           </span>
                         </div>
                       </div>

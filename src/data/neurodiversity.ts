@@ -5,10 +5,10 @@ export type Domain = "sensory" | "multitasking" | "communication" | "social";
 type Side = { characteristics: string[]; strengths: string[] };
 
 export const DOMAINS: Topic<Domain>[] = [
-  { value: "sensory", label: "Sensory Processing", icon: "✨" },
-  { value: "multitasking", label: "Multitasking", icon: "🎯" },
-  { value: "communication", label: "Communication", icon: "💬" },
-  { value: "social", label: "Social Processing", icon: "👥" },
+  { value: "sensory", label: "Sensory Processing", icon: "Sparkle" },
+  { value: "multitasking", label: "Multitasking", icon: "Target" },
+  { value: "communication", label: "Communication", icon: "ChatCircle" },
+  { value: "social", label: "Social Processing", icon: "UsersThree" },
 ];
 
 export const DOMAIN_DATA: Record<Domain, { neurotypical: Side; neurodivergent: Side }> = {

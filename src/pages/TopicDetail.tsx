@@ -3,7 +3,17 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import BackButton from "@/components/BackButton";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, BTN_SECONDARY, ERROR_BOX, LOADING } from "@/lib/styles";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ERROR_BOX, BTN_LIP, CHIP, PRESS } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getQuestionsByTopic, getTopicBySlug } from "@/services/communityService";
 
@@ -26,8 +36,7 @@ const SORTS = [
   { value: "unanswered", label: "Unanswered" },
 ];
 
-const PAGE = "min-h-screen bg-[#f8f9fa] dark:bg-[#111827]";
-const INK = "text-[color:light-dark(#2C3744,#f3f4f6)]";
+const PAGE = "max-w-[56rem]";
 
 export default function TopicDetail() {
   const { slug = "" } = useParams();
@@ -75,7 +84,7 @@ export default function TopicDetail() {
   if (loading) {
     return (
       <div className={PAGE}>
-        <div className={LOADING}>Loading...</div>
+        <Skeleton className="h-64 rounded-xl" />
       </div>
     );
   }
@@ -84,111 +93,86 @@ export default function TopicDetail() {
     return (
       <div className={PAGE}>
         <div className={ERROR_BOX}>{error || "Topic not found"}</div>
-        <Link to="/community" className={BTN_SECONDARY}>
-          Back to Community
-        </Link>
+        <Button
+          asChild
+          variant="outline"
+          size="lg"
+          className={cn(BTN_LIP.outline, BTN_LIP.lg, "mt-4")}
+        >
+          <Link to="/community">Back to Community</Link>
+        </Button>
       </div>
     );
   }
 
   return (
     <div className={PAGE}>
-      <div
-        style={{ backgroundImage: `url(${topic.cover_image_url})` }}
-        className="relative h-[400px] bg-cover bg-center max-md:h-[300px]"
-      >
-        <div className="absolute inset-0 flex items-center justify-center bg-linear-to-b from-black/40 to-black/70">
-          <div className="max-w-[900px] px-5 py-10 text-center text-white">
-            <BackButton to="/community" label="Back to Community" variant="light" />
-            <h1 className="mb-4 text-[48px] font-bold [text-shadow:0_2px_4px_rgba(0,0,0,0.3)] max-md:text-[32px]">
-              {topic.name}
-            </h1>
-            <p className="mb-8 text-[18px] leading-[1.6] text-[#6b7280] opacity-95 max-md:text-[16px]">
-              {topic.description}
-            </p>
-            <button
-              type="button"
-              onClick={askQuestion}
-              className="cursor-pointer rounded-xl bg-linear-135 from-[#667eea] to-[#764ba2] px-10 py-4 text-[18px] font-semibold text-white shadow-[0_4px_12px_rgba(102,126,234,0.4)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(102,126,234,0.5)] max-md:px-6 max-md:py-3 max-md:text-[16px]"
-            >
-              Ask a Question
-            </button>
-          </div>
-        </div>
+      <BackButton to="/community" label="Back to Community" />
+      <header className="mb-8">
+        <h1 className="mb-3 text-[2.5rem] text-(--ink) max-md:text-[2rem]">{topic.name}</h1>
+        <p className="mb-6 max-w-[70ch] text-lg leading-relaxed text-(--muted-ink)">
+          {topic.description}
+        </p>
+        <Button size="lg" onClick={askQuestion} className={cn(BTN_LIP.default, BTN_LIP.lg)}>
+          Ask a Question
+        </Button>
+      </header>
+
+      <div className="mb-4 flex items-center justify-between gap-4 max-md:flex-col max-md:items-start">
+        <h2 className="m-0 text-2xl text-(--ink)">{questions.length} Questions</h2>
+        <ToggleGroup
+          type="single"
+          spacing={2}
+          value={sortBy}
+          onValueChange={(v) => v && changeSort(v)}
+          className="gap-2 pb-1 max-md:w-full"
+        >
+          {SORTS.map((s) => (
+            <ToggleGroupItem key={s.value} value={s.value} className={cn(CHIP, "max-md:flex-1")}>
+              {s.label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </div>
 
-      <div className="relative z-1 mx-auto -mt-[60px] max-w-[1200px] px-5 pb-[60px] max-md:mt-5">
-        <div className="flex items-center justify-between rounded-t-2xl bg-[color:light-dark(white,#1f2937)] px-8 py-6 shadow-[0_2px_8px_rgba(0,0,0,0.08)] max-md:flex-col max-md:items-start max-md:gap-4 max-md:p-5">
-          <h2 className={cn("m-0 text-[24px] max-md:text-[20px]", INK)}>
-            {questions.length} Questions
-          </h2>
-          <div className="flex gap-2 max-md:w-full max-md:justify-between">
-            {SORTS.map((s) => (
-              <button
-                key={s.value}
-                type="button"
-                onClick={() => changeSort(s.value)}
-                className={cn(
-                  "cursor-pointer rounded-lg border-2 border-transparent bg-[#f5f7fa] px-5 py-2 text-[14px] font-semibold text-[#5C7A99] transition-all duration-300 hover:bg-[#e8ecf1] max-md:flex-1 max-md:px-3 max-md:text-[13px] dark:bg-[#374151] dark:text-[#e5e7eb]",
-                  sortBy === s.value &&
-                    "border-[#667eea] bg-linear-135 from-[#667eea] to-[#764ba2] text-white dark:text-white",
-                )}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {questions.length === 0 ? (
-          <div className="rounded-b-2xl bg-white px-10 py-20 text-center shadow-[0_2px_8px_rgba(0,0,0,0.08)] dark:bg-[#1f2937]">
-            <div className="mb-6 text-[64px]">💬</div>
-            <h3 className="mb-3 text-[28px] text-[#2C3744] dark:text-foreground">
-              No questions yet
-            </h3>
-            <p className="mb-8 text-[16px] text-[#5C7A99]">
-              Be the first to ask a question in this topic!
-            </p>
-            <button type="button" onClick={askQuestion} className={BTN_PRIMARY}>
+      {questions.length === 0 ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>No questions yet</EmptyTitle>
+            <EmptyDescription>Be the first to ask a question in this topic!</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button size="lg" onClick={askQuestion} className={cn(BTN_LIP.default, BTN_LIP.lg)}>
               Ask the First Question
-            </button>
-          </div>
-        ) : (
-          <div className="rounded-b-2xl bg-[color:light-dark(white,#1f2937)] shadow-[0_2px_8px_rgba(0,0,0,0.08)]">
-            {questions.map((q) => (
-              <Link
-                key={q.id}
-                to={`/community/${slug}/question/${q.id}`}
-                className="mb-6 flex flex-col gap-4 rounded-2xl border-b border-[color:light-dark(#f0f0f0,#374151)] bg-[color:light-dark(white,#1f2937)] p-8 text-inherit shadow-[0_4px_20px_rgba(0,0,0,0.08)] transition-[background] duration-300 last:border-b-0 hover:bg-[color:light-dark(#f8f9fa,#374151)] max-md:p-5"
-              >
-                <div className="flex-1">
-                  <h3
-                    className={cn(
-                      "mb-3 text-[20px] leading-[1.4] font-semibold max-md:text-[18px]",
-                      INK,
-                    )}
-                  >
-                    {q.title}
-                  </h3>
-                  <div className="flex items-center gap-4 text-[14px] text-[#5C7A99]">
-                    <span className="font-semibold">
-                      {q.is_anonymous
-                        ? "Anonymous"
-                        : `${q.profiles?.first_name} ${q.profiles?.last_name}`}
-                    </span>
-                    <span>{new Date(q.created_at).toLocaleDateString("en-US")}</span>
-                  </div>
-                </div>
-                <div className="flex gap-5 text-[14px] text-[#5C7A99] max-md:flex-wrap">
-                  <Stat value={q.vote_count} label="votes" />
-                  <Stat value={q.answer_count} label="answers" answered={q.is_answered} />
-                  <Stat value={q.view_count} label="views" />
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {questions.map((q) => (
+            <Link
+              key={q.id}
+              to={`/community/${slug}/question/${q.id}`}
+              className={cn(PRESS, "flex flex-col gap-3 p-4")}
+            >
+              <h3 className="m-0 text-xl leading-snug text-(--ink)">{q.title}</h3>
+              <div className="flex items-center gap-4 text-(--muted-ink)">
+                <span className="font-semibold">
+                  {q.is_anonymous
+                    ? "Anonymous"
+                    : `${q.profiles?.first_name} ${q.profiles?.last_name}`}
+                </span>
+                <span>{new Date(q.created_at).toLocaleDateString("en-US")}</span>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Stat value={q.vote_count} label="votes" />
+                <Stat value={q.answer_count} label="answers" answered={q.is_answered} />
+                <Stat value={q.view_count} label="views" />
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -205,22 +189,12 @@ function Stat({
   return (
     <div
       className={cn(
-        "flex items-center gap-1.5 rounded-lg bg-[color:light-dark(#f5f7fa,#111827)] px-3 py-1.5 text-[color:light-dark(#1f2937,#f9fafb)]",
-        answered &&
-          "bg-[color:light-dark(#d4edda,rgb(46_204_113/0.15))] text-[color:light-dark(#155724,#86efac)]",
+        "flex items-center gap-1.5 rounded-lg bg-(--surface-2) px-3 py-1.5 text-(--ink)",
+        answered && "bg-(--color-success-light)",
       )}
     >
-      <span
-        className={cn(
-          "text-[16px] font-bold",
-          answered ? "text-[color:light-dark(#155724,#86efac)]" : INK,
-        )}
-      >
-        {value || 0}
-      </span>
-      <span className="mt-1 text-[14.4px] font-medium tracking-[0.5px] text-[#5C7A99] lowercase max-md:text-[12px]">
-        {label}
-      </span>
+      <span className="text-base font-bold">{value || 0}</span>
+      <span className="text-[0.9375rem] text-(--muted-ink)">{label}</span>
     </div>
   );
 }

@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { NOTE, SHEET } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
 
 type Metadata = {
   given_name?: string;
@@ -53,9 +58,6 @@ const waitForSession = () =>
       }
     });
   });
-
-const CARD =
-  "max-w-[400px] rounded-xl bg-white p-10 text-center shadow-[0_10px_40px_rgba(0,0,0,0.1)] dark:bg-[#1f2937] dark:text-[#e0e0e0] [&_p]:mt-4 [&_p]:text-[16px] [&_p]:text-[#666] dark:[&_p]:text-[#b0b0b0]";
 
 export function AuthCallback() {
   const navigate = useNavigate();
@@ -201,21 +203,26 @@ export function AuthCallback() {
   }, [navigate, searchParams]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-linear-135 from-[#667eea] to-[#764ba2]">
-      {error ? (
-        <div className={CARD}>
-          <h2 className="mb-4 text-[24px] font-bold text-[#e53e3e] max-md:text-[1.35rem]!">
-            Authentication Error
-          </h2>
-          <p>{error}</p>
-          <p>Redirecting to login...</p>
-        </div>
-      ) : (
-        <div className={CARD}>
-          <div className="mx-auto size-12 animate-spin rounded-full border-4 border-[#f3f3f3] border-t-[#667eea] dark:border-[#444] dark:border-t-[#667eea]" />
-          <p>Completing sign in...</p>
-        </div>
-      )}
+    <div className="flex min-h-screen items-center justify-center bg-(--page) p-5">
+      <Card className={cn(SHEET, "w-full max-w-sm items-center gap-4 p-6 text-center shadow-none")}>
+        {error ? (
+          <Alert
+            variant="destructive"
+            className={cn(NOTE, "border-0 bg-(--color-danger-light) text-left")}
+          >
+            <AlertTitle className="text-base">Authentication Error</AlertTitle>
+            <AlertDescription className="text-base text-(--ink)">
+              <p>{error}</p>
+              <p>Redirecting to login...</p>
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <>
+            <Loader2 className="size-10 animate-spin text-(--brand)" />
+            <p className="text-base text-(--muted-ink)">Completing sign in...</p>
+          </>
+        )}
+      </Card>
     </div>
   );
 }

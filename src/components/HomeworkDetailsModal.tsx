@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
+import { Hourglass } from "@phosphor-icons/react";
 
+import { Button } from "@/components/ui/button";
 import Modal, { MODAL_BODY, ModalFooter, ModalHeader } from "@/components/Modal";
+import { BTN_LIP, NOTE } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 import { type Homework, type Submission, SUBMISSION_TYPES, longDate } from "@/lib/homework";
-import { BTN_PRIMARY } from "@/lib/styles";
 
-const BOX = "rounded-lg border border-(--border-color) bg-white dark:bg-[#111827]";
+const BOX = "rounded-[0.875rem] bg-(--surface-2)";
 
 function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <div className="mb-8">
-      {title && <h4 className="mb-4 text-[1rem] font-semibold text-(--text-primary)">{title}</h4>}
+    <div className="flex flex-col gap-4">
+      {title && <h4>{title}</h4>}
       {children}
     </div>
   );
@@ -18,10 +21,8 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-[0.875rem] leading-[1.6] font-medium text-(--text-secondary)">
-        {label}
-      </span>
-      <span className="text-[0.95rem] font-semibold text-(--text-primary)">{value}</span>
+      <span className="text-[0.9375rem] font-medium text-(--muted-ink)">{label}</span>
+      <span className="text-base font-extrabold text-(--ink)">{value}</span>
     </div>
   );
 }
@@ -35,8 +36,10 @@ export default function HomeworkDetailsModal({ homework, submission, onClose }: 
       <ModalHeader title="Homework Details" onClose={onClose} />
 
       <div className={MODAL_BODY}>
-        <h3 className="mb-2 text-[1.25rem] font-bold text-(--text-primary)">{homework.title}</h3>
-        <p className="mb-8 leading-[1.6] text-(--text-secondary)">{homework.description}</p>
+        <div className="flex flex-col gap-2">
+          <h3>{homework.title}</h3>
+          <p className="text-(--muted-ink)">{homework.description}</p>
+        </div>
 
         <Section title="Submission Information">
           <div className="grid grid-cols-[1fr_1fr] gap-4 max-md:grid-cols-[1fr]">
@@ -54,43 +57,39 @@ export default function HomeworkDetailsModal({ homework, submission, onClose }: 
 
         {type === "file" && submission.content && (
           <Section title="Submitted File">
-            <div className={`${BOX} flex items-center gap-4 px-5 py-4`}>
-              <span className="text-[40px]">📎</span>
-              <span className="text-[0.95rem] leading-[1.6] font-semibold text-[#1a1a1a] dark:text-[#f9fafb]">
-                {submission.content}
-              </span>
+            <div className={`${BOX} px-5 py-4`}>
+              <span className="font-extrabold text-(--ink)">{submission.content}</span>
             </div>
           </Section>
         )}
 
         {submission.feedback ? (
-          <div className="flex flex-col gap-3 rounded-lg border border-[#86efac] bg-[#f0fdf4] p-6 dark:bg-[rgba(16,185,129,0.12)]">
-            <h4 className="mb-4 text-[1rem] font-semibold text-(--text-primary)">
-              Instructor Feedback
-            </h4>
-            <div>
-              <p className="mb-2">{submission.feedback}</p>
-              {submission.feedbackAt && (
-                <p className="mb-2 text-[0.875rem] italic">
-                  Received: {longDate(submission.feedbackAt)}
-                </p>
-              )}
-            </div>
+          <div className="flex flex-col gap-2 rounded-[0.875rem] bg-(--color-success-light) p-5">
+            <h4>Instructor Feedback</h4>
+            <p>{submission.feedback}</p>
+            {submission.feedbackAt && (
+              <p className="text-[0.9375rem] text-(--muted-ink)">
+                Received: {longDate(submission.feedbackAt)}
+              </p>
+            )}
           </div>
         ) : (
-          <Section>
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-[#fbbf24] bg-[#fef3c7] p-6 text-center dark:bg-[rgba(251,191,36,0.12)]">
-              <span className="text-[2rem]">⏳</span>
-              <p>Waiting for instructor feedback...</p>
-            </div>
-          </Section>
+          <p
+            className={cn(
+              NOTE,
+              "flex flex-col items-center gap-2 bg-(--color-warning-light) p-5 text-center",
+            )}
+          >
+            <Hourglass aria-hidden="true" weight="duotone" size={32} />
+            Waiting for instructor feedback...
+          </p>
         )}
       </div>
 
       <ModalFooter>
-        <button type="button" onClick={onClose} className={BTN_PRIMARY}>
+        <Button type="button" onClick={onClose} className={cn(BTN_LIP.default, BTN_LIP.lg)}>
           Close
-        </button>
+        </Button>
       </ModalFooter>
     </Modal>
   );

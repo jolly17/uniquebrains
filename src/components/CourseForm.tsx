@@ -1,47 +1,215 @@
+import { format, parseISO } from "date-fns";
+import { CalendarIcon } from "lucide-react";
+import type { Control, FieldValues, Path } from "react-hook-form";
+
+import TimeInput from "@/components/TimeInput";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { WEEKDAYS } from "@/lib/courseForm";
-import { BTN_PRIMARY, BTN_SECONDARY } from "@/lib/styles";
+import { BTN_LIP, CHIP } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-export function Options({ list }: { list: [string, string][] }) {
-  return list.map(([value, label]) => (
-    <option key={value} value={value}>
-      {label}
-    </option>
-  ));
-}
+type Base<T extends FieldValues> = {
+  control: Control<T>;
+  name: Path<T>;
+  label: string;
+  hint?: string;
+};
 
-const DAY =
-  "h-12 w-12 min-w-[60px] cursor-pointer rounded-lg border-2 border-[#e5e7eb] bg-white px-5 py-3 text-[0.9rem] font-medium text-(--text-primary) transition-all duration-200 hover:bg-[rgba(79,70,229,0.05)] dark:border-[#4b5563] dark:bg-[#374151] dark:text-[#e5e7eb] max-md:min-h-11 max-md:min-w-[45px] max-md:flex-1 max-md:px-2 max-md:text-[0.875rem] max-sm:h-10 max-sm:w-10";
-const DAY_ON =
-  "border-[#3b82f6] bg-[#3b82f6] text-white hover:bg-[#3b82f6] dark:border-[#4f46e5] dark:bg-[#4f46e5] dark:text-white";
-
-export function DayPicker({
-  selected,
-  onToggle,
-  short,
-}: {
-  selected: string[];
-  onToggle: (day: string) => void;
-  // single letters with tighter padding, the edit page's look
-  short?: boolean;
+export function TextField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  hint,
+  multiline,
+  ...rest
+}: Base<T> & {
+  multiline?: boolean;
+  type?: string;
+  placeholder?: string;
+  min?: number;
+  max?: number;
+  rows?: number;
+  disabled?: boolean;
 }) {
   return (
-    <div className="mb-2 flex flex-wrap gap-2">
-      {WEEKDAYS.map((day) => (
-        <button
-          key={day}
-          type="button"
-          onClick={() => onToggle(day)}
-          className={cn(
-            DAY,
-            short && "px-3 py-2 text-[0.9rem] max-md:px-3 max-md:text-[0.9rem]",
-            selected.includes(day) && DAY_ON,
-          )}
-        >
-          {short ? day[0] : day.slice(0, 3)}
-        </button>
-      ))}
-    </div>
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <FormControl>
+            {multiline ? (
+              <Textarea {...field} value={field.value ?? ""} {...rest} />
+            ) : (
+              <Input {...field} value={field.value ?? ""} {...rest} />
+            )}
+          </FormControl>
+          {hint && <FormDescription>{hint}</FormDescription>}
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+export function SelectField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  hint,
+  options,
+  placeholder,
+}: Base<T> & { options: readonly (readonly [string, string])[]; placeholder?: string }) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <Select value={field.value ? String(field.value) : ""} onValueChange={field.onChange}>
+            <FormControl>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={placeholder} />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {options.map(([value, text]) => (
+                <SelectItem key={value} value={value}>
+                  {text}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {hint && <FormDescription>{hint}</FormDescription>}
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+export function DateField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  hint,
+  min,
+}: Base<T> & { min?: string }) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => {
+        const date = field.value ? parseISO(field.value) : undefined;
+        return (
+          <FormItem>
+            <FormLabel>{label}</FormLabel>
+            <Popover>
+              <PopoverTrigger asChild>
+                <FormControl>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={cn("w-full justify-start font-normal", BTN_LIP.outline)}
+                  >
+                    <CalendarIcon />
+                    {date ? (
+                      format(date, "PPP")
+                    ) : (
+                      <span className="text-muted-foreground">Pick a date</span>
+                    )}
+                  </Button>
+                </FormControl>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={date}
+                  onSelect={(d) => field.onChange(d ? format(d, "yyyy-MM-dd") : "")}
+                  disabled={min ? { before: parseISO(min) } : undefined}
+                  defaultMonth={date}
+                />
+              </PopoverContent>
+            </Popover>
+            {hint && <FormDescription>{hint}</FormDescription>}
+            <FormMessage />
+          </FormItem>
+        );
+      }}
+    />
+  );
+}
+
+export function TimeField<T extends FieldValues>({ control, name, label, hint }: Base<T>) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <TimeInput value={field.value} onChange={field.onChange} />
+          {hint && <FormDescription>{hint}</FormDescription>}
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+export function DaysField<T extends FieldValues>({ control, name, label, hint }: Base<T>) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <ToggleGroup
+            type="multiple"
+            spacing={2}
+            value={field.value}
+            onValueChange={field.onChange}
+            className="flex-wrap gap-2 pb-1"
+          >
+            {WEEKDAYS.map((day) => (
+              <ToggleGroupItem
+                key={day}
+                value={day}
+                aria-label={day}
+                className={cn(CHIP, "min-w-14")}
+              >
+                {day.slice(0, 3)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          {hint && <FormDescription>{hint}</FormDescription>}
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 }
 
@@ -57,13 +225,18 @@ export function FormActions({
   busyLabel: string;
 }) {
   return (
-    <div className="mt-8 flex justify-end gap-4 border-t-2 border-[#f0f0f0] pt-6 max-md:flex-col dark:border-[#374151]">
-      <button type="button" onClick={onCancel} className={cn(BTN_SECONDARY, "min-w-[120px]")}>
+    <div className="flex justify-end gap-3 max-md:flex-col-reverse">
+      <Button
+        type="button"
+        variant="outline"
+        onClick={onCancel}
+        className={cn(BTN_LIP.outline, BTN_LIP.lg)}
+      >
         Cancel
-      </button>
-      <button type="submit" disabled={busy} className={cn(BTN_PRIMARY, "min-w-[120px]")}>
+      </Button>
+      <Button type="submit" disabled={busy} className={cn(BTN_LIP.default, BTN_LIP.lg)}>
         {busy ? busyLabel : label}
-      </button>
+      </Button>
     </div>
   );
 }

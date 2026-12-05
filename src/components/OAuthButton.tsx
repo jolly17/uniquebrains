@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
+import { BTN_LIP } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 type Provider = "google" | "github";
@@ -30,21 +33,18 @@ export function OAuthButton({
       if (error) throw error;
     } catch (err) {
       console.error(`OAuth ${provider} error:`, err);
-      alert(`Failed to sign in with ${provider}: ${(err as Error).message}`);
+      toast.error(`Failed to sign in with ${provider}: ${(err as Error).message}`);
     }
   };
 
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
       onClick={signIn}
-      className={cn(
-        "flex w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#e0e0e0] bg-white px-6 py-3 text-[16px] font-medium text-[#333] transition-all duration-200 hover:-translate-y-px hover:bg-[#f5f5f5] hover:shadow-[0_2px_8px_rgba(0,0,0,0.1)] active:translate-y-0 active:shadow-[0_1px_4px_rgba(0,0,0,0.1)] dark:border-[#374151] dark:bg-[#1f2937] dark:text-[#e5e7eb] dark:hover:border-[#374151] dark:hover:bg-[#374151]",
-        provider === "google" ? "hover:border-[#4285f4]" : "hover:border-[#333]",
-        className,
-      )}
+      className={cn(BTN_LIP.outline, "w-full", className)}
     >
       {children}
-    </button>
+    </Button>
   );
 }

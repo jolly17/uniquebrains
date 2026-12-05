@@ -1,3 +1,4 @@
+import { ConfirmHost } from "@/components/confirm";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import {
   Navigate,
@@ -9,59 +10,62 @@ import {
 } from "react-router-dom";
 
 import AdminRoute from "@/components/AdminRoute";
-import BackendTestComponent from "@/components/BackendTestComponent";
 import Layout from "@/components/Layout";
-import RLSSecurityTest from "@/components/RLSSecurityTest";
 import ScrollToTop from "@/components/ScrollToTop";
 import { useTheme } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
-import AdminAnalytics from "@/pages/admin/AdminAnalytics";
-import AdminCareResources from "@/pages/admin/AdminCareResources";
-import AdminCourses from "@/pages/admin/AdminCourses";
-import AdminDashboard from "@/pages/admin/AdminDashboard";
-import AdminEnrollments from "@/pages/admin/AdminEnrollments";
-import AdminInstructors from "@/pages/admin/AdminInstructors";
-import AdminLayout from "@/pages/admin/AdminLayout";
-import AdminSessions from "@/pages/admin/AdminSessions";
-import AdminStudents from "@/pages/admin/AdminStudents";
-import AdminTopics from "@/pages/admin/AdminTopics";
-import AskQuestion from "@/pages/AskQuestion";
-import { AuthCallback } from "@/pages/AuthCallback";
-import CareTimeline from "@/pages/CareTimeline";
-import Community from "@/pages/Community";
-import Content from "@/pages/Content";
-import CourseDetail from "@/pages/CourseDetail";
-import Courses from "@/pages/Courses";
-import CreateCourse from "@/pages/CreateCourse";
-import CreateTopic from "@/pages/CreateTopic";
-import EditCourse from "@/pages/EditCourse";
-import ForgotPassword from "@/pages/ForgotPassword";
-import HygieneGuide from "@/pages/HygieneGuide";
-import InstructorProfile from "@/pages/InstructorProfile";
 import LandingPage from "@/pages/LandingPage";
-import Login from "@/pages/Login";
-import ManageCourse from "@/pages/ManageCourse";
-import ManageSessions from "@/pages/ManageSessions";
-import ManageStudents from "@/pages/ManageStudents";
-import MilestonePage from "@/pages/MilestonePage";
-import MyCourses from "@/pages/MyCourses";
-import MyCoursesUnified from "@/pages/MyCoursesUnified";
-import Neurodiversity from "@/pages/Neurodiversity";
-import Onboarding from "@/pages/Onboarding";
-import PrivacyPolicy from "@/pages/Privacy";
-import QuestionDetail from "@/pages/QuestionDetail";
-import Register from "@/pages/Register";
-import ResetPassword from "@/pages/ResetPassword";
-import RoleSelection from "@/pages/RoleSelection";
-import SensoryDifferences from "@/pages/SensoryDifferences";
-import StudentCourseView from "@/pages/StudentCourseView";
-import StudentProfile from "@/pages/StudentProfile";
-import TermsOfService from "@/pages/TermsOfService";
-import TopicDetail from "@/pages/TopicDetail";
 import { trackPageView } from "@/utils/analytics";
 
+// pages load on demand so the first visit only downloads the landing page
+const AdminAnalytics = lazy(() => import("@/pages/admin/AdminAnalytics"));
+const AdminCareResources = lazy(() => import("@/pages/admin/AdminCareResources"));
+const AdminCourses = lazy(() => import("@/pages/admin/AdminCourses"));
+const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
+const AdminEnrollments = lazy(() => import("@/pages/admin/AdminEnrollments"));
+const AdminInstructors = lazy(() => import("@/pages/admin/AdminInstructors"));
+const AdminLayout = lazy(() => import("@/pages/admin/AdminLayout"));
+const AdminSessions = lazy(() => import("@/pages/admin/AdminSessions"));
+const AdminStudents = lazy(() => import("@/pages/admin/AdminStudents"));
+const AdminTopics = lazy(() => import("@/pages/admin/AdminTopics"));
+const AskQuestion = lazy(() => import("@/pages/AskQuestion"));
+const AuthCallback = lazy(() =>
+  import("@/pages/AuthCallback").then((m) => ({ default: m.AuthCallback })),
+);
+const BackendTestComponent = lazy(() => import("@/components/BackendTestComponent"));
+const CareTimeline = lazy(() => import("@/pages/CareTimeline"));
+const Community = lazy(() => import("@/pages/Community"));
+const Content = lazy(() => import("@/pages/Content"));
+const CourseDetail = lazy(() => import("@/pages/CourseDetail"));
+const Courses = lazy(() => import("@/pages/Courses"));
+const CreateCourse = lazy(() => import("@/pages/CreateCourse"));
+const CreateTopic = lazy(() => import("@/pages/CreateTopic"));
+const EditCourse = lazy(() => import("@/pages/EditCourse"));
+const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
+const HygieneGuide = lazy(() => import("@/pages/HygieneGuide"));
+const InstructorProfile = lazy(() => import("@/pages/InstructorProfile"));
+const Login = lazy(() => import("@/pages/Login"));
+const ManageCourse = lazy(() => import("@/pages/ManageCourse"));
+const ManageSessions = lazy(() => import("@/pages/ManageSessions"));
+const ManageStudents = lazy(() => import("@/pages/ManageStudents"));
+const MilestonePage = lazy(() => import("@/pages/MilestonePage"));
+const MyCourses = lazy(() => import("@/pages/MyCourses"));
+const MyCoursesUnified = lazy(() => import("@/pages/MyCoursesUnified"));
+const Neurodiversity = lazy(() => import("@/pages/Neurodiversity"));
+const Onboarding = lazy(() => import("@/pages/Onboarding"));
+const PrivacyPolicy = lazy(() => import("@/pages/Privacy"));
+const QuestionDetail = lazy(() => import("@/pages/QuestionDetail"));
+const RLSSecurityTest = lazy(() => import("@/components/RLSSecurityTest"));
+const Register = lazy(() => import("@/pages/Register"));
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
+const RoleSelection = lazy(() => import("@/pages/RoleSelection"));
+const SensoryDifferences = lazy(() => import("@/pages/SensoryDifferences"));
+const StudentCourseView = lazy(() => import("@/pages/StudentCourseView"));
+const StudentProfile = lazy(() => import("@/pages/StudentProfile"));
+const TermsOfService = lazy(() => import("@/pages/TermsOfService"));
+const TopicDetail = lazy(() => import("@/pages/TopicDetail"));
 const ResourceDetailPage = lazy(() => import("@/pages/ResourceDetailPage"));
 
 if (import.meta.env.DEV) {
@@ -77,7 +81,9 @@ function ProtectedRoute({
   children: ReactNode;
   requirePortal?: Portal;
 }) {
-  const { user, profile, availablePortals } = useAuth();
+  const { user, profile, availablePortals, loading } = useAuth();
+  // wait for the session check before deciding, renders nothing meanwhile
+  if (loading) return null;
   if (!user) return <Navigate to="/login" />;
   if (requirePortal && !availablePortals.includes(requirePortal)) {
     return <Navigate to={`/${profile?.role === "instructor" ? "teach" : "learn"}/dashboard`} />;
@@ -168,7 +174,7 @@ export default function App() {
             <Route
               path="care/:milestone/:resourceId"
               element={
-                <Suspense fallback={<div>Loading...</div>}>
+                <Suspense fallback={null}>
                   <ResourceDetailPage />
                 </Suspense>
               }
@@ -224,6 +230,7 @@ export default function App() {
         </Routes>
       </Router>
       <Toaster theme={theme} />
+      <ConfirmHost />
     </AuthProvider>
   );
 }

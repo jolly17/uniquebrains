@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-// the old .modal-overlay/.modal-content pair as it rendered once the leaks settled
+// thin wrapper over the shadcn dialog, same props the old modal had
 export default function Modal({
   onClose,
   className,
@@ -13,20 +15,18 @@ export default function Modal({
   children: ReactNode;
 }) {
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/50 p-4"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        showCloseButton={false}
+        aria-describedby={undefined}
         className={cn(
-          "max-h-[90vh] w-full max-w-[600px] overflow-y-auto rounded-xl bg-white p-8 shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1),0_10px_10px_-5px_rgba(0,0,0,0.04)] max-md:m-4 dark:bg-[#1f2937]",
+          "max-h-[90vh] gap-0 overflow-y-auto p-0 shadow-none sm:max-w-[600px]",
           className,
         )}
       >
         {children}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -42,28 +42,28 @@ export function ModalHeader({
   closeClassName?: string;
 }) {
   return (
-    <div className="flex items-center justify-between border-b border-(--border-color) p-6 max-md:p-4">
-      <h2 className="m-0 mb-2 text-[1.5rem] font-semibold text-(--text-primary)">{title}</h2>
-      <button
+    <div className="flex items-center justify-between gap-4 border-b-[1.5px] border-(--line) p-6">
+      <DialogTitle className="text-xl leading-snug font-extrabold">{title}</DialogTitle>
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={onClose}
         disabled={disabled}
-        className={cn(
-          "flex size-8 cursor-pointer items-center justify-center rounded-sm bg-transparent p-0 text-[2rem] text-(--text-secondary) hover:bg-black/5 hover:text-(--text-primary)",
-          closeClassName,
-        )}
+        aria-label="Close"
+        className={closeClassName}
       >
         ×
-      </button>
+      </Button>
     </div>
   );
 }
 
-export const MODAL_BODY = "p-6 max-md:p-4";
+export const MODAL_BODY = "flex flex-col gap-6 p-6";
 
 export function ModalFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="flex justify-end gap-4 border-t border-(--border-color) p-6 max-md:flex-col-reverse max-md:p-4 [&>button]:min-w-[120px]">
+    <div className="flex justify-end gap-3 border-t-[1.5px] border-(--line) p-6 max-md:flex-col-reverse">
       {children}
     </div>
   );

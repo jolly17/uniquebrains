@@ -1,3 +1,4 @@
+import { LockKey } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import DevTestPanel, {
@@ -31,7 +32,7 @@ export default function RLSSecurityTest() {
     try {
       add(name, await fn(), "success");
     } catch (err) {
-      add(name, `❌ Failed: ${msg(err)}`, "error");
+      add(name, `Failed: ${msg(err)}`, "error");
     }
   };
 
@@ -48,9 +49,9 @@ export default function RLSSecurityTest() {
       add("Course Policies", "Testing course access control...");
       try {
         const courses = await getInstructorCourses(user.id);
-        add("Course Access", `✅ Can access ${courses.length} courses as expected`, "success");
+        add("Course Access", `Can access ${courses.length} courses as expected`, "success");
       } catch (err) {
-        add("Course Access", `❌ Unexpected error: ${msg(err)}`, "error");
+        add("Course Access", `Unexpected error: ${msg(err)}`, "error");
       }
 
       if (user.user_metadata?.role === "instructor") {
@@ -73,7 +74,7 @@ export default function RLSSecurityTest() {
             },
             user,
           );
-          add("Course Creation", `✅ Successfully created course: ${course.title}`, "success");
+          add("Course Creation", `Successfully created course: ${course.title}`, "success");
 
           add("Homework Policies", "Testing homework creation for owned course...");
           await step("Homework Creation", async () => {
@@ -89,7 +90,7 @@ export default function RLSSecurityTest() {
               },
               user.id,
             );
-            return `✅ Successfully created homework: ${hw.title}`;
+            return `Successfully created homework: ${hw.title}`;
           });
 
           add("Resource Policies", "Testing resource creation for owned course...");
@@ -104,7 +105,7 @@ export default function RLSSecurityTest() {
               },
               user.id,
             );
-            return `✅ Successfully created resource: ${res.title}`;
+            return `Successfully created resource: ${res.title}`;
           });
 
           add("Message Policies", "Testing message sending for owned course...");
@@ -114,28 +115,28 @@ export default function RLSSecurityTest() {
               { content: "RLS test message - verifying security policies", is_announcement: false },
               user.id,
             );
-            return "✅ Successfully sent message";
+            return "Successfully sent message";
           });
         } catch (err) {
-          add("Course Creation", `❌ Failed: ${msg(err)}`, "error");
+          add("Course Creation", `Failed: ${msg(err)}`, "error");
         }
       } else {
-        add("Course Creation", "⚠️ Skipped - User is not an instructor", "warning");
+        add("Course Creation", "Skipped - User is not an instructor", "warning");
       }
 
       add("Statistics Policies", "Testing statistics access...");
       await step("Statistics Access", async () => {
         const stats = await getCourseStats(user.id);
-        return `✅ Successfully retrieved stats: ${stats.totalCourses} courses`;
+        return `Successfully retrieved stats: ${stats.totalCourses} courses`;
       });
 
       add("Profile Policies", "Testing profile access...");
-      add("Profile Access", "✅ Can access own profile data", "success");
-      add("Security Test Complete", "🔒 RLS policy verification completed!", "success");
+      add("Profile Access", "Can access own profile data", "success");
+      add("Security Test Complete", "RLS policy verification completed!", "success");
     } catch (err) {
       console.error("Security test failed:", err);
       setError(msg(err));
-      add("Security Test Failed", `❌ Error: ${msg(err)}`, "error");
+      add("Security Test Failed", `Error: ${msg(err)}`, "error");
     } finally {
       setLoading(false);
     }
@@ -143,7 +144,13 @@ export default function RLSSecurityTest() {
 
   if (!user) {
     return (
-      <LoginPrompt title="🔒 RLS Security Test">
+      <LoginPrompt
+        title={
+          <>
+            <LockKey weight="duotone" size={20} /> RLS Security Test
+          </>
+        }
+      >
         Please log in to test Row Level Security policies.
       </LoginPrompt>
     );
@@ -151,9 +158,7 @@ export default function RLSSecurityTest() {
 
   return (
     <DevTestPanel
-      title="🔒 RLS Security Policy Test"
-      border="border-[#8b5cf6]"
-      button="bg-[#8b5cf6]"
+      title="RLS security policy test"
       runLabel="Run Security Tests"
       runningLabel="Running Security Tests..."
       loading={loading}
@@ -167,17 +172,16 @@ export default function RLSSecurityTest() {
       results={results}
       resultsTitle="Security Test Results:"
       resultsClass="max-h-[500px]"
-      infoClass="border-[#fcd34d] bg-[#fef3c7]"
       info={
         <>
-          <h4>🔒 What this security test verifies:</h4>
+          <h4>What this security test verifies:</h4>
           <ul>
-            <li>✅ Course access control (instructors can only see their courses)</li>
-            <li>✅ Course creation permissions (only instructors can create)</li>
-            <li>✅ Homework management (only course owners can create)</li>
-            <li>✅ Resource management (only course owners can add)</li>
-            <li>✅ Message permissions (only course participants can send)</li>
-            <li>✅ Statistics access (users can only see their own data)</li>
+            <li>Course access control (instructors can only see their courses)</li>
+            <li>Course creation permissions (only instructors can create)</li>
+            <li>Homework management (only course owners can create)</li>
+            <li>Resource management (only course owners can add)</li>
+            <li>Message permissions (only course participants can send)</li>
+            <li>Statistics access (users can only see their own data)</li>
           </ul>
           <p>
             <strong>Security Note:</strong> This test creates real data to verify RLS policies work
