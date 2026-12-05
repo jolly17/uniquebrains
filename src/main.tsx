@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { createRoot, hydrateRoot } from "react-dom/client";
+import { createRoot } from "react-dom/client";
 import App from "./App";
 import "leaflet/dist/leaflet.css";
 import "./app.css";
@@ -8,7 +8,6 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./components/theme-provider";
 
 initSentry();
-
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("#root element not found");
@@ -23,9 +22,4 @@ const app = (
   </StrictMode>
 );
 
-// react-snap prerendered pages need hydrating
-if (rootElement.hasChildNodes()) {
-  hydrateRoot(rootElement, app);
-} else {
-  createRoot(rootElement).render(app);
-}
+createRoot(rootElement).render(app);

@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "postbuild": "react-snap && node scripts/update-meta-tags.js && node scripts/prerender-course-meta.js",
+    "postbuild": "node scripts/update-meta-tags.js && node scripts/prerender-course-meta.js",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint .",
@@ -21,31 +21,6 @@
     "prebuild": "npm run generate-sitemap",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d docs"
-  },
-  "reactSnap": {
-    "source": "docs",
-    "minifyHtml": {
-      "collapseWhitespace": true,
-      "removeComments": true
-    },
-    "puppeteerArgs": [
-      "--no-sandbox",
-      "--disable-setuid-sandbox"
-    ],
-    "include": [
-      "/",
-      "/courses",
-      "/content",
-      "/content/neurodiversity",
-      "/content/sensory-differences",
-      "/community",
-      "/care",
-      "/privacy-policy",
-      "/terms-of-service"
-    ],
-    "skipThirdPartyRequests": true,
-    "cacheAjaxRequests": false,
-    "preconnectThirdParty": false
   },
   "dependencies": {
     "@sentry/react": "^10.38.0",
@@ -94,7 +69,6 @@
     "jsdom": "^28.1.0",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "react-snap": "^1.23.0",
     "sharp": "^0.34.5",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.74.0",

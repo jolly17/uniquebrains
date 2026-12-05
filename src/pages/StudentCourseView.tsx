@@ -84,11 +84,13 @@ export default function StudentCourseView() {
     let live = true;
     (async () => {
       try {
-        const c = await getCourseById(courseId);
+        const [c, s] = await Promise.all([
+          getCourseById(courseId),
+          getCourseSessions(courseId, activeStudent?.id || uid),
+        ]);
         if (!live) return;
         setCourse(c);
-        const s = await getCourseSessions(courseId, activeStudent?.id || uid);
-        if (live) setSessions(s || []);
+        setSessions(s || []);
       } catch (err) {
         console.error("Error fetching course:", err);
         if (live) setError("Failed to load course");

@@ -1,116 +1,88 @@
-import { readFileSync, writeFileSync } from 'fs';
+// After vite build, copy index.html into <out>/<route>/index.html with that route's meta,
+// so link previews and crawlers get the right title/description without a browser.
+// Usage: node scripts/update-meta-tags.js [outDir]  (default: docs)
+import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
+const BASE_URL = 'https://uniquebrains.org';
+const outDir = process.argv[2] || process.env.OUT_DIR || 'docs';
+
 const routes = {
+  '/': {
+    title: 'UniqueBrains - Where the Neurodiverse Community Connects and Thrives',
+    description: 'A platform built for neurodivergent individuals and families. Learn with free courses, connect with supportive community, access curated content, and find care resources—all in one place.',
+    keywords: 'neurodiversity, neurodivergent, ADHD, autism, dyslexia, online learning, community support, care resources, neurodiverse platform, special education'
+  },
   '/courses': {
     title: 'Free Courses for Neurodivergent Learners | UniqueBrains',
     description: 'Explore free courses designed for neurodivergent learners. Anyone can teach, anyone can learn. Connect with passionate instructors who celebrate unique learning styles.',
-    url: 'https://uniquebrains.org/courses',
     keywords: 'neurodiversity courses, neurodivergent learning, ADHD courses, autism courses, dyslexia courses, free online learning, special education courses'
   },
   '/community': {
     title: 'Community Support for Neurodiverse Families | UniqueBrains',
     description: 'Connect with other parents, share experiences, and get support from people who understand. Join our supportive community for neurodiverse families.',
-    url: 'https://uniquebrains.org/community',
     keywords: 'neurodiversity community, parent support, ADHD support, autism support, neurodiverse families, parenting community'
   },
   '/content': {
     title: 'Neurodiversity Content & Resources | UniqueBrains',
     description: 'Tired of explaining the same things over and over to family, teachers, and friends who just don\'t get it? Use our curated content to help them finally understand your world.',
-    url: 'https://uniquebrains.org/content',
     keywords: 'neurodiversity resources, autism resources, ADHD resources, neurodivergent content, special education resources'
   },
   '/content/neurodiversity': {
     title: 'Understanding Neurodiversity | UniqueBrains',
     description: 'Learn about neurodiversity and how different brains work. Resources to help explain neurodivergent experiences to others.',
-    url: 'https://uniquebrains.org/content/neurodiversity',
     keywords: 'neurodiversity, neurodivergent, ADHD, autism, dyslexia, understanding neurodiversity'
   },
   '/content/sensory-differences': {
     title: 'Sensory Differences & Processing | UniqueBrains',
     description: 'Understanding sensory processing differences in neurodivergent individuals. Resources for families and educators.',
-    url: 'https://uniquebrains.org/content/sensory-differences',
     keywords: 'sensory processing, sensory differences, autism sensory, ADHD sensory, neurodivergent sensory'
+  },
+  '/content/hygiene-guide': {
+    title: 'Hygiene Guide for Autistic Individuals | UniqueBrains',
+    description: 'A practical guide for supporting autistic individuals through hygiene milestones with sensory and cognitive strategies.',
+    keywords: 'autism hygiene, hygiene milestones, sensory strategies, self-care skills, autism parenting, neurodivergent daily living'
   },
   '/care': {
     title: 'Care Roadmap for Neurodivergent Individuals | UniqueBrains',
     description: 'Navigate your care journey from diagnosis to employment. Find therapists, schools, and services with our interactive roadmap for neurodivergent individuals and families.',
-    url: 'https://uniquebrains.org/care',
     keywords: 'neurodiversity care, autism services, ADHD support, special education, therapy services, neurodivergent resources, care roadmap'
-  }
+  },
+  '/privacy-policy': {
+    title: 'Privacy Policy | UniqueBrains',
+    description: 'How UniqueBrains collects, uses, and protects your personal information when you use our platform.',
+  },
+  '/terms-of-service': {
+    title: 'Terms of Service | UniqueBrains',
+    description: 'The terms and conditions for using UniqueBrains, including accounts, courses, community, and instructor responsibilities.',
+  },
 };
 
-function updateMetaTags(filePath, meta) {
-  let html = readFileSync(filePath, 'utf-8');
-  
-  // Update title
-  html = html.replace(
-    /<title>.*?<\/title>/,
-    `<title>${meta.title}</title>`
-  );
-  
-  // Update description
-  html = html.replace(
-    /<meta name="description" content=".*?">/,
-    `<meta name="description" content="${meta.description}">`
-  );
-  
-  // Update keywords
-  html = html.replace(
-    /<meta name="keywords" content=".*?">/,
-    `<meta name="keywords" content="${meta.keywords}">`
-  );
-  
-  // Update canonical URL
-  html = html.replace(
-    /<link rel="canonical" href=".*?">/,
-    `<link rel="canonical" href="${meta.url}">`
-  );
-  
-  // Update OG tags
-  html = html.replace(
-    /<meta property="og:url" content=".*?">/,
-    `<meta property="og:url" content="${meta.url}">`
-  );
-  
-  html = html.replace(
-    /<meta property="og:title" content=".*?">/,
-    `<meta property="og:title" content="${meta.title}">`
-  );
-  
-  html = html.replace(
-    /<meta property="og:description" content=".*?">/,
-    `<meta property="og:description" content="${meta.description}">`
-  );
-  
-  // Update Twitter tags
-  html = html.replace(
-    /<meta property="twitter:url" content=".*?">/,
-    `<meta property="twitter:url" content="${meta.url}">`
-  );
-  
-  html = html.replace(
-    /<meta property="twitter:title" content=".*?">/,
-    `<meta property="twitter:title" content="${meta.title}">`
-  );
-  
-  html = html.replace(
-    /<meta property="twitter:description" content=".*?">/,
-    `<meta property="twitter:description" content="${meta.description}">`
-  );
-  
-  writeFileSync(filePath, html, 'utf-8');
-  console.log(`✓ Updated meta tags for ${filePath}`);
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+// swap the content="" of a <meta name|property="key"> tag
+function setMeta(html, attr, key, value) {
+  const re = new RegExp(`(<meta ${attr}="${key}" content=")[^"]*(")`);
+  return html.replace(re, `$1${esc(value)}$2`);
 }
 
-// Update meta tags for each route
-Object.entries(routes).forEach(([route, meta]) => {
-  const filePath = join('docs', route, 'index.html');
-  try {
-    updateMetaTags(filePath, meta);
-  } catch (error) {
-    console.error(`✗ Failed to update ${filePath}:`, error.message);
-  }
-});
+const template = readFileSync(join(outDir, 'index.html'), 'utf-8');
 
-console.log('\n✓ All meta tags updated successfully!');
+for (const [route, meta] of Object.entries(routes)) {
+  const url = route === '/' ? `${BASE_URL}/` : `${BASE_URL}${route}`;
+  let html = template.replace(/<title>[^<]*<\/title>/, `<title>${esc(meta.title)}</title>`);
+  html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`);
+  html = setMeta(html, 'name', 'description', meta.description);
+  if (meta.keywords) html = setMeta(html, 'name', 'keywords', meta.keywords);
+  for (const p of ['og', 'twitter']) {
+    html = setMeta(html, 'property', `${p}:title`, meta.title);
+    html = setMeta(html, 'property', `${p}:description`, meta.description);
+    html = setMeta(html, 'property', `${p}:url`, url);
+  }
+  html = setMeta(html, 'property', 'og:image:alt', meta.title);
+
+  const dir = join(outDir, route);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), html);
+  console.log(`meta: ${route}`);
+}

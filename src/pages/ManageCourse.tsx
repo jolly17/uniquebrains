@@ -399,12 +399,14 @@ export default function ManageCourse() {
     let live = true;
     (async () => {
       try {
-        const c = await getCourseById(courseId);
+        const [c, , students] = await Promise.all([
+          getCourseById(courseId),
+          loadSessions(),
+          getCourseEnrollments(courseId, user.id),
+        ]);
         if (!live) return;
         setCourse(c);
-        await loadSessions();
-        const students = await getCourseEnrollments(courseId, user.id);
-        if (live) setEnrolled(students || []);
+        setEnrolled(students || []);
       } catch (err) {
         console.error("Error fetching course:", err);
         if (live) setError("Failed to load course");

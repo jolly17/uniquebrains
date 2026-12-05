@@ -25,7 +25,8 @@ export default function StudentChat({ courseId, course }: Props) {
   const instructor = course?.instructor_id;
 
   const load = useCallback(async () => {
-    if (!user) return;
+    // wait for the course, the chat type decides what to load
+    if (!user || !course) return;
     setLoading(true);
     setError("");
     try {
@@ -39,7 +40,7 @@ export default function StudentChat({ courseId, course }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [courseId, user, group, instructor]);
+  }, [courseId, user, course, group, instructor]);
 
   useEffect(() => {
     if (!courseId || !user) return;

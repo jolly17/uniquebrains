@@ -67,7 +67,8 @@ export default function CourseChat({
   const group = course?.course_type === "group";
 
   const load = useCallback(async () => {
-    if (!user) return;
+    // wait for the course, the chat type decides what to load
+    if (!user || !course) return;
     setLoading(true);
     setError("");
     try {
@@ -83,7 +84,7 @@ export default function CourseChat({
     } finally {
       setLoading(false);
     }
-  }, [courseId, user, group, student]);
+  }, [courseId, user, course, group, student]);
 
   useEffect(() => {
     if (!courseId || !user) return;
@@ -111,12 +112,10 @@ export default function CourseChat({
     let live = true;
     (async () => {
       const found: Record<string, string> = {};
-      for (const path of missing) {
-        const { data, error } = await supabase.storage
-          .from("course-attachments")
-          .createSignedUrl(path, 3600);
-        if (!error && data) found[path] = data.signedUrl;
-      }
+      const { data } = await supabase.storage
+        .from("course-attachments")
+        .createSignedUrls(missing, 3600);
+      for (const d of data ?? []) if (d.path && d.signedUrl) found[d.path] = d.signedUrl;
       if (live && Object.keys(found).length) setUrls((prev) => ({ ...prev, ...found }));
     })();
     return () => {

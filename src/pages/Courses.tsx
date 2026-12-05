@@ -33,7 +33,7 @@ export default function Courses() {
       category: "navigation",
       message: "Courses page loaded",
       level: "info",
-      data: { userId: user?.id, retryCount: retry },
+      data: { retryCount: retry },
     });
     getAllPublishedCourses()
       .then((data: CourseSummary[]) => {
@@ -49,7 +49,7 @@ export default function Courses() {
     return () => {
       live = false;
     };
-  }, [user, retry]);
+  }, [retry]);
 
   const term = search.toLowerCase();
   const filtered = courses.filter(
