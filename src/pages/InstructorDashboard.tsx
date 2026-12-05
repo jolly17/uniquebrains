@@ -12,7 +12,6 @@ import {
   StatGrid,
 } from "@/components/Dashboard";
 import NeurodiversityBadges from "@/components/NeurodiversityBadges";
-import PortalSwitcher from "@/components/PortalSwitcher";
 import { useAuth } from "@/context/AuthContext";
 import { BTN_PRIMARY, LOADING_GRID } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -52,23 +51,29 @@ export default function InstructorDashboard() {
     try {
       setLoading(true);
       setError("");
-      const mine: Course[] = (await getInstructorCourses(user.id)) || [];
+      const [found, enrollStats] = await Promise.all([
+        getInstructorCourses(user.id),
+        getEnrollmentStats(user.id),
+      ]);
+      const mine: Course[] = found || [];
       setCourses(mine);
-      setStats(await getEnrollmentStats(user.id));
+      setStats(enrollStats);
 
       // sessions already in the past, summed over every course
       const now = new Date();
-      let done = 0;
-      for (const course of mine) {
-        try {
-          const sessions: { session_date: string }[] =
-            (await getCourseSessions(course.id, user.id)) || [];
-          done += sessions.filter((s) => new Date(s.session_date) < now).length;
-        } catch (err) {
-          console.error(`Error fetching sessions for course ${course.id}:`, err);
-        }
-      }
-      setSessionsDone(done);
+      const counts = await Promise.all(
+        mine.map(async (course) => {
+          try {
+            const sessions: { session_date: string }[] =
+              (await getCourseSessions(course.id, user.id)) || [];
+            return sessions.filter((s) => new Date(s.session_date) < now).length;
+          } catch (err) {
+            console.error(`Error fetching sessions for course ${course.id}:`, err);
+            return 0;
+          }
+        }),
+      );
+      setSessionsDone(counts.reduce((a, b) => a + b, 0));
     } catch (err) {
       console.error("Error fetching dashboard data:", err);
       setError("Failed to load dashboard data");
@@ -105,8 +110,6 @@ export default function InstructorDashboard() {
 
   return (
     <div className="mx-auto max-w-[1200px]">
-      <PortalSwitcher />
-
       <DashboardHeader
         title="Instructor Dashboard"
         summary={

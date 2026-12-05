@@ -64,11 +64,11 @@ function InstructorProfileContent() {
 
     (async () => {
       try {
-        const person: Instructor = await getProfileById(instructorId);
+        const [person, theirs]: [Instructor, Course[]] = await Promise.all([
+          getProfileById(instructorId),
+          getAllPublishedCourses(instructorId),
+        ]);
         if (person.role !== "instructor") throw new Error("This profile is not an instructor");
-
-        const all: Course[] = await getAllPublishedCourses();
-        const theirs = all.filter((c) => c.instructor_id === instructorId && c.is_published);
 
         let found: Review[] = [];
         if (theirs.length) {

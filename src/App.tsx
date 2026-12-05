@@ -65,22 +65,11 @@ const TermsOfService = lazy(() => import("@/pages/TermsOfService"));
 const TopicDetail = lazy(() => import("@/pages/TopicDetail"));
 const ResourceDetailPage = lazy(() => import("@/pages/ResourceDetailPage"));
 
-type Portal = "teach" | "learn";
-
-function ProtectedRoute({
-  children,
-  requirePortal,
-}: {
-  children: ReactNode;
-  requirePortal?: Portal;
-}) {
-  const { user, profile, availablePortals, loading } = useAuth();
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
   // wait for the session check before deciding, renders nothing meanwhile
   if (loading) return null;
   if (!user) return <Navigate to="/login" />;
-  if (requirePortal && !availablePortals.includes(requirePortal)) {
-    return <Navigate to={`/${profile?.role === "instructor" ? "teach" : "learn"}/dashboard`} />;
-  }
   return children;
 }
 
@@ -117,9 +106,7 @@ function PasswordRecoveryDetector() {
   return null;
 }
 
-const guard = (el: ReactNode, portal?: Portal) => (
-  <ProtectedRoute requirePortal={portal}>{el}</ProtectedRoute>
-);
+const guard = (el: ReactNode) => <ProtectedRoute>{el}</ProtectedRoute>;
 const to = (path: string) => <Navigate to={path} replace />;
 
 export default function App() {
@@ -174,21 +161,21 @@ export default function App() {
             />
 
             <Route path="teach">
-              <Route path="dashboard" element={to("/courses/my-courses")} />
-              <Route path="marketplace" element={guard(<Courses />, "teach")} />
-              <Route path="my-courses" element={to("/courses/my-courses")} />
-              <Route path="create-course" element={guard(<CreateCourse />, "teach")} />
-              <Route path="sessions/:courseId" element={guard(<ManageSessions />, "teach")} />
-              <Route path="course/:courseId/manage" element={guard(<ManageCourse />, "teach")} />
+              <Route path="dashboard" element={to("/courses/my-courses?tab=teach")} />
+              <Route path="marketplace" element={guard(<Courses />)} />
+              <Route path="my-courses" element={to("/courses/my-courses?tab=teach")} />
+              <Route path="create-course" element={guard(<CreateCourse />)} />
+              <Route path="sessions/:courseId" element={guard(<ManageSessions />)} />
+              <Route path="course/:courseId/manage" element={guard(<ManageCourse />)} />
             </Route>
 
             <Route path="learn">
               <Route path="dashboard" element={to("/courses/my-courses")} />
-              <Route path="marketplace" element={guard(<Courses />, "learn")} />
+              <Route path="marketplace" element={guard(<Courses />)} />
               <Route path="my-courses" element={to("/courses/my-courses")} />
-              <Route path="course/:courseId/view" element={guard(<StudentCourseView />, "learn")} />
-              <Route path="onboarding" element={guard(<Onboarding />, "learn")} />
-              <Route path="manage-students" element={guard(<ManageStudents />, "learn")} />
+              <Route path="course/:courseId/view" element={guard(<StudentCourseView />)} />
+              <Route path="onboarding" element={guard(<Onboarding />)} />
+              <Route path="manage-students" element={guard(<ManageStudents />)} />
             </Route>
 
             {/* legacy urls, keep them working */}

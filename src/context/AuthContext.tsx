@@ -13,7 +13,6 @@ import { setSentryUser } from "@/lib/sentry";
 import { supabase } from "@/lib/supabase";
 import type { Tables } from "@/types/database";
 
-type Portal = "teach" | "learn";
 type Profile = Tables<"profiles">;
 
 export type ChildStudent = {
@@ -45,8 +44,6 @@ export type AuthContextValue = {
   profile: Profile | null;
   session: Session | null;
   loading: boolean;
-  activePortal: Portal | null;
-  availablePortals: Portal[];
   students: ChildStudent[];
   // a parent can act as one of their child students
   activeStudent: ChildStudent | null;
@@ -69,22 +66,9 @@ export type AuthContextValue = {
     role: string;
   }) => Promise<{ user?: User | null; error: AuthError }>;
   logout: () => Promise<{ error: AuthError }>;
-  switchPortal: (portal: Portal) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-// the url wins, then the last portal used
-const portalFromLocation = (role?: string | null): Portal | null => {
-  const path = window.location.pathname;
-  if (path.startsWith("/teach")) return "teach";
-  if (path.startsWith("/learn")) return "learn";
-  const saved = localStorage.getItem("last_portal");
-  if (saved === "teach" || saved === "learn") return saved;
-  if (role === "instructor") return "teach";
-  if (role === "student") return "learn";
-  return null;
-};
 
 const errorText = (err: unknown) => (err as Error).message;
 
@@ -94,24 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [students, setStudents] = useState<ChildStudent[]>([]);
   const [activeStudent, setActiveStudent] = useState<ChildStudent | null>(null);
-  const [activePortal, setActivePortal] = useState<Portal | null>(null);
-  const [availablePortals, setAvailablePortals] = useState<Portal[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // everyone can use both portals and switch whenever
-  const enterPortals = () => {
-    setAvailablePortals(["learn", "teach"]);
-    setActivePortal(portalFromLocation());
-  };
-
-  const switchPortal = (portal: Portal) => {
-    if (portal !== "teach" && portal !== "learn") return;
-    setActivePortal(portal);
-    localStorage.setItem("last_portal", portal);
-    // teaching is always as the parent, learning defaults to the first child
-    if (portal === "teach") setActiveStudent(null);
-    else if (students.length > 0 && !activeStudent) setActiveStudent(students[0]);
-  };
 
   useEffect(() => {
     const loadProfile = async (u: User) => {
@@ -119,7 +86,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!profile) return;
       setProfile(profile);
       setSentryUser({ id: u.id, email: u.email, role: profile.role });
-      enterPortals();
     };
 
     getCurrentSession().then(async ({ session, user }) => {
@@ -140,8 +106,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile(null);
         setStudents([]);
         setActiveStudent(null);
-        setAvailablePortals([]);
-        setActivePortal(null);
       }
     });
 
@@ -157,7 +121,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(user);
     setSession(session);
     setProfile(profile);
-    if (user && profile) enterPortals();
     return { user, profile, error: null };
   };
 
@@ -172,7 +135,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user) {
       const { profile } = await getCurrentUserProfile();
       setProfile(profile);
-      if (profile) enterPortals();
     }
     return { user, error: null };
   };
@@ -287,8 +249,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setStudents([]);
     setActiveStudent(null);
-    setActivePortal(null);
-    setAvailablePortals([]);
     return { error: null };
   };
 
@@ -300,8 +260,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         students,
         activeStudent,
-        activePortal,
-        availablePortals,
         loading,
         login,
         register,
@@ -310,7 +268,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         updateStudent,
         deleteStudent,
         switchStudent,
-        switchPortal,
       }}
     >
       {children}

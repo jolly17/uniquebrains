@@ -28,18 +28,29 @@ type SessionInput = {
 
 // meeting link and timezone live on the course, not the session
 export async function createSession(courseId: string, input: SessionInput, instructorId: string) {
+  return (await createSessions(courseId, [input], instructorId))[0];
+}
+
+// many sessions in one insert, one ownership check
+export async function createSessions(
+  courseId: string,
+  inputs: SessionInput[],
+  instructorId: string,
+) {
   if (!courseId || !instructorId) throw new Error("Course ID and instructor ID are required");
   await requireOwnCourse(
     courseId,
     instructorId,
     "You can only create sessions for your own courses",
   );
-  if (!input.title || !input.session_date) throw new Error("Session title and date are required");
+  if (inputs.some((i) => !i.title || !i.session_date)) {
+    throw new Error("Session title and date are required");
+  }
 
   const { data, error } = await supabase
     .from("sessions")
-    .insert([
-      {
+    .insert(
+      inputs.map((input) => ({
         course_id: courseId,
         title: input.title.trim(),
         description: input.description?.trim() || "",
@@ -47,12 +58,11 @@ export async function createSession(courseId: string, input: SessionInput, instr
         duration_minutes: input.duration_minutes || input.duration || 60,
         student_id: input.student_id || null,
         status: "scheduled",
-      },
-    ])
-    .select()
-    .single();
+      })),
+    )
+    .select();
   if (error) throw new Error(`Failed to create session: ${error.message}`);
-  return data;
+  return data ?? [];
 }
 
 type Instructor = { full_name?: string; email?: string } | null;

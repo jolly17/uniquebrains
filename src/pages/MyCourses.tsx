@@ -12,7 +12,6 @@ import {
   StatGrid,
 } from "@/components/Dashboard";
 import NeurodiversityBadges from "@/components/NeurodiversityBadges";
-import PortalSwitcher from "@/components/PortalSwitcher";
 import StarRating from "@/components/StarRating";
 import { useAuth } from "@/context/AuthContext";
 import { BTN_PRIMARY, BTN_SECONDARY, LOADING_GRID } from "@/lib/styles";
@@ -37,7 +36,7 @@ const PAGE = "mx-auto max-w-[1200px] p-8 max-md:p-4";
 const capitalize = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : "");
 
 export default function MyCourses() {
-  const { user, profile, activeStudent, availablePortals } = useAuth();
+  const { user, profile, activeStudent } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -107,8 +106,6 @@ export default function MyCourses() {
 
   return (
     <div className={PAGE}>
-      <PortalSwitcher />
-
       <DashboardHeader
         title={activeStudent ? `${name}'s Dashboard` : "My Learning Dashboard"}
         summary={
@@ -126,11 +123,9 @@ export default function MyCourses() {
             <Link to="/courses" className={BTN_PRIMARY}>
               Browse More Courses
             </Link>
-            {availablePortals?.includes("teach") && (
-              <Link to="/teach/create-course" className={BTN_SECONDARY}>
-                Create Course
-              </Link>
-            )}
+            <Link to="/teach/create-course" className={BTN_SECONDARY}>
+              Create Course
+            </Link>
           </div>
         }
       />

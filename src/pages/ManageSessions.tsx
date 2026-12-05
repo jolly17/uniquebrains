@@ -16,6 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   createSession,
+  createSessions,
   deleteSession,
   getCourseSessions,
   updateSession,
@@ -80,45 +81,48 @@ export default function ManageSessions() {
       const [h, m] = (c.session_time ?? "").split(":");
       const end = c.has_end_date && c.end_date ? new Date(c.end_date) : null;
       const max = end ? 1000 : 5;
-      const made: Session[] = [];
+      const dates: Date[] = [];
       const day = new Date(c.start_date ?? "");
-      for (let scanned = 0; made.length < max && scanned < 730 && (!end || day <= end); scanned++) {
+      for (
+        let scanned = 0;
+        dates.length < max && scanned < 730 && (!end || day <= end);
+        scanned++
+      ) {
         if (c.selected_days?.includes(DAY_NAMES[day.getDay()])) {
           const at = new Date(day);
           at.setHours(parseInt(h), parseInt(m), 0, 0);
-          try {
-            made.push(
-              await createSession(
-                courseId,
-                {
-                  title: `Session ${made.length + 1} Topics`,
-                  description: "",
-                  session_date: at.toISOString(),
-                  duration: c.session_duration || 60,
-                  meeting_link: c.meeting_link || "",
-                  student_id: null,
-                },
-                user.id,
-              ),
-            );
-          } catch (err) {
-            console.error("Error creating session:", err);
-          }
+          dates.push(at);
         }
         day.setDate(day.getDate() + 1);
       }
+      if (!dates.length) return [];
+      const made: Session[] = await createSessions(
+        courseId,
+        dates.map((at, i) => ({
+          title: `Session ${i + 1} Topics`,
+          description: "",
+          session_date: at.toISOString(),
+          duration: c.session_duration || 60,
+          meeting_link: c.meeting_link || "",
+          student_id: null,
+        })),
+        user.id,
+      );
       return made.sort(byDate);
     };
 
     (async () => {
       try {
-        const c: Course = await getCourseById(courseId);
+        const [c, found, enrollments]: [Course, Session[], { profiles?: unknown }[]] =
+          await Promise.all([
+            getCourseById(courseId),
+            getCourseSessions(courseId, user.id),
+            getCourseEnrollments(courseId, user.id),
+          ]);
         if (!live) return;
         setCourse(c);
-        const found: Session[] = await getCourseSessions(courseId, user.id);
         const canGenerate = c.selected_days?.length && c.session_time && c.start_date;
         const list = !found?.length && canGenerate ? await generate(c) : found || [];
-        const enrollments: { profiles?: unknown }[] = await getCourseEnrollments(courseId, user.id);
         if (!live) return;
         setSessions(list);
         setStudentCount(enrollments.filter((e) => e.profiles).length);

@@ -138,53 +138,51 @@ function CourseDetailContent() {
       category: "navigation",
       message: "Course detail page loaded",
       level: "info",
-      data: { courseId, userId: user?.id },
+      data: { courseId },
     });
 
-    (async () => {
-      try {
-        const data: Course = await getCourseById(courseId);
+    getCourseById(courseId)
+      .then((data: Course) => {
         if (!live) return;
         setCourse(data);
         setError("");
         updateCourseMetaTags(data);
-
-        if (data.instructor_id) {
-          try {
-            const all: Course[] = await getAllPublishedCourses();
-            if (live)
-              setOtherCourses(
-                all.filter(
-                  (c) =>
-                    c.instructor_id === data.instructor_id && c.id !== courseId && c.is_published,
-                ),
-              );
-          } catch {
-            // the carousel is optional
-          }
-        }
-
-        if (user) {
-          try {
-            const found = await checkEnrollment(courseId, activeStudent?.id ?? user.id);
-            if (live) setEnrolled(!!found);
-          } catch {
-            if (live) setEnrolled(false);
-          }
-        }
-      } catch (err) {
+      })
+      .catch((err) => {
         console.error("Error fetching course:", err);
         if (live) setError(getUserFriendlyMessage(err as Error));
-      } finally {
-        if (live) setLoading(false);
-      }
-    })();
+      })
+      .finally(() => live && setLoading(false));
 
     return () => {
       live = false;
       resetMetaTags();
     };
-  }, [courseId, user, activeStudent, retry]);
+  }, [courseId, retry]);
+
+  // the rest loads on its own so the course shows straight away
+  const instructorId = course?.instructor_id;
+  useEffect(() => {
+    if (!instructorId) return;
+    let live = true;
+    getAllPublishedCourses(instructorId)
+      .then((mine: Course[]) => live && setOtherCourses(mine.filter((c) => c.id !== courseId)))
+      .catch(() => {}); // the carousel is optional
+    return () => {
+      live = false;
+    };
+  }, [instructorId, courseId]);
+
+  useEffect(() => {
+    if (!user) return;
+    let live = true;
+    checkEnrollment(courseId, activeStudent?.id ?? user.id)
+      .then((found) => live && setEnrolled(!!found))
+      .catch(() => live && setEnrolled(false));
+    return () => {
+      live = false;
+    };
+  }, [courseId, user, activeStudent]);
 
   if (loading) {
     return (

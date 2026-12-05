@@ -124,7 +124,7 @@ export default function ResourceDetailPage() {
     return () => {
       live = false;
     };
-  }, [resourceId, user]);
+  }, [resourceId]);
 
   const reviewed = !!user && reviews.some((r) => r.user_id === user.id);
   const setField = (key: keyof AddressForm, value: string) =>
