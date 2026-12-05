@@ -482,29 +482,3 @@ export async function deleteCourse(courseId: string, instructorId: string) {
   if (error) throw new Error(`Failed to delete course: ${error.message}`);
   return true;
 }
-
-export async function getCourseStats(instructorId: string) {
-  if (!instructorId) throw new Error("Instructor ID is required");
-
-  const { data: courses, error } = await supabase
-    .from("courses")
-    .select("id, status, is_published")
-    .eq("instructor_id", instructorId);
-  if (error) throw new Error(`Failed to fetch course stats: ${error.message}`);
-
-  const { data: enrollments, error: enrollmentsError } = await supabase
-    .from("enrollments")
-    .select("course_id")
-    .in(
-      "course_id",
-      courses.map((c) => c.id),
-    );
-  if (enrollmentsError) console.error("Error fetching enrollment stats:", enrollmentsError);
-
-  return {
-    totalCourses: courses.length,
-    publishedCourses: courses.filter((c) => c.is_published).length,
-    draftCourses: courses.filter((c) => !c.is_published).length,
-    totalEnrollments: enrollments ? enrollments.length : 0,
-  };
-}
