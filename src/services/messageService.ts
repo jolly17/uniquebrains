@@ -78,9 +78,6 @@ export async function getCourseMessages(
   before?: string,
 ) {
   if (!courseId || !userId) throw new Error("Course ID and user ID are required");
-  if (!(await checkCourseAccess(courseId, userId))) {
-    throw new Error("Unauthorized: You do not have access to this course");
-  }
 
   let query = supabase
     .from("messages")
@@ -91,7 +88,9 @@ export async function getCourseMessages(
     .limit(limit);
   if (before) query = query.lt("created_at", before);
 
-  const { data, error } = await query;
+  // rls guards the rows anyway, so check access alongside the fetch instead of before it
+  const [access, { data, error }] = await Promise.all([checkCourseAccess(courseId, userId), query]);
+  if (!access) throw new Error("Unauthorized: You do not have access to this course");
   if (error) throw new Error(`Failed to fetch messages: ${error.message}`);
   return (data || []).reverse();
 }
@@ -107,14 +106,6 @@ export async function getConversation(
   if (!courseId || !userId || !otherUserId) {
     throw new Error("Course ID, user ID, and other user ID are required");
   }
-  const [mine, theirs] = await Promise.all([
-    checkCourseAccess(courseId, userId),
-    checkCourseAccess(courseId, otherUserId),
-  ]);
-  if (!mine || !theirs) {
-    throw new Error("Unauthorized: One or both users do not have access to this course");
-  }
-
   let query = supabase
     .from("messages")
     .select(WITH_SENDER)
@@ -124,7 +115,14 @@ export async function getConversation(
     .limit(limit);
   if (before) query = query.lt("created_at", before);
 
-  const { data, error } = await query;
+  const [mine, theirs, { data, error }] = await Promise.all([
+    checkCourseAccess(courseId, userId),
+    checkCourseAccess(courseId, otherUserId),
+    query,
+  ]);
+  if (!mine || !theirs) {
+    throw new Error("Unauthorized: One or both users do not have access to this course");
+  }
   if (error) throw new Error(`Failed to fetch conversation: ${error.message}`);
   return (data || []).reverse();
 }
@@ -136,39 +134,41 @@ type LastMessage = { created_at: string; content: string };
 export async function getConversationThreads(courseId: string, instructorId: string) {
   if (!courseId || !instructorId) throw new Error("Course ID and instructor ID are required");
 
-  await requireOwnCourse(
-    courseId,
-    instructorId,
-    "You can only view conversations for your own courses",
-    "instructor_id, course_type",
-  );
-
-  const { data: enrollments, error } = await supabase
-    .from("enrollments")
-    .select("student_id, profiles!student_id(id, full_name, avatar_url)")
-    .eq("course_id", courseId)
-    .eq("status", "active");
+  const [, { data: enrollments, error }] = await Promise.all([
+    requireOwnCourse(
+      courseId,
+      instructorId,
+      "You can only view conversations for your own courses",
+      "instructor_id, course_type",
+    ),
+    supabase
+      .from("enrollments")
+      .select("student_id, profiles!student_id(id, full_name, avatar_url)")
+      .eq("course_id", courseId)
+      .eq("status", "active"),
+  ]);
   if (error) throw new Error(`Failed to fetch enrollments: ${error.message}`);
 
-  const threads: {
-    student: ThreadStudent;
-    lastMessage: LastMessage | null;
-    unreadCount: number;
-  }[] = [];
-  for (const e of enrollments ?? []) {
-    const student = e.profiles as unknown as ThreadStudent | null;
-    if (!student || !e.student_id) continue;
-
-    const { data: lastMessage, error: messageError } = await supabase
-      .from("messages")
-      .select(WITH_SENDER)
-      .eq("course_id", courseId)
-      .or(between(instructorId, e.student_id))
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .single();
-    threads.push({ student, lastMessage: messageError ? null : lastMessage, unreadCount: 0 });
-  }
+  // last message per student, all at once
+  const threads = await Promise.all(
+    (enrollments ?? [])
+      .filter((e) => e.profiles && e.student_id)
+      .map(async (e) => {
+        const { data: lastMessage, error: messageError } = await supabase
+          .from("messages")
+          .select(WITH_SENDER)
+          .eq("course_id", courseId)
+          .or(between(instructorId, e.student_id))
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .single();
+        return {
+          student: e.profiles as unknown as ThreadStudent,
+          lastMessage: (messageError ? null : lastMessage) as LastMessage | null,
+          unreadCount: 0,
+        };
+      }),
+  );
 
   return threads.sort((a, b) => {
     if (!a.lastMessage || !b.lastMessage) return +!a.lastMessage - +!b.lastMessage;

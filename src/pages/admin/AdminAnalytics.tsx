@@ -12,6 +12,7 @@ import {
   type TooltipContentProps,
 } from "recharts";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import {
   calculatePercentageChange,
@@ -175,10 +176,19 @@ export default function AdminAnalytics() {
       </div>
 
       {loading ? (
-        <div className={STATE}>
-          <div className="mx-auto size-12 animate-spin rounded-full border-4 border-[#e5e7eb] border-t-[#4f46e5]" />
-          <p>Loading analytics data...</p>
-        </div>
+        <>
+          <p role="status" className="sr-only">
+            Loading analytics data...
+          </p>
+          <div
+            aria-hidden="true"
+            className="grid grid-cols-[repeat(auto-fit,minmax(500px,1fr))] gap-6 max-md:grid-cols-[1fr]"
+          >
+            {METRICS.map((m) => (
+              <Skeleton key={m.title} className="h-72 rounded-xl" />
+            ))}
+          </div>
+        </>
       ) : error ? (
         <div className={cn(STATE, "text-[#ef4444]")}>
           <p className="text-[1.125rem] text-[#dc2626]">{error}</p>

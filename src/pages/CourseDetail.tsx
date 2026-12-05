@@ -9,7 +9,8 @@ import PageErrorBoundary from "@/components/PageErrorBoundary";
 import { useAuth } from "@/context/AuthContext";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { addBreadcrumb } from "@/lib/sentry";
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, LOADING_GRID } from "@/lib/styles";
+import { Skeleton } from "@/components/ui/skeleton";
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { deleteCourse, getAllPublishedCourses, getCourseById } from "@/services/courseService";
 import { checkEnrollment, enrollStudent, withdrawStudent } from "@/services/enrollmentService";
@@ -138,58 +139,86 @@ function CourseDetailContent() {
       category: "navigation",
       message: "Course detail page loaded",
       level: "info",
-      data: { courseId, userId: user?.id },
+      data: { courseId },
     });
 
-    (async () => {
-      try {
-        const data: Course = await getCourseById(courseId);
+    getCourseById(courseId)
+      .then((data: Course) => {
         if (!live) return;
         setCourse(data);
         setError("");
         updateCourseMetaTags(data);
-
-        if (data.instructor_id) {
-          try {
-            const all: Course[] = await getAllPublishedCourses();
-            if (live)
-              setOtherCourses(
-                all.filter(
-                  (c) =>
-                    c.instructor_id === data.instructor_id && c.id !== courseId && c.is_published,
-                ),
-              );
-          } catch {
-            // the carousel is optional
-          }
-        }
-
-        if (user) {
-          try {
-            const found = await checkEnrollment(courseId, activeStudent?.id ?? user.id);
-            if (live) setEnrolled(!!found);
-          } catch {
-            if (live) setEnrolled(false);
-          }
-        }
-      } catch (err) {
+      })
+      .catch((err) => {
         console.error("Error fetching course:", err);
         if (live) setError(getUserFriendlyMessage(err as Error));
-      } finally {
-        if (live) setLoading(false);
-      }
-    })();
+      })
+      .finally(() => live && setLoading(false));
 
     return () => {
       live = false;
       resetMetaTags();
     };
-  }, [courseId, user, activeStudent, retry]);
+  }, [courseId, retry]);
+
+  // the rest loads on its own so the course shows straight away
+  const instructorId = course?.instructor_id;
+  useEffect(() => {
+    if (!instructorId) return;
+    let live = true;
+    getAllPublishedCourses(instructorId)
+      .then((mine: Course[]) => live && setOtherCourses(mine.filter((c) => c.id !== courseId)))
+      .catch(() => {}); // the carousel is optional
+    return () => {
+      live = false;
+    };
+  }, [instructorId, courseId]);
+
+  useEffect(() => {
+    if (!user) return;
+    let live = true;
+    checkEnrollment(courseId, activeStudent?.id ?? user.id)
+      .then((found) => live && setEnrolled(!!found))
+      .catch(() => live && setEnrolled(false));
+    return () => {
+      live = false;
+    };
+  }, [courseId, user, activeStudent]);
 
   if (loading) {
     return (
       <div className="mx-auto max-w-[1200px]">
-        <div className={LOADING_GRID}>Loading course...</div>
+        <p role="status" className="sr-only">
+          Loading course...
+        </p>
+        <div
+          aria-hidden="true"
+          className="mb-12 grid grid-cols-[1fr_400px] gap-12 max-tablet:grid-cols-1"
+        >
+          <div className="flex flex-col gap-6">
+            <Skeleton className="h-9 w-32 rounded-[2rem]" />
+            <Skeleton className="h-12 w-3/4" />
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-2/3" />
+            </div>
+            <div className="flex flex-col gap-6">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-4 w-1/3" />
+              ))}
+            </div>
+          </div>
+          <div className="flex h-fit flex-col gap-6 rounded-xl bg-(--background-light) p-8 shadow-(--shadow-lg) dark:border dark:border-[#374151] dark:bg-[#1f2937]">
+            <Skeleton className="mx-auto h-12 w-28" />
+            <Skeleton className="h-12 w-full" />
+            <div className="flex flex-col gap-3 border-t border-(--border-color) pt-6">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-4 w-1/2" />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

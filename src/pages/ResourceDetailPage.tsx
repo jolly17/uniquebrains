@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import BackButton from "@/components/BackButton";
 import ReviewModal from "@/components/ReviewModal";
 import StarRating from "@/components/StarRating";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { BTN_PRIMARY, BTN_SECONDARY } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
@@ -124,7 +125,7 @@ export default function ResourceDetailPage() {
     return () => {
       live = false;
     };
-  }, [resourceId, user]);
+  }, [resourceId]);
 
   const reviewed = !!user && reviews.some((r) => r.user_id === user.id);
   const setField = (key: keyof AddressForm, value: string) =>
@@ -151,7 +152,20 @@ export default function ResourceDetailPage() {
   if (loading) {
     return (
       <div className={PAGE}>
-        <p>Loading resource...</p>
+        <p role="status" className="sr-only">
+          Loading resource...
+        </p>
+        <div
+          aria-hidden="true"
+          className="mx-auto max-w-[900px] space-y-4 rounded-2xl bg-white p-12 shadow-[0_4px_6px_rgba(0,0,0,0.1)] max-md:p-6 dark:bg-[#1f2937]"
+        >
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-11 w-2/3" />
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-20 w-full rounded-lg" />
+          <Skeleton className="mt-8 h-7 w-56" />
+          <Skeleton className="h-36 w-full rounded-xl" />
+        </div>
       </div>
     );
   }

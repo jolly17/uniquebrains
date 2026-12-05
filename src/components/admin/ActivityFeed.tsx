@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { ADMIN_SPINNER } from "@/lib/styles";
+import { Skeleton } from "@/components/ui/skeleton";
 import { fetchRecentActivities } from "@/services/adminService";
 
 type Activity = {
@@ -67,9 +67,21 @@ export default function ActivityFeed() {
   return (
     <div className="min-h-[200px] overflow-hidden rounded-lg border border-[#e5e7eb] bg-white dark:border-[#374151] dark:bg-[#1f2937]">
       {loading ? (
-        <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-[#6b7280]">
-          <div className={ADMIN_SPINNER} />
-          <span>Loading activities...</span>
+        <div className="flex flex-col gap-4 p-4">
+          <p role="status" className="sr-only">
+            Loading activities...
+          </p>
+          <div aria-hidden="true" className="flex flex-col gap-4">
+            {Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="flex items-center gap-3">
+                <Skeleton className="size-10 shrink-0 rounded-full" />
+                <div className="flex flex-1 flex-col gap-2">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       ) : error ? (
         <div className="p-6 text-center text-[14px] text-[#dc2626]">{error}</div>

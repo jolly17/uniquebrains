@@ -6,6 +6,7 @@ import type { Bounds, MapCenter } from "@/components/InteractiveMap";
 import type { FoundLocation } from "@/components/LocationSearch";
 import type { Resource } from "@/components/ResourceCard";
 import ResourceListings from "@/components/ResourceListings";
+import { Skeleton } from "@/components/ui/skeleton";
 import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
 import { supabase } from "@/lib/supabase";
@@ -309,16 +310,12 @@ export default function MilestonePage() {
           <div className="h-[600px] overflow-hidden rounded-lg shadow-[0_2px_8px_rgba(0,0,0,0.1)] max-[1400px]:h-[500px] max-lg:h-[400px] max-md:h-[70vh] max-md:min-h-[500px] max-xs:h-[60vh] max-xs:min-h-[400px]">
             <Suspense
               fallback={
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="flex size-full items-center justify-center rounded-lg bg-linear-135 from-[#f3f4f6] to-[#e5e7eb]"
-                >
-                  <div className="text-center text-[#6b7280]">
-                    <div className="mx-auto mb-4 size-12 animate-spin rounded-full border-4 border-[#e5e7eb] border-t-[#7c3aed]" />
-                    <p className="m-0 text-[0.95rem] font-medium">Loading map...</p>
-                  </div>
-                </div>
+                <>
+                  <p role="status" className="sr-only">
+                    Loading map...
+                  </p>
+                  <Skeleton aria-hidden="true" className="size-full rounded-lg" />
+                </>
               }
             >
               <InteractiveMap

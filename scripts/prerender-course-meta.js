@@ -34,20 +34,12 @@ const MASCOT_BASE64 = fs.existsSync(MASCOT_PATH)
   ? `data:image/png;base64,${fs.readFileSync(MASCOT_PATH).toString('base64')}`
   : `${BASE_URL}/Uniquebrains-mascot.png`
 
-/**
- * Category-to-icon mapping (matches src/data/constants.js COURSE_CATEGORIES)
- * Each category maps to: emoji icon, display label, and gradient colors for generated OG images
- */
-const CATEGORY_MAP = {
-  'performing-arts': { icon: '🎭', label: 'Performing Arts', colors: ['#e91e63', '#9c27b0'] },
-  'visual-arts':     { icon: '🎨', label: 'Visual Arts',     colors: ['#ff5722', '#e91e63'] },
-  'parenting':       { icon: '👨‍👩‍👧‍👦', label: 'Parenting',       colors: ['#4caf50', '#009688'] },
-  'academics':       { icon: '📚', label: 'Academics',       colors: ['#2196f3', '#3f51b5'] },
-  'language':        { icon: '🌍', label: 'Language',        colors: ['#00bcd4', '#2196f3'] },
-  'spirituality':    { icon: '🧘', label: 'Spirituality',    colors: ['#9c27b0', '#673ab7'] },
-  'lifeskills':      { icon: '🌱', label: 'Life Skills',     colors: ['#ff9800', '#f44336'] },
-  'hobbies':         { icon: '🎮', label: 'Hobbies & Fun',   colors: ['#8bc34a', '#4caf50'] },
-}
+// categories come from the same file the app uses
+const CATEGORY_MAP = Object.fromEntries(
+  JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/categories.json'), 'utf-8')).map(
+    (c) => [c.value, { icon: c.icon, label: c.label, colors: c.ogColors }],
+  ),
+)
 
 // Default fallback for unknown categories
 const DEFAULT_CATEGORY = { icon: '🌟', label: 'Course', colors: ['#7c3aed', '#6978e1'] }

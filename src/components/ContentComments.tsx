@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { AUTH_INPUT, AUTH_TEXT_INPUT } from "@/components/AuthShell";
 import { useAuth } from "@/context/AuthContext";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CHAR_COUNT, FORM_GROUP } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { createComment, deleteComment, getCommentsByPage } from "@/services/contentCommentService";
@@ -192,14 +193,31 @@ export default function ContentComments({
 
       <div className="mt-6">
         <div className="mb-4 text-[0.9rem] font-medium text-[#64748b]">
-          {loading ? "Loading..." : `${comments.length} comment${comments.length !== 1 ? "s" : ""}`}
+          {loading ? (
+            <Skeleton aria-hidden="true" className="h-5 w-24" />
+          ) : (
+            `${comments.length} comment${comments.length !== 1 ? "s" : ""}`
+          )}
         </div>
 
         {loading ? (
-          <div className="flex flex-col items-center p-8 text-[#64748b]">
-            <div className="mb-4 size-10 animate-spin rounded-full border-3 border-[#e2e8f0] border-t-[#3b82f6]" />
-            <p>Loading comments...</p>
-          </div>
+          <>
+            <p role="status" className="sr-only">
+              Loading comments...
+            </p>
+            <div aria-hidden="true" className="flex flex-col gap-4">
+              {Array.from({ length: 2 }, (_, i) => (
+                <div key={i} className={cn(CARD, "space-y-3 p-5")}>
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="size-9 rounded-full" />
+                    <Skeleton className="h-4 w-32" />
+                  </div>
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                </div>
+              ))}
+            </div>
+          </>
         ) : comments.length === 0 ? (
           <div className={cn(CARD, "px-8 py-12 text-center")}>
             <div className="mb-4 text-[3rem]">💭</div>
