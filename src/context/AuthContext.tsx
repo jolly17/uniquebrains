@@ -11,9 +11,8 @@ import {
 } from "@/lib/auth";
 import { setSentryUser } from "@/lib/sentry";
 import { supabase } from "@/lib/supabase";
-import type { Tables } from "@/types/database";
+import type { Profile } from "@/types/profile";
 
-type Profile = Tables<"profiles">;
 
 export type ChildStudent = {
   id: string;

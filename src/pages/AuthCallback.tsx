@@ -26,12 +26,6 @@ const splitName = (m: Metadata) => {
   return [first || "User", rest.join(" ")];
 };
 
-const takeRolePreference = () => {
-  const role = localStorage.getItem("oauth_role_preference") || "student";
-  localStorage.removeItem("oauth_role_preference");
-  return role;
-};
-
 // recovery links sign the user in asynchronously, wait for that before sending them on
 const waitForSession = () =>
   new Promise((resolve, reject) => {
@@ -107,7 +101,6 @@ export function AuthCallback() {
           try {
             const meta = (session.user.user_metadata || {}) as Metadata;
             const [firstName, lastName] = splitName(meta);
-            const preferredRole = takeRolePreference();
             const { data: inserted, error: insertError } = await supabase
               .from("profiles")
               .insert({
@@ -115,7 +108,7 @@ export function AuthCallback() {
                 email: session.user.email,
                 first_name: firstName,
                 last_name: lastName,
-                role: preferredRole,
+                role: "student",
                 avatar_url: meta.avatar_url || meta.picture || null,
                 neurodiversity_profile: [],
                 expertise: [],
@@ -135,40 +128,14 @@ export function AuthCallback() {
                 .select("*")
                 .eq("id", uid)
                 .single();
+              // another tab created it first, use it as is
               profile = existing;
-              if (
-                profile &&
-                profile.role !== "instructor" &&
-                profile.role !== "student" &&
-                preferredRole !== profile.role
-              ) {
-                const { error: updateError } = await supabase
-                  .from("profiles")
-                  .update({ role: preferredRole })
-                  .eq("id", uid);
-                if (updateError) console.error("Failed to update profile role:", updateError);
-                else profile.role = preferredRole;
-              }
             } else {
               console.error("Error creating profile:", insertError);
             }
             if (!profile) profile = inserted?.[0] ?? null;
           } catch (err) {
             console.error("Insert error:", err);
-          }
-        } else if (profile.role !== "instructor" && profile.role !== "student") {
-          const preferredRole = takeRolePreference();
-          if (preferredRole !== "student") {
-            try {
-              const { error: updateError } = await supabase
-                .from("profiles")
-                .update({ role: preferredRole })
-                .eq("id", uid);
-              if (updateError) console.error("Failed to update profile role:", updateError);
-              else profile.role = preferredRole;
-            } catch (err) {
-              console.error("Update error:", err);
-            }
           }
         }
 

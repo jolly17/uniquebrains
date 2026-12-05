@@ -1,7 +1,7 @@
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
 import { supabase } from "@/lib/supabase";
-import type { Tables } from "@/types/database";
+import type { Profile } from "@/types/profile";
 
 // these helpers never throw, they hand back { error } like supabase does
 type Failure = { message: string };
@@ -82,7 +82,7 @@ export async function signIn(email: string, password: string) {
       .from("profiles")
       .select("*")
       .eq("id", data.user.id)
-      .single<Tables<"profiles">>();
+      .single<Profile>();
     if (profileError) {
       console.error("Error fetching profile:", profileError);
       return {
@@ -157,7 +157,7 @@ export async function getCurrentUserProfile() {
       .from("profiles")
       .select("*")
       .eq("id", user.id)
-      .single<Tables<"profiles">>();
+      .single<Profile>();
     if (error) return { profile: null, error };
     return { profile, error: null };
   } catch (err) {

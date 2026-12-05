@@ -5,6 +5,7 @@ import BackButton from "@/components/BackButton";
 import { Options } from "@/components/CourseForm";
 import { StatGrid } from "@/components/Dashboard";
 import TimeInput from "@/components/TimeInput";
+import ComingSoonBanner from "@/components/ComingSoonBanner";
 import CourseTabs from "@/components/CourseTabs";
 import { useAuth } from "@/context/AuthContext";
 import { AGE_GROUPS, CATEGORIES, TIMEZONES, WEEKDAYS, toggle } from "@/lib/courseForm";
@@ -16,8 +17,6 @@ import { getCourseEnrollments } from "@/services/enrollmentService";
 
 import ManageSessions from "./ManageSessions";
 import CourseStudents from "./CourseStudents";
-import CourseHomework from "./CourseHomework";
-import CourseResources from "./CourseResources";
 import CourseChat from "./CourseChat";
 
 type Course = {
@@ -419,21 +418,6 @@ export default function ManageCourse() {
     };
   }, [courseId, user, loadSessions]);
 
-  // old local-storage chat counter, still polled for the badge
-  const readUnread = useCallback(() => {
-    const stored = localStorage.getItem(`chat_${courseId}`);
-    if (!stored || !user) return 0;
-    return (JSON.parse(stored) as { senderRole: string; readBy: string[] }[]).filter(
-      (m) => m.senderRole !== "instructor" && !m.readBy.includes(user.id),
-    ).length;
-  }, [courseId, user]);
-  const [unread, setUnread] = useState(readUnread);
-
-  useEffect(() => {
-    const id = setInterval(() => setUnread(readUnread()), 5000);
-    return () => clearInterval(id);
-  }, [readUnread, tab]);
-
   if (loading) {
     return (
       <div className={PAGE}>
@@ -459,11 +443,6 @@ export default function ManageCourse() {
     );
   }
 
-  const open = (next: string) => {
-    setParams({ tab: next });
-    if (next === "chat") setUnread(0);
-  };
-
   const limit = Number(course.enrollment_limit) || 0;
   const now = new Date();
 
@@ -486,7 +465,7 @@ export default function ManageCourse() {
         ]}
       />
 
-      <CourseTabs tabs={TABS} active={tab} onChange={open} badges={{ chat: unread }} />
+      <CourseTabs tabs={TABS} active={tab} onChange={(next) => setParams({ tab: next })} />
 
       <div className="min-h-[400px]">
         {tab === "details" && (
@@ -500,8 +479,16 @@ export default function ManageCourse() {
         )}
         {tab === "sessions" && <ManageSessions />}
         {tab === "students" && <CourseStudents course={course} />}
-        {tab === "homework" && <CourseHomework />}
-        {tab === "resources" && <CourseResources />}
+        {tab === "homework" && (
+          <div className="py-4">
+            <ComingSoonBanner featureName="homework assignments" />
+          </div>
+        )}
+        {tab === "resources" && (
+          <div className="py-4">
+            <ComingSoonBanner featureName="course resources" />
+          </div>
+        )}
         {tab === "chat" && <CourseChat course={course} />}
       </div>
     </div>
