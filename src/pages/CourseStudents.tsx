@@ -3,8 +3,9 @@ import { useParams } from "react-router-dom";
 
 import { DashboardEmpty } from "@/components/Dashboard";
 import InfoBanner from "@/components/InfoBanner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM, LOADING_GRID } from "@/lib/styles";
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getCourseEnrollments, withdrawStudent } from "@/services/enrollmentService";
 
@@ -90,8 +91,28 @@ export default function CourseStudents({
   if (loading) {
     return (
       <div className="py-4">
-        <div className={cn(LOADING_GRID, "p-8")}>
-          <p>Loading students...</p>
+        <p role="status" className="sr-only">
+          Loading students...
+        </p>
+        <div aria-hidden="true" className="mt-8">
+          <div className="mb-6 flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-4">
+            <Skeleton className="h-8 w-56" />
+            <Skeleton className="h-10 w-80 max-md:w-full" />
+          </div>
+          <div className="flex flex-col gap-4">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between gap-6 rounded-xl border border-(--border-color) bg-white p-6 max-md:flex-col max-md:items-start dark:bg-[#1f2937]"
+              >
+                <div className="flex flex-1 flex-col gap-2">
+                  <Skeleton className="h-6 w-48" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+                <Skeleton className="h-9 w-40" />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );

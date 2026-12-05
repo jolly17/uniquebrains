@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import CommunityForm from "@/components/CommunityForm";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import {
@@ -14,7 +15,6 @@ import {
   FORM_GROUP,
   FORM_HINT,
   FORM_LABEL,
-  LOADING,
 } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { createQuestion, getTopicBySlug } from "@/services/communityService";
@@ -121,7 +121,20 @@ export default function AskQuestion() {
   if (loading) {
     return (
       <div className={PAGE}>
-        <div className={LOADING}>Loading...</div>
+        <p role="status" className="sr-only">
+          Loading...
+        </p>
+        <div aria-hidden="true" className="mx-auto max-w-[800px]">
+          <Skeleton className="mb-3 h-9 w-64" />
+          <Skeleton className="mb-8 h-5 w-96 max-w-full" />
+          <div className="space-y-4 rounded-2xl bg-white p-10 shadow-[0_4px_20px_rgba(0,0,0,0.08)] max-md:p-6 dark:bg-[#1f2937]">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-40 w-full" />
+            <Skeleton className="ml-auto h-11 w-40" />
+          </div>
+        </div>
       </div>
     );
   }

@@ -11,7 +11,7 @@ import SEO from "@/components/SEO";
 import { useAuth } from "@/context/AuthContext";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { addBreadcrumb } from "@/lib/sentry";
-import { LOADING_GRID } from "@/lib/styles";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { getAllPublishedCourses } from "@/services/courseService";
 import COURSE_CATEGORIES from "@/data/categories.json";
@@ -109,9 +109,30 @@ export default function Courses() {
         </div>
 
         {loading ? (
-          <div className={LOADING_GRID}>
-            <p>Loading courses...</p>
-          </div>
+          <>
+            <p role="status" className="sr-only">
+              Loading courses...
+            </p>
+            <div
+              aria-hidden="true"
+              className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] items-start gap-8 max-md:grid-cols-1"
+            >
+              {Array.from({ length: 6 }, (_, i) => (
+                <div
+                  key={i}
+                  className="overflow-hidden rounded-(--radius-xl) bg-(--background-light) shadow-(--shadow-card) dark:bg-[#1f2937]"
+                >
+                  <Skeleton className="h-40 w-full rounded-none" />
+                  <div className="flex flex-col gap-2 p-3.5">
+                    <Skeleton className="h-4 w-1/3" />
+                    <Skeleton className="h-5 w-3/4" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         ) : error ? (
           <div className="mx-auto my-8 max-w-[500px] rounded-lg bg-white p-12 text-center text-(--text-secondary) shadow-[0_2px_8px_rgba(0,0,0,0.1)] dark:bg-[#1f2937]">
             <div className="mb-4 text-[3rem]">😕</div>

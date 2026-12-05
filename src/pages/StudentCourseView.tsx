@@ -5,8 +5,9 @@ import BackButton from "@/components/BackButton";
 import ComingSoonBanner from "@/components/ComingSoonBanner";
 import CourseTabs from "@/components/CourseTabs";
 import InfoBanner from "@/components/InfoBanner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, LOADING_GRID } from "@/lib/styles";
+import { BTN_PRIMARY } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getCourseById } from "@/services/courseService";
 import { getCourseSessions } from "@/services/sessionService";
@@ -97,8 +98,26 @@ export default function StudentCourseView() {
   if (loading) {
     return (
       <div className={PAGE}>
-        <div className={LOADING_GRID}>
-          <p>Loading course...</p>
+        <p role="status" className="sr-only">
+          Loading course...
+        </p>
+        <div aria-hidden="true">
+          <div className="mb-8 flex flex-col gap-3">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-10 w-2/3" />
+            <Skeleton className="h-5 w-48" />
+          </div>
+          <div className="mb-8 flex gap-2">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-11 w-28" />
+            ))}
+          </div>
+          <div className="flex min-h-[400px] flex-col gap-4 rounded-xl bg-white p-8 max-md:p-6 dark:bg-[#1f2937]">
+            <Skeleton className="mb-2 h-9 w-40" />
+            <Skeleton className="h-28 w-full rounded-xl" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+          </div>
         </div>
       </div>
     );

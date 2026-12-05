@@ -12,8 +12,9 @@ import {
   StatGrid,
 } from "@/components/Dashboard";
 import NeurodiversityBadges from "@/components/NeurodiversityBadges";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, LOADING_GRID } from "@/lib/styles";
+import { BTN_PRIMARY } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { deleteCourse, getInstructorCourses } from "@/services/courseService";
 import { getEnrollmentStats } from "@/services/enrollmentService";
@@ -147,11 +148,36 @@ export default function InstructorDashboard() {
       )}
 
       {loading ? (
-        <div className={LOADING_GRID}>
-          <p>Loading dashboard...</p>
-        </div>
+        <>
+          <p role="status" className="sr-only">
+            Loading dashboard...
+          </p>
+          <div aria-hidden="true">
+            <div className="mb-12 grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-6 max-md:grid-cols-1 max-md:gap-4">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-24 rounded-xl" />
+              ))}
+            </div>
+            <Skeleton className="mb-6 h-8 w-40" />
+            <div className="flex flex-col gap-4">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between gap-8 rounded-xl bg-white p-8 shadow-(--shadow) max-md:flex-col max-md:items-stretch dark:bg-[#1f2937]"
+                >
+                  <div className="flex flex-1 flex-col gap-3">
+                    <Skeleton className="h-7 w-1/2" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-1/3" />
+                  </div>
+                  <Skeleton className="h-11 w-44" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
       ) : error ? (
-        <div className={LOADING_GRID}>
+        <div className="flex flex-col items-center gap-4 p-12 text-center">
           <p>{error}</p>
           <button type="button" onClick={load} className={cn(BTN_PRIMARY, "mt-4")}>
             Retry

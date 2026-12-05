@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import {
   BTN_CANCEL,
@@ -10,7 +11,6 @@ import {
   CHECK_TEXT,
   ERROR_BOX,
   FIELD,
-  LOADING,
 } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import {
@@ -227,7 +227,27 @@ export default function QuestionDetail() {
   if (loading) {
     return (
       <div className={PAGE}>
-        <div className={LOADING}>Loading...</div>
+        <p role="status" className="sr-only">
+          Loading...
+        </p>
+        <div aria-hidden="true" className="mx-auto max-w-[900px]">
+          <Skeleton className="mb-6 h-4 w-56" />
+          <div className={cn(CARD, "space-y-4")}>
+            <Skeleton className="h-8 w-4/5" />
+            <Skeleton className="h-4 w-48" />
+            <Skeleton className="mt-6 h-9 w-20" />
+            <Skeleton className="mt-6 h-5 w-40" />
+          </div>
+          <Skeleton className="mt-12 mb-6 h-7 w-32" />
+          {Array.from({ length: 2 }, (_, i) => (
+            <div key={i} className={cn(CARD, "space-y-3")}>
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-4 w-40" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

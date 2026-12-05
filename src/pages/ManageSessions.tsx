@@ -4,15 +4,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AUTH_INPUT } from "@/components/AuthShell";
 import Modal, { MODAL_BODY, ModalFooter, ModalHeader } from "@/components/Modal";
 import TimeInput from "@/components/TimeInput";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import {
-  BTN_PRIMARY,
-  BTN_SECONDARY,
-  BTN_SM,
-  FORM_GROUP,
-  FORM_LABEL,
-  LOADING_GRID,
-} from "@/lib/styles";
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM, FORM_GROUP, FORM_LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import {
   createSession,
@@ -142,8 +136,31 @@ export default function ManageSessions() {
   if (loading) {
     return (
       <div className={PAGE}>
-        <div className={LOADING_GRID}>
-          <p>Loading sessions...</p>
+        <p role="status" className="sr-only">
+          Loading sessions...
+        </p>
+        <div
+          aria-hidden="true"
+          className="rounded-xl border border-(--border-color) bg-white p-6 dark:bg-[#1f2937]"
+        >
+          <div className="mb-6 flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-4">
+            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-11 w-52" />
+          </div>
+          <div className="flex flex-col gap-4">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="flex gap-6 rounded-lg border border-(--border-color) p-5 max-md:flex-col max-md:gap-4"
+              >
+                <Skeleton className="h-24 min-w-[120px] max-md:w-full" />
+                <div className="flex flex-1 flex-col justify-center gap-2">
+                  <Skeleton className="h-5 w-1/2" />
+                  <Skeleton className="h-4 w-1/3" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );

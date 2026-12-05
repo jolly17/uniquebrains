@@ -8,8 +8,7 @@ export const BTN_PRIMARY =
 export const BTN_SECONDARY =
   "inline-block cursor-pointer rounded-lg bg-[#e0e0e0] px-6 py-3 text-center text-[1rem] font-semibold text-[#333] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#f3f4f6] hover:text-white dark:bg-[#374151] dark:text-[#e5e7eb] dark:hover:bg-[#4b5563] max-md:min-h-11 max-md:w-full max-md:px-4 max-md:text-[0.875rem]";
 
-// page-level loading line and the fixed red error box the legacy .loading/.error-message rendered as
-export const LOADING = "p-12 text-center text-[18px] leading-[1.6] text-(--text-secondary)";
+// the fixed red error box the legacy .error-message rendered as
 export const ERROR_BOX =
   "fixed right-8 bottom-8 z-[1000] mt-1.5 mb-8 flex max-w-[400px] items-center justify-between gap-3 rounded-lg border-2 border-[#ef4444] bg-[#fee2e2] p-12 text-center text-[1.1rem] leading-[1.5] text-[#666] shadow-[0_4px_12px_rgba(0,0,0,0.15)] max-md:right-4 max-md:bottom-4 max-md:left-4 max-md:max-w-none";
 
@@ -33,10 +32,6 @@ export const CHAR_COUNT = "absolute top-0 right-0 text-[12px] leading-[1.6] text
 export const SECTION_NOTE =
   "m-0 rounded-lg border-l-4 border-(--primary-color) bg-[#eff6ff] p-4 text-[0.9375rem] leading-[1.6] text-(--text-secondary) dark:bg-[rgba(99,102,241,0.12)]";
 
-// pages whose .loading-state picked up the care page's skeleton grid, so the text sits in the left column
-export const LOADING_GRID =
-  "grid grid-cols-2 gap-6 p-12 text-center max-desk:grid-cols-1 max-lg:grid-cols-2 max-md:grid-cols-1 max-md:gap-4";
-
 // .btn-danger as it rendered: red text on red until hover, another page's css won
 export const BTN_DANGER =
   "inline-block cursor-pointer rounded-md bg-[#ef4444] px-4 py-2 text-center text-[14px] font-medium text-[#ef4444] shadow-[0_4px_12px_rgba(239,68,68,0.3)] transition-all duration-200 hover:-translate-y-0.5 hover:text-white hover:shadow-[0_6px_20px_rgba(239,68,68,0.4)] max-md:min-h-11 max-md:w-full max-md:py-3";
@@ -47,10 +42,6 @@ export const BTN_SM = "rounded-sm px-3 py-1 text-[0.875rem] whitespace-nowrap ma
 // light blue note box under the course tab headings
 export const INFO_BANNER =
   "mb-4 flex items-start gap-3 rounded-md border-l-4 border-[#3b82f6] bg-[#eff6ff] p-4 dark:bg-[rgba(59,130,246,0.12)] [&_p]:m-0 [&_p]:text-[0.95rem] [&_p]:leading-[1.6] [&_p]:text-(--text-primary)";
-
-// admin pages: the dashboard's spinner won over every other admin stylesheet's
-export const ADMIN_SPINNER =
-  "size-10 animate-[spin_0.8s_linear_infinite] rounded-full border-3 border-[#e5e7eb] border-t-[#4f46e5]";
 
 // a stray .btn-primary:disabled turned busy primary buttons grey
 export const BTN_PRIMARY_OFF =
