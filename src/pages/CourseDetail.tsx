@@ -9,7 +9,8 @@ import PageErrorBoundary from "@/components/PageErrorBoundary";
 import { useAuth } from "@/context/AuthContext";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { addBreadcrumb } from "@/lib/sentry";
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, LOADING_GRID } from "@/lib/styles";
+import { Skeleton } from "@/components/ui/skeleton";
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { deleteCourse, getAllPublishedCourses, getCourseById } from "@/services/courseService";
 import { checkEnrollment, enrollStudent, withdrawStudent } from "@/services/enrollmentService";
@@ -187,7 +188,37 @@ function CourseDetailContent() {
   if (loading) {
     return (
       <div className="mx-auto max-w-[1200px]">
-        <div className={LOADING_GRID}>Loading course...</div>
+        <p role="status" className="sr-only">
+          Loading course...
+        </p>
+        <div
+          aria-hidden="true"
+          className="mb-12 grid grid-cols-[1fr_400px] gap-12 max-tablet:grid-cols-1"
+        >
+          <div className="flex flex-col gap-6">
+            <Skeleton className="h-9 w-32 rounded-[2rem]" />
+            <Skeleton className="h-12 w-3/4" />
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-2/3" />
+            </div>
+            <div className="flex flex-col gap-6">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-4 w-1/3" />
+              ))}
+            </div>
+          </div>
+          <div className="flex h-fit flex-col gap-6 rounded-xl bg-(--background-light) p-8 shadow-(--shadow-lg) dark:border dark:border-[#374151] dark:bg-[#1f2937]">
+            <Skeleton className="mx-auto h-12 w-28" />
+            <Skeleton className="h-12 w-full" />
+            <div className="flex flex-col gap-3 border-t border-(--border-color) pt-6">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-4 w-1/2" />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

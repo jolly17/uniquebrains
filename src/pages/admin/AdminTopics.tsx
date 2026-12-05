@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { ERROR_SCOPED, ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import Modal from "@/components/Modal";
+import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/lib/supabase";
 import { BTN_CANCEL, FIELD, FORM_GROUP, FORM_HINT, FORM_LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -148,9 +149,27 @@ export default function AdminTopics() {
   if (loading) {
     return (
       <div className="p-8">
-        <div className="p-12 text-center text-[#6b7280]">
-          <div className="mx-auto mb-4 size-8 animate-[spin_0.8s_linear_infinite] rounded-full border-3 border-[#e5e7eb] border-t-[#4f46e5]" />
-          <p>Loading topics...</p>
+        <p role="status" className="sr-only">
+          Loading topics...
+        </p>
+        <div aria-hidden="true" className="flex flex-col gap-6">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="flex items-start gap-6 rounded-xl bg-white p-6 shadow-[0_2px_8px_rgba(0,0,0,0.1)] max-md:flex-col dark:bg-[#1f2937]"
+            >
+              <Skeleton className="h-[100px] w-[200px] shrink-0 rounded-lg max-md:h-[150px] max-md:w-full" />
+              <div className="flex flex-1 flex-col gap-3">
+                <Skeleton className="h-6 w-1/3" />
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-4 w-1/4" />
+              </div>
+              <div className="flex flex-col gap-2 max-md:w-full max-md:flex-row">
+                <Skeleton className="h-9 w-32" />
+                <Skeleton className="h-9 w-32" />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     );

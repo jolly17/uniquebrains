@@ -6,7 +6,8 @@ import InfoBanner from "@/components/InfoBanner";
 import { useAuth } from "@/context/AuthContext";
 import { CHAT_SCROLLBAR, type Message, formatTime, senderName, subscribeToChat } from "@/lib/chat";
 import { supabase } from "@/lib/supabase";
-import { BTN_PRIMARY, LOADING_GRID } from "@/lib/styles";
+import { Skeleton } from "@/components/ui/skeleton";
+import { BTN_PRIMARY } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import {
   getConversation,
@@ -185,8 +186,27 @@ export default function CourseChat({
   if (loading) {
     return (
       <div className={ROOT}>
-        <div className={cn(LOADING_GRID, "p-8")}>
-          <p>Loading chat...</p>
+        <p role="status" className="sr-only">
+          Loading chat...
+        </p>
+        <div aria-hidden="true" className="flex flex-1 flex-col">
+          <Skeleton className="mb-4 h-8 w-56" />
+          <Skeleton className="mb-6 h-14 w-full rounded-xl" />
+          <div className="mb-4 flex flex-1 flex-col gap-4 rounded-xl border border-(--border-color) bg-white p-6 dark:bg-[#1f2937]">
+            {["self-start w-1/2", "self-end w-2/5", "self-start w-3/5", "self-end w-1/3"].map(
+              (c) => (
+                <div key={c} className={cn("flex flex-col gap-1.5", c)}>
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-14 w-full rounded-xl" />
+                </div>
+              ),
+            )}
+          </div>
+          <div className="flex gap-3">
+            <Skeleton className="h-13 w-14 rounded-lg" />
+            <Skeleton className="h-13 flex-1 rounded-lg" />
+            <Skeleton className="h-13 w-[100px] rounded-lg" />
+          </div>
         </div>
       </div>
     );

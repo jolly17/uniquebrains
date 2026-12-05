@@ -5,11 +5,12 @@ import BackButton from "@/components/BackButton";
 import { Options } from "@/components/CourseForm";
 import { StatGrid } from "@/components/Dashboard";
 import TimeInput from "@/components/TimeInput";
+import { Skeleton } from "@/components/ui/skeleton";
 import ComingSoonBanner from "@/components/ComingSoonBanner";
 import CourseTabs from "@/components/CourseTabs";
 import { useAuth } from "@/context/AuthContext";
 import { AGE_GROUPS, CATEGORIES, TIMEZONES, WEEKDAYS, toggle } from "@/lib/courseForm";
-import { BTN_PRIMARY, BTN_SECONDARY, LOADING_GRID } from "@/lib/styles";
+import { BTN_PRIMARY, BTN_SECONDARY } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getCourseById, updateCourse } from "@/services/courseService";
 import { getCourseSessions } from "@/services/sessionService";
@@ -421,7 +422,31 @@ export default function ManageCourse() {
   if (loading) {
     return (
       <div className={PAGE}>
-        <div className={LOADING_GRID}>Loading course...</div>
+        <p role="status" className="sr-only">
+          Loading course...
+        </p>
+        <div aria-hidden="true">
+          <div className="mb-8 flex flex-col gap-3">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-10 w-2/3" />
+            <Skeleton className="h-5 w-72" />
+          </div>
+          <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-6 max-md:grid-cols-1 max-md:gap-4">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-20 rounded-xl" />
+            ))}
+          </div>
+          <div className="mb-8 flex gap-2">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-11 w-28" />
+            ))}
+          </div>
+          <div className="flex min-h-[400px] flex-col gap-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -429,7 +454,7 @@ export default function ManageCourse() {
   if (error || !course) {
     return (
       <div className={PAGE}>
-        <div className={LOADING_GRID}>
+        <div className="flex flex-col items-center gap-4 p-12 text-center">
           <p>{error || "Course not found"}</p>
           <button
             type="button"

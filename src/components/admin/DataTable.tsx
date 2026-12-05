@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 
-import { ADMIN_SPINNER } from "@/lib/styles";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -114,9 +114,15 @@ export default function DataTable<R extends Row>({
 
   if (loading) {
     return (
-      <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 p-12 text-(--text-secondary)">
-        <div className={ADMIN_SPINNER} />
-        <p className="m-0 text-[0.95rem]">Loading data...</p>
+      <div className="overflow-hidden rounded-xl border border-(--border-color) bg-white p-6 dark:bg-[#1f2937]">
+        <p role="status" className="sr-only">
+          Loading data...
+        </p>
+        <div aria-hidden="true" className="flex flex-col gap-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-10 w-full" />
+          ))}
+        </div>
       </div>
     );
   }
