@@ -4,18 +4,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AUTH_INPUT } from "@/components/AuthShell";
 import Modal, { MODAL_BODY, ModalFooter, ModalHeader } from "@/components/Modal";
 import TimeInput from "@/components/TimeInput";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import {
-  BTN_PRIMARY,
-  BTN_SECONDARY,
-  BTN_SM,
-  FORM_GROUP,
-  FORM_LABEL,
-  LOADING_GRID,
-} from "@/lib/styles";
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM, FORM_GROUP, FORM_LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import {
   createSession,
+  createSessions,
   deleteSession,
   getCourseSessions,
   updateSession,
@@ -80,45 +75,48 @@ export default function ManageSessions() {
       const [h, m] = (c.session_time ?? "").split(":");
       const end = c.has_end_date && c.end_date ? new Date(c.end_date) : null;
       const max = end ? 1000 : 5;
-      const made: Session[] = [];
+      const dates: Date[] = [];
       const day = new Date(c.start_date ?? "");
-      for (let scanned = 0; made.length < max && scanned < 730 && (!end || day <= end); scanned++) {
+      for (
+        let scanned = 0;
+        dates.length < max && scanned < 730 && (!end || day <= end);
+        scanned++
+      ) {
         if (c.selected_days?.includes(DAY_NAMES[day.getDay()])) {
           const at = new Date(day);
           at.setHours(parseInt(h), parseInt(m), 0, 0);
-          try {
-            made.push(
-              await createSession(
-                courseId,
-                {
-                  title: `Session ${made.length + 1} Topics`,
-                  description: "",
-                  session_date: at.toISOString(),
-                  duration: c.session_duration || 60,
-                  meeting_link: c.meeting_link || "",
-                  student_id: null,
-                },
-                user.id,
-              ),
-            );
-          } catch (err) {
-            console.error("Error creating session:", err);
-          }
+          dates.push(at);
         }
         day.setDate(day.getDate() + 1);
       }
+      if (!dates.length) return [];
+      const made: Session[] = await createSessions(
+        courseId,
+        dates.map((at, i) => ({
+          title: `Session ${i + 1} Topics`,
+          description: "",
+          session_date: at.toISOString(),
+          duration: c.session_duration || 60,
+          meeting_link: c.meeting_link || "",
+          student_id: null,
+        })),
+        user.id,
+      );
       return made.sort(byDate);
     };
 
     (async () => {
       try {
-        const c: Course = await getCourseById(courseId);
+        const [c, found, enrollments]: [Course, Session[], { profiles?: unknown }[]] =
+          await Promise.all([
+            getCourseById(courseId),
+            getCourseSessions(courseId, user.id),
+            getCourseEnrollments(courseId, user.id),
+          ]);
         if (!live) return;
         setCourse(c);
-        const found: Session[] = await getCourseSessions(courseId, user.id);
         const canGenerate = c.selected_days?.length && c.session_time && c.start_date;
         const list = !found?.length && canGenerate ? await generate(c) : found || [];
-        const enrollments: { profiles?: unknown }[] = await getCourseEnrollments(courseId, user.id);
         if (!live) return;
         setSessions(list);
         setStudentCount(enrollments.filter((e) => e.profiles).length);
@@ -138,8 +136,31 @@ export default function ManageSessions() {
   if (loading) {
     return (
       <div className={PAGE}>
-        <div className={LOADING_GRID}>
-          <p>Loading sessions...</p>
+        <p role="status" className="sr-only">
+          Loading sessions...
+        </p>
+        <div
+          aria-hidden="true"
+          className="rounded-xl border border-(--border-color) bg-white p-6 dark:bg-[#1f2937]"
+        >
+          <div className="mb-6 flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-4">
+            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-11 w-52" />
+          </div>
+          <div className="flex flex-col gap-4">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="flex gap-6 rounded-lg border border-(--border-color) p-5 max-md:flex-col max-md:gap-4"
+              >
+                <Skeleton className="h-24 min-w-[120px] max-md:w-full" />
+                <div className="flex flex-1 flex-col justify-center gap-2">
+                  <Skeleton className="h-5 w-1/2" />
+                  <Skeleton className="h-4 w-1/3" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );

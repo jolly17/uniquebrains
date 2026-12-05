@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import ActivityFeed from "@/components/admin/ActivityFeed";
-import { ADMIN_SPINNER } from "@/lib/styles";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { fetchDashboardStats } from "@/services/adminService";
 
@@ -71,9 +71,16 @@ export default function AdminDashboard() {
   if (loading) {
     return (
       <div className={ROOT}>
-        <div className={STATE}>
-          <div className={ADMIN_SPINNER} />
-          <p>Loading dashboard...</p>
+        <p role="status" className="sr-only">
+          Loading dashboard...
+        </p>
+        <div aria-hidden="true">
+          <div className="mb-12 grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-6 max-md:grid-cols-[1fr] max-md:gap-4">
+            {CARDS.map((c) => (
+              <Skeleton key={c.key} className="h-[104px] rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-[280px] rounded-xl" />
         </div>
       </div>
     );

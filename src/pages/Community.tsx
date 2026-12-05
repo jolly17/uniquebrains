@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 
 import PageHero from "@/components/PageHero";
 import SEO from "@/components/SEO";
-import { BTN_PRIMARY, ERROR_BOX, LOADING } from "@/lib/styles";
+import { Skeleton } from "@/components/ui/skeleton";
+import { BTN_PRIMARY, ERROR_BOX } from "@/lib/styles";
 import { getAllTopics } from "@/services/communityService";
 
 type Topic = {
@@ -33,10 +34,45 @@ export default function Community() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading || error) {
+  if (error) {
     return (
       <div className="min-h-screen bg-(--color-off-white)">
-        <div className={error ? ERROR_BOX : LOADING}>{error || "Loading community..."}</div>
+        <div className={ERROR_BOX}>{error}</div>
+      </div>
+    );
+  }
+
+  const hero = (
+    <PageHero
+      title="🌟 Community Hub"
+      subtitle="Connect, share, and learn from our vibrant neurodiverse community. Ask questions, share experiences, and find support from people who understand."
+    />
+  );
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-(--color-off-white)">
+        {hero}
+        <p role="status" className="sr-only">
+          Loading community...
+        </p>
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-10 grid max-w-[1400px] grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-5 px-5 py-10 max-md:grid-cols-1 max-md:gap-4"
+        >
+          {Array.from({ length: 6 }, (_, i) => (
+            <div
+              key={i}
+              className="overflow-hidden rounded-xl bg-[color:light-dark(white,#1f2937)] shadow-[0_2px_12px_rgba(0,0,0,0.08)]"
+            >
+              <Skeleton className="h-40 rounded-none max-md:h-[140px]" />
+              <div className="space-y-2 p-4 max-md:p-3">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -49,10 +85,7 @@ export default function Community() {
         keywords="neurodiversity community, autism support, ADHD parents, special needs community, parenting support, neurodivergent families"
       />
       <div className="min-h-screen bg-(--color-off-white)">
-        <PageHero
-          title="🌟 Community Hub"
-          subtitle="Connect, share, and learn from our vibrant neurodiverse community. Ask questions, share experiences, and find support from people who understand."
-        />
+        {hero}
 
         <div className="mx-auto max-w-[1400px] px-5 py-10">
           <div className="mb-10 grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-5 max-md:grid-cols-1 max-md:gap-4">

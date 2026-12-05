@@ -7,6 +7,7 @@ import MarkerClusterGroup from "react-leaflet-cluster";
 
 import LocationSearch, { type FoundLocation } from "@/components/LocationSearch";
 import type { Resource } from "@/components/ResourceCard";
+import { Skeleton } from "@/components/ui/skeleton";
 
 L.Marker.prototype.options.icon = L.icon({
   iconUrl: icon,
@@ -115,15 +116,12 @@ export default function InteractiveMap({
         className={`relative h-full w-full ${TALL}`}
       >
         {!ready && (
-          <div
-            aria-live="polite"
-            className="absolute inset-0 z-[999] flex items-center justify-center rounded-xl bg-linear-135 from-[#f2efff] to-[#ede9fe]"
-          >
-            <div className="text-center text-[#6b7280]">
-              <div className="mb-4 inline-block size-12 animate-[spin_0.8s_linear_infinite] rounded-full border-4 border-[#e5e7eb] border-t-[#7c3aed] motion-reduce:animate-none motion-reduce:border-r-[#7c3aed]" />
-              <p className="m-0 text-[1rem] font-medium">Loading map...</p>
-            </div>
-          </div>
+          <>
+            <p role="status" className="sr-only">
+              Loading map...
+            </p>
+            <Skeleton aria-hidden="true" className="absolute inset-0 z-[999] rounded-xl" />
+          </>
         )}
 
         <div role="status" aria-live="polite" className="sr-only">

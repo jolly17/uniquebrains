@@ -1,21 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import BackButton from "@/components/BackButton";
+import ComingSoonBanner from "@/components/ComingSoonBanner";
 import CourseTabs from "@/components/CourseTabs";
-import HomeworkDetailsModal from "@/components/HomeworkDetailsModal";
-import HomeworkSubmissionModal from "@/components/HomeworkSubmissionModal";
 import InfoBanner from "@/components/InfoBanner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import type { Homework, Submission } from "@/lib/homework";
-import { BTN_PRIMARY, LOADING_GRID } from "@/lib/styles";
+import { BTN_PRIMARY } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getCourseById } from "@/services/courseService";
 import { getCourseSessions } from "@/services/sessionService";
 import { convertToLocalTime, formatTimeWithTimezone } from "@/utils/timezoneUtils";
 import StudentChat from "./StudentChat";
-import StudentHomework from "./StudentHomework";
-import StudentResources from "./StudentResources";
 
 type Course = {
   title: string;
@@ -51,8 +48,6 @@ const H3 = "mb-4 text-[1.25rem] font-bold text-(--text-primary)";
 const LABEL = "text-[0.875rem] leading-[1.6] font-medium text-(--text-secondary)";
 const VALUE = "text-[1rem] font-semibold text-(--text-primary)";
 
-const readList = (key: string): { id: string }[] => JSON.parse(localStorage.getItem(key) || "[]");
-
 function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-1">
@@ -71,11 +66,6 @@ export default function StudentCourseView() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [badges, setBadges] = useState({ chat: 0, homework: 0, resources: 0 });
-  const [submitting, setSubmitting] = useState<Homework | null>(null);
-  const [viewing, setViewing] = useState<{ homework: Homework; submission: Submission } | null>(
-    null,
-  );
   const tab = (params.get("tab") || "sessions") as Tab;
   const uid = user?.id;
 
@@ -84,11 +74,13 @@ export default function StudentCourseView() {
     let live = true;
     (async () => {
       try {
-        const c = await getCourseById(courseId);
+        const [c, s] = await Promise.all([
+          getCourseById(courseId),
+          getCourseSessions(courseId, activeStudent?.id || uid),
+        ]);
         if (!live) return;
         setCourse(c);
-        const s = await getCourseSessions(courseId, activeStudent?.id || uid);
-        if (live) setSessions(s || []);
+        setSessions(s || []);
       } catch (err) {
         console.error("Error fetching course:", err);
         if (live) setError("Failed to load course");
@@ -101,83 +93,31 @@ export default function StudentCourseView() {
     };
   }, [courseId, uid, activeStudent]);
 
-  // the old local-storage counters for new chat, homework and resources
-  const checkNew = useCallback(() => {
-    if (!uid) return;
-    const chat: { senderRole: string; readBy: string[] }[] = JSON.parse(
-      localStorage.getItem(`chat_${courseId}`) || "[]",
-    );
-    const unseen = (kind: string) => {
-      const seen = readList(`viewed_${kind}_${courseId}_${uid}`) as unknown as string[];
-      return readList(`${kind}_${courseId}`).filter((x) => !seen.includes(x.id)).length;
-    };
-    setBadges({
-      chat: chat.filter((m) => m.senderRole === "instructor" && !m.readBy.includes(uid)).length,
-      homework: unseen("homework"),
-      resources: unseen("resources"),
-    });
-  }, [courseId, uid]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    checkNew();
-    const id = setInterval(checkNew, 5000);
-    return () => clearInterval(id);
-  }, [checkNew, tab]);
-
-  // homework items ask for these modals through window events
-  useEffect(() => {
-    const submit = (e: Event) => setSubmitting((e as CustomEvent).detail.homework);
-    const view = (e: Event) => setViewing((e as CustomEvent).detail);
-    window.addEventListener("openSubmissionModal", submit);
-    window.addEventListener("viewSubmissionDetails", view);
-    return () => {
-      window.removeEventListener("openSubmissionModal", submit);
-      window.removeEventListener("viewSubmissionDetails", view);
-    };
-  }, []);
-
   if (!user) return null;
-
-  const openTab = (next: Tab) => {
-    setParams({ tab: next });
-    if (next === "sessions") return;
-    setBadges((b) => ({ ...b, [next]: 0 }));
-    if (next === "chat") {
-      const chat: { readBy: string[] }[] = JSON.parse(
-        localStorage.getItem(`chat_${courseId}`) || "[]",
-      );
-      if (chat.length)
-        localStorage.setItem(
-          `chat_${courseId}`,
-          JSON.stringify(
-            chat.map((m) => ({
-              ...m,
-              readBy: m.readBy.includes(user.id) ? m.readBy : [...m.readBy, user.id],
-            })),
-          ),
-        );
-    } else {
-      const ids = readList(`${next}_${courseId}`).map((x) => x.id);
-      localStorage.setItem(`viewed_${next}_${courseId}_${user.id}`, JSON.stringify(ids));
-    }
-  };
-
-  const saveSubmission = (s: Submission) => {
-    const key = `submissions_${courseId}_${user.id}`;
-    localStorage.setItem(
-      key,
-      JSON.stringify({ ...JSON.parse(localStorage.getItem(key) || "{}"), [s.homeworkId]: s }),
-    );
-    setSubmitting(null);
-    checkNew();
-  };
 
   if (loading) {
     return (
       <div className={PAGE}>
-        <div className={LOADING_GRID}>
-          <p>Loading course...</p>
+        <p role="status" className="sr-only">
+          Loading course...
+        </p>
+        <div aria-hidden="true">
+          <div className="mb-8 flex flex-col gap-3">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-10 w-2/3" />
+            <Skeleton className="h-5 w-48" />
+          </div>
+          <div className="mb-8 flex gap-2">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-11 w-28" />
+            ))}
+          </div>
+          <div className="flex min-h-[400px] flex-col gap-4 rounded-xl bg-white p-8 max-md:p-6 dark:bg-[#1f2937]">
+            <Skeleton className="mb-2 h-9 w-40" />
+            <Skeleton className="h-28 w-full rounded-xl" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+          </div>
         </div>
       </div>
     );
@@ -212,7 +152,7 @@ export default function StudentCourseView() {
         <p className="mt-2 text-[1rem] text-(--text-secondary)">with {course.instructorName}</p>
       </div>
 
-      <CourseTabs tabs={TABS} active={tab} onChange={openTab} badges={badges} />
+      <CourseTabs tabs={TABS} active={tab} onChange={(next) => setParams({ tab: next })} />
 
       <div className="min-h-[400px]">
         <div className="rounded-xl bg-white p-8 max-md:p-6 dark:bg-[#1f2937]">
@@ -361,26 +301,19 @@ export default function StudentCourseView() {
             </>
           )}
 
-          {tab === "homework" && <StudentHomework />}
-          {tab === "resources" && <StudentResources />}
+          {tab === "homework" && (
+            <div className="w-full">
+              <ComingSoonBanner featureName="homework assignments" />
+            </div>
+          )}
+          {tab === "resources" && (
+            <div className="w-full">
+              <ComingSoonBanner featureName="course resources" />
+            </div>
+          )}
           {tab === "chat" && <StudentChat courseId={courseId} course={course} />}
         </div>
       </div>
-
-      {submitting && (
-        <HomeworkSubmissionModal
-          homework={submitting}
-          onClose={() => setSubmitting(null)}
-          onSubmit={saveSubmission}
-        />
-      )}
-      {viewing && (
-        <HomeworkDetailsModal
-          homework={viewing.homework}
-          submission={viewing.submission}
-          onClose={() => setViewing(null)}
-        />
-      )}
     </div>
   );
 }

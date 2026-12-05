@@ -6,8 +6,8 @@ import CourseCarousel from "@/components/CourseCarousel";
 import ErrorState from "@/components/ErrorState";
 import PageErrorBoundary from "@/components/PageErrorBoundary";
 import StarRating from "@/components/StarRating";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
-import { LOADING_GRID } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
 import { getProfileById } from "@/services/profileService";
 import { getAllPublishedCourses } from "@/services/courseService";
@@ -64,11 +64,11 @@ function InstructorProfileContent() {
 
     (async () => {
       try {
-        const person: Instructor = await getProfileById(instructorId);
+        const [person, theirs]: [Instructor, Course[]] = await Promise.all([
+          getProfileById(instructorId),
+          getAllPublishedCourses(instructorId),
+        ]);
         if (person.role !== "instructor") throw new Error("This profile is not an instructor");
-
-        const all: Course[] = await getAllPublishedCourses();
-        const theirs = all.filter((c) => c.instructor_id === instructorId && c.is_published);
 
         let found: Review[] = [];
         if (theirs.length) {
@@ -108,7 +108,31 @@ function InstructorProfileContent() {
   if (loading) {
     return (
       <div className={PAGE}>
-        <div className={LOADING_GRID}>Loading instructor profile...</div>
+        <p role="status" className="sr-only">
+          Loading instructor profile...
+        </p>
+        <div aria-hidden="true">
+          <div className="mb-12 rounded-2xl bg-linear-135 from-[#667eea] to-[#764ba2] p-12 max-tablet:p-8 max-sm:p-6">
+            <div className="flex items-center gap-8 max-tablet:flex-col">
+              <Skeleton className="size-[150px] shrink-0 rounded-full max-sm:size-[120px]" />
+              <div className="flex w-full flex-1 flex-col gap-4 max-tablet:items-center">
+                <Skeleton className="h-10 w-1/2" />
+                <Skeleton className="h-8 w-40 rounded-[2rem]" />
+                <div className="mt-4 flex gap-12 max-tablet:gap-8">
+                  {[0, 1, 2].map((i) => (
+                    <Skeleton key={i} className="h-12 w-20" />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className={`${CARD} mb-12 flex flex-col gap-3`}>
+            <Skeleton className="mb-2 h-8 w-1/3" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-2/3" />
+          </div>
+        </div>
       </div>
     );
   }

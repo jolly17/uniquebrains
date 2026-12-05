@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AUTH_FORM, AUTH_GROUP, AUTH_INPUT, AUTH_TEXT_INPUT } from "@/components/AuthShell";
 import { DayPicker, FormActions, Options } from "@/components/CourseForm";
 import TimeInput from "@/components/TimeInput";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { AGE_GROUPS, CATEGORIES, TIMEZONES, toggle } from "@/lib/courseForm";
 import { BTN_SECONDARY } from "@/lib/styles";
@@ -124,8 +125,17 @@ export default function EditCourse() {
   if (loading) {
     return (
       <div className={PAGE}>
-        <div className="p-8 text-center">
-          <p>Loading course data...</p>
+        <p role="status" className="sr-only">
+          Loading course data...
+        </p>
+        <div aria-hidden="true" className="flex flex-col gap-6">
+          <Skeleton className="h-9 w-48" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className={i === 1 ? "h-28 w-full" : "h-11 w-full"} />
+            </div>
+          ))}
         </div>
       </div>
     );

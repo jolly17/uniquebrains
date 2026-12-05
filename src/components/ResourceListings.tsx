@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import ResourceCard, { type Resource } from "@/components/ResourceCard";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Props = {
   resources: Resource[];
@@ -91,15 +92,16 @@ export default function ResourceListings({
         </div>
 
         {loading && (
-          <div role="status" aria-live="polite" className={GRID}>
-            <span className="sr-only">Loading...</span>
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="h-[200px] animate-shimmer rounded-xl bg-[linear-gradient(90deg,#f3f4f6_25%,#e5e7eb_50%,#f3f4f6_75%)] bg-size-[200%_100%]"
-              />
-            ))}
-          </div>
+          <>
+            <p role="status" className="sr-only">
+              Loading...
+            </p>
+            <div aria-hidden="true" className={GRID}>
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-[200px] rounded-xl" />
+              ))}
+            </div>
+          </>
         )}
 
         {!loading && sorted.length === 0 && (

@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import BackButton from "@/components/BackButton";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, BTN_SECONDARY, ERROR_BOX, LOADING } from "@/lib/styles";
+import { Skeleton } from "@/components/ui/skeleton";
+import { BTN_PRIMARY, BTN_SECONDARY, ERROR_BOX } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getQuestionsByTopic, getTopicBySlug } from "@/services/communityService";
 
@@ -75,7 +76,30 @@ export default function TopicDetail() {
   if (loading) {
     return (
       <div className={PAGE}>
-        <div className={LOADING}>Loading...</div>
+        <p role="status" className="sr-only">
+          Loading...
+        </p>
+        <div aria-hidden="true">
+          <Skeleton className="h-[400px] rounded-none max-md:h-[300px]" />
+          <div className="relative z-1 mx-auto -mt-[60px] max-w-[1200px] px-5 pb-[60px] max-md:mt-5">
+            <div className="rounded-2xl bg-[color:light-dark(white,#1f2937)] shadow-[0_2px_8px_rgba(0,0,0,0.08)]">
+              <div className="flex items-center justify-between px-8 py-6 max-md:p-5">
+                <Skeleton className="h-7 w-40" />
+                <Skeleton className="h-9 w-64 max-md:hidden" />
+              </div>
+              {Array.from({ length: 4 }, (_, i) => (
+                <div
+                  key={i}
+                  className="space-y-3 border-t border-[color:light-dark(#f0f0f0,#374151)] p-8 max-md:p-5"
+                >
+                  <Skeleton className="h-6 w-3/4" />
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-4 w-64" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

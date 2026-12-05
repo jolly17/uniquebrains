@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import StarRating from "@/components/StarRating";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { BTN_PRIMARY, BTN_SECONDARY } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
@@ -199,7 +200,29 @@ export default function CourseReviews({ courseId, isEnrolled, onReviewSubmitted 
       )}
 
       {loading ? (
-        <div className={EMPTY}>Loading reviews...</div>
+        <>
+          <p role="status" className="sr-only">
+            Loading reviews...
+          </p>
+          <div aria-hidden="true" className="flex flex-col gap-6">
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                className="rounded-lg border border-[#e5e7eb] bg-[#f9fafb] p-6 dark:border-[#374151] dark:bg-[#111827]"
+              >
+                <div className="mb-4 flex items-start gap-4">
+                  <Skeleton className="size-12 rounded-full" />
+                  <div className="flex flex-col gap-2">
+                    <Skeleton className="h-5 w-36" />
+                    <Skeleton className="h-4 w-48" />
+                  </div>
+                </div>
+                <Skeleton className="mb-2 h-4 w-full" />
+                <Skeleton className="h-4 w-2/3" />
+              </div>
+            ))}
+          </div>
+        </>
       ) : reviews.length === 0 ? (
         <div className={EMPTY}>
           <p className="text-[18px]">No reviews yet. Be the first to share your experience!</p>
