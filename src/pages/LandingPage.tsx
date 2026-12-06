@@ -87,6 +87,13 @@ export default function LandingPage() {
       text: "From diagnosis to college and beyond—find therapists, schools, and services that actually work. Navigate your care journey with our interactive roadmap.",
       primary: { to: "/care", label: "Explore Care Roadmap" },
     },
+    {
+      icon: "🎟️",
+      title: "Benefits",
+      hover: "hover:border-[#f59e0b]",
+      text: "Free carer tickets, concessions and access discounts for travel, cinemas, theatres and days out. Every offer is checked against the company's own page, with what proof to bring and how to claim.",
+      primary: { to: "/benefits", label: "Find Discounts" },
+    },
   ];
 
   return (

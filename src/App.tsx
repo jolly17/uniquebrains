@@ -20,6 +20,7 @@ import { trackPageView } from "@/utils/analytics";
 
 // pages load on demand so the first visit only downloads the landing page
 const AdminAnalytics = lazy(() => import("@/pages/admin/AdminAnalytics"));
+const AdminBenefits = lazy(() => import("@/pages/admin/AdminBenefits"));
 const AdminCareResources = lazy(() => import("@/pages/admin/AdminCareResources"));
 const AdminCourses = lazy(() => import("@/pages/admin/AdminCourses"));
 const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
@@ -33,6 +34,7 @@ const AskQuestion = lazy(() => import("@/pages/AskQuestion"));
 const AuthCallback = lazy(() =>
   import("@/pages/AuthCallback").then((m) => ({ default: m.AuthCallback })),
 );
+const Benefits = lazy(() => import("@/pages/Benefits"));
 const CareTimeline = lazy(() => import("@/pages/CareTimeline"));
 const Community = lazy(() => import("@/pages/Community"));
 const Content = lazy(() => import("@/pages/Content"));
@@ -160,6 +162,8 @@ export default function App() {
               }
             />
 
+            <Route path="benefits" element={<Benefits />} />
+
             <Route path="teach">
               <Route path="dashboard" element={to("/courses/my-courses?tab=teach")} />
               <Route path="marketplace" element={guard(<Courses />)} />
@@ -204,6 +208,7 @@ export default function App() {
             <Route path="topics" element={<AdminTopics />} />
             <Route path="sessions" element={<AdminSessions />} />
             <Route path="care-resources" element={<AdminCareResources />} />
+            <Route path="benefits" element={<AdminBenefits />} />
           </Route>
         </Routes>
       </Router>
