@@ -48,6 +48,11 @@ const routes = {
     description: 'Navigate your care journey from diagnosis to employment. Find therapists, schools, and services with our interactive roadmap for neurodivergent individuals and families.',
     keywords: 'neurodiversity care, autism services, ADHD support, special education, therapy services, neurodivergent resources, care roadmap'
   },
+  '/benefits': {
+    title: 'Discounts & Benefits for Disabled People and Carers | UniqueBrains',
+    description: 'Free carer tickets, concessions and access discounts for disabled people and carers, checked against each company\'s own page. See what proof to bring and how to claim.',
+    keywords: 'carer tickets, disability discounts, access schemes, concessions, free carer ticket, CEA card, Access Card, disabled persons railcard'
+  },
   '/privacy-policy': {
     title: 'Privacy Policy | UniqueBrains',
     description: 'How UniqueBrains collects, uses, and protects your personal information when you use our platform.',

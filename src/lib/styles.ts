@@ -46,3 +46,21 @@ export const INFO_BANNER =
 // a stray .btn-primary:disabled turned busy primary buttons grey
 export const BTN_PRIMARY_OFF =
   "disabled:cursor-not-allowed disabled:bg-[#9ca3af] disabled:opacity-60";
+
+// filter chips and admin tabs, same look as the course category chips
+export const CHIP =
+  "cursor-pointer rounded-[2rem] border border-(--border-color) bg-(--background-light) px-5 py-2 font-medium text-(--text-primary) transition-colors duration-200 hover:border-(--primary-color) hover:text-(--primary-color) dark:bg-[#374151] dark:text-[#e5e7eb] max-md:min-h-11";
+export const CHIP_ON =
+  "border-(--primary-color) bg-(--primary-color) text-white hover:text-white dark:bg-[#4f46e5] dark:text-white";
+
+// flat white panel for list rows and cards
+export const PANEL =
+  "rounded-xl border border-(--border-color) bg-white p-6 shadow-[0_2px_8px_rgba(0,0,0,0.06)] dark:border-[#374151] dark:bg-[#1f2937] max-md:p-4";
+
+// benefit card and dialog picture header
+export const BENEFIT_PIC = "flex items-center justify-center text-white";
+export const BENEFIT_EMOJI = "drop-shadow-[0_4px_8px_rgba(0,0,0,0.2)]";
+export const BENEFIT_DISCOUNT =
+  "m-0 rounded-lg bg-[light-dark(#fef3c7,rgb(251_191_36/0.14))] px-3 py-2 font-bold text-[light-dark(#78350f,#fde68a)]";
+export const BENEFIT_DIALOG =
+  "fixed top-1/2 left-1/2 z-[2001] flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl bg-white shadow-lg outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 dark:bg-[#1f2937]";

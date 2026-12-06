@@ -1,0 +1,291 @@
+[
+  {
+    "url": "https://www.atgtickets.com/access/",
+    "hash": "6ace1fd3ec123a2cc93ea8ce0aba9f068134a2ad65b1e0f43016b23df8f9e9b8",
+    "offers": []
+  },
+  {
+    "url": "https://www.blackpoolpleasurebeach.com/accessibility/",
+    "hash": "3584a5fce2289d340c740acc66b056dbfd700150a42c9db45699e5df8b06f1a5",
+    "offers": [
+      {
+        "title": "Essential Companion eTicket",
+        "summary": "A carer can buy a discounted eTicket for £25 to enter Pleasure Beach Resort with a full-paying guest. This saves up to £35 on a full price eTicket. The carer has full access to the park and rides.",
+        "discount_text": "£25 eTicket for one carer, or two with a +2 symbol",
+        "eligibility": "Guests whose Access Card or Nimbus ID shows the +1 symbol (one companion) or +2 symbol (two companions). Essential Companion tickets are for guests with a medical condition or disability who need significant support beyond what friends or family would reasonably give.",
+        "proof_required": [
+          "Nimbus ID or Access Card with the +1 or +2 symbol"
+        ],
+        "how_to_claim": "Apply for a Nimbus ID or Access Card through Nimbus Disability at least seven days before your visit. Then email your Nimbus ID or Access Card number, full name, booking reference and visit date to the Access Team. Eligible guests are sent a link to buy the Essential Companion eTicket. Blue Badges, DLA and PIP papers are not accepted.",
+        "region": null
+      },
+      {
+        "title": "50% off carer tickets for Hot Ice XC",
+        "summary": "Nimbus card holders with a +1 or higher symbol get 50% off carer or Essential Companion tickets for the Hot Ice XC show when they buy a full price ticket.",
+        "discount_text": "50% off carer or Essential Companion tickets for Hot Ice XC",
+        "eligibility": "Nimbus card holders with a +1 or higher symbol who buy a full price ticket for the show.",
+        "proof_required": [
+          "Nimbus card with the +1 or higher symbol"
+        ],
+        "how_to_claim": "Show your Nimbus card at the box office, or email it to the Access Team before your visit, so the carer tickets can be arranged.",
+        "region": "Hot Ice XC show only"
+      }
+    ]
+  },
+  {
+    "url": "https://www.ceacard.co.uk/",
+    "hash": "9eed59a8e3c54453ba1e5d20fbcc3c7b2e0666238158c0231be463a3a61d8f7a",
+    "offers": [
+      {
+        "title": "Free companion ticket at participating cinemas",
+        "summary": "A CEA Card holder can bring one companion into a participating cinema free of charge. The companion is free when the cardholder buys the applicable full price ticket.",
+        "discount_text": "Free companion ticket when the cardholder pays full price",
+        "eligibility": "Disabled people who need someone to accompany them because of barriers from their disability, such as sight or hearing loss, limited mobility or being neurodivergent. The page says the criteria are straightforward but does not list them; see the FAQs.",
+        "proof_required": [],
+        "how_to_claim": "The page says there are three ways to apply but does not list them. Read the CEA Card FAQs or contact the scheme.",
+        "region": null
+      }
+    ]
+  },
+  {
+    "url": "https://www.computinghistory.org.uk/pages/14495/Accessibility/",
+    "hash": "d327d778c68955372a0faac61fc3ce7614cf3974617b9b3f9c5ee41d068d0acc",
+    "offers": []
+  },
+  {
+    "url": "https://www.chesterzoo.org/tickets-membership-experiences/plan-your-visit/accessibility",
+    "hash": "7280a101c8fc2938bdcfa0c7b0cdde96a8f86c538a560ad4ea56ae0303b109e7",
+    "offers": [
+      {
+        "title": "Free entry for carers",
+        "summary": "Visitors with disabilities can bring one accompanying carer in free when they pay for a full price Adult, Student or Child ticket.",
+        "discount_text": "Free entry for one carer",
+        "eligibility": "Visitors with disabilities who need a carer. Your documents must show that you need a carer.",
+        "proof_required": [
+          "Disability Allowance letter",
+          "PIP letter",
+          "Access Card with a +1 symbol",
+          "Other supporting documentation issued by your local council",
+          "National Disability Card"
+        ],
+        "how_to_claim": "Collect the carer ticket from the Ticket Sales windows when you arrive. Bring your supporting documents.",
+        "region": null
+      }
+    ]
+  },
+  {
+    "url": "https://www.railcard.co.uk/disabled-persons-railcard/",
+    "hash": "615ab565fcf51b6d2d5a69d54e6239b272ccc25f4a6dd201eb07a49450bc6021",
+    "offers": [
+      {
+        "title": "1/3 off rail tickets with a Disabled Persons Railcard",
+        "summary": "A Disabled Persons Railcard gives 1/3 off train tickets for you and one adult companion, at any time of day. A 1-year card costs £20 and a 3-year card costs £54.",
+        "discount_text": "1/3 off train tickets for you and 1 adult companion",
+        "eligibility": "Anyone with a disability or long-term medical condition on the eligibility checklist, including conditions added in September 2026 and neurodivergence that has a substantial impact on train travel. Children aged 5 to 15 with a disability can also use it. The adult companion does not have to be the same person every time.",
+        "proof_required": [
+          "PIP or ADP award letter",
+          "DLA or CDP award letter",
+          "Certificate of Visual Impairment (CVI), BP1 (Scotland) or BD8, or a Social Services stamp on the form",
+          "NHS battery book front page, dispensing prescription or other official evidence, or a Social Services stamp on the form (hearing impairment)",
+          "Health professional document and a prescription (epilepsy)",
+          "Attendance Allowance, Severe Disablement Allowance or PADP award letter",
+          "War Pensioner's Mobility Supplement award letter",
+          "War or Service Disablement Pension award letter for 80% or more",
+          "Motability leasing agreement",
+          "Disabled Persons Bus Pass",
+          "London Disabled Persons Freedom Pass",
+          "Blue Badge (front and back)",
+          "DVLA or health professional letter saying you cannot drive, dated within the last 2 years",
+          "Armed Forces Compensation Scheme award letter",
+          "Industrial Injuries Benefit award letter for 20% or higher",
+          "Health professional document showing you are without speech",
+          "Health professional report or letter, or a signed impact declaration form, for a long-term condition or neurodivergence that causes significant barriers to rail travel"
+        ],
+        "how_to_claim": "Buy online on the Disabled Persons Railcard sales page with proof of disability and a passport-style photo. Digital cards are activated from a link in an email. To apply by post, send the application form, proof and payment to National Railcards.",
+        "region": null
+      },
+      {
+        "title": "London Oyster and Travelcard discount",
+        "summary": "Railcard holders can load the discount onto an Oyster card for 1/3 off Peak and Off-Peak pay as you go fares on London Underground and the DLR. The holder and one adult companion can also get 1/3 off Off-Peak and Anytime Day Travelcards for travel into London from outside zones 1 to 9.",
+        "discount_text": "1/3 off London Underground and DLR pay as you go, and 1/3 off Day Travelcards",
+        "eligibility": "Disabled Persons Railcard holders. The Oyster card must be registered in the holder's name, and the Oyster discount applies to the holder only. This does not apply if you use a Disabled Persons Freedom Pass for travel in London.",
+        "proof_required": [],
+        "how_to_claim": "Take your Railcard and Oyster card to any staffed London Underground station, Oyster Ticket Shop or Visitor Centre. A team member will load the discount onto your Oyster card.",
+        "region": "London"
+      },
+      {
+        "title": "Discounted fare without a Railcard",
+        "summary": "Wheelchair users and visually impaired people without a Disabled Persons Railcard can get a discounted fare, and an adult companion travelling with them can too. The page does not state the discount amount.",
+        "discount_text": "Discounted fare for wheelchair users and visually impaired people, plus an adult companion",
+        "eligibility": "Wheelchair users, or visually impaired people, who do not have a Disabled Persons Railcard. The companion must be an adult travelling with you.",
+        "proof_required": [],
+        "how_to_claim": "The page does not list the steps. See the National Rail website for the wheelchair and visually impaired discount schemes.",
+        "region": null
+      }
+    ]
+  },
+  {
+    "url": "https://www.edinburghcastle.scot/plan-your-visit/access-guide/",
+    "hash": "3b5a865925c5b4b65f1f03b1b3e53ff6f2fe72c91fc44aea5ba9083354eacbe0",
+    "offers": [
+      {
+        "title": "Free entry for carers",
+        "summary": "Accompanying carers of visitors with disabilities get free entry. Carers are added when you make your booking, and each booking allows up to two carers.",
+        "discount_text": "Free entry for up to two carers per booking",
+        "eligibility": "Visitors with disabilities who need help to visit the castle.",
+        "proof_required": [],
+        "how_to_claim": "Add the carers when you make your online booking. Proof of disability is not required.",
+        "region": null
+      }
+    ]
+  },
+  {
+    "url": "https://www.historicenvironment.scot/visit/visitor-faqs/",
+    "hash": "9e1352ce41b575b7c2c2bdb8359b0ddd86f810a3a7f5663de88d44f27fa3d5ed",
+    "offers": [
+      {
+        "title": "Free entry for carers",
+        "summary": "Accompanying carers of visitors with disabilities get free entry to Historic Environment Scotland sites. Carers are added when you book, and each booking allows up to two carers.",
+        "discount_text": "Free entry for up to two carers per booking",
+        "eligibility": "Visitors with disabilities who need help to visit the sites.",
+        "proof_required": [],
+        "how_to_claim": "Add the carers when you make your online booking. Proof of disability is not required.",
+        "region": null
+      }
+    ]
+  },
+  {
+    "url": "https://www.legoland.co.uk/plan-your-day/before-you-visit/accessibility/",
+    "hash": "6f35966769dac05b029455c6c9d28a9d54f0ecc1d13e4005c91d577bb7e8715b",
+    "offers": []
+  },
+  {
+    "url": "https://www.nationalrail.co.uk/help-and-assistance/passenger-assist/",
+    "hash": "0dc69f0a0053ca6c6806fb672b07980fc75066516a77df268fb4809c820cf72d",
+    "offers": []
+  },
+  {
+    "url": "https://www.sciencemuseum.org.uk/visit/accessibility",
+    "hash": "64fed2bbe17b193e26258ce11492c54f73b55f2cc5700fccd4b950dd7808ad46",
+    "offers": []
+  },
+  {
+    "url": "https://www.thorpepark.com/plan-your-visit/before-you-visit/accessibility-information/accessibility-planning/",
+    "hash": "421918c1d970e0fc34f70d4eed1e5c8aa78c0cf548b95f214b74c062cd613c4f",
+    "offers": [
+      {
+        "title": "Free carer ticket",
+        "summary": "A disabled guest gets one free carer ticket. The disabled guest and any other members of the party pay full price.",
+        "discount_text": "Free carer ticket with the disabled guest's full price ticket",
+        "eligibility": "Disabled guests who hold one of the listed documents.",
+        "proof_required": [
+          "DLA letter or allowance book (PIP for ages 16 to 64, DLA for under 16)",
+          "Attendance Allowance or Carer's Allowance letter of award",
+          "Incapacity Benefit book or letter, or ESA letter",
+          "Valid Blue Badge",
+          "BD8 or Certificate of Visual Impairment (CVI)",
+          "Local authority registration document",
+          "Recognised Assistance Dog ID card",
+          "Access Card with +1 symbol"
+        ],
+        "how_to_claim": "Show the paperwork and photo ID of the named recipient at the ticket kiosk when you buy or collect your tickets.",
+        "region": null
+      },
+      {
+        "title": "Free Carer Pass for annual pass holders",
+        "summary": "Disabled annual or season pass holders can get a free Carer Pass to go with their pass. The Carer Pass can be used by any carer, but only when the disabled pass holder is present.",
+        "discount_text": "Free Carer Pass with an annual or season pass",
+        "eligibility": "Disabled annual or season pass holders who hold one of the listed documents.",
+        "proof_required": [
+          "DLA letter or allowance book (PIP for ages 16 to 64, DLA for under 16)",
+          "Attendance Allowance or Carer's Allowance letter of award",
+          "Incapacity Benefit book or letter, or ESA letter",
+          "Valid Blue Badge",
+          "BD8 or Certificate of Visual Impairment (CVI)",
+          "Local authority registration document",
+          "Recognised Assistance Dog ID card",
+          "Access Card with +1 symbol"
+        ],
+        "how_to_claim": "Book an annual or season pass and take proof of entitlement to the Box Office on Towers Street in the Theme Park.",
+        "region": null
+      }
+    ]
+  },
+  {
+    "url": "https://www.warwick-castle.com/plan-your-day/castle-information/accessibility/",
+    "hash": "3729bad31af488974f78552f3d0ce1e9a47ba58a763a596d207d3e0127092401",
+    "offers": [
+      {
+        "title": "Free carer ticket",
+        "summary": "Guests who need a carer get a free carer ticket. Tickets must be booked in advance, and you must show proof of the need for a carer on arrival.",
+        "discount_text": "Free carer ticket",
+        "eligibility": "Guests who need a carer, shown by one of the listed documents.",
+        "proof_required": [
+          "DLA letter or allowance book (PIP for ages 16 to 64, DLA for under 16)",
+          "Attendance Allowance or Carer's Allowance letter of award",
+          "Incapacity Benefit book or letter, or ESA letter",
+          "Valid Blue Badge",
+          "BD8 or Certificate of Visual Impairment (CVI)",
+          "Local authority registration document",
+          "Recognised Assistance Dog ID card",
+          "Access Card with +1 symbol"
+        ],
+        "how_to_claim": "Book the carer ticket in advance. On arrival, show proof of need for a carer. For other documents, email accessibility@warwick-castle.com for approval before you book.",
+        "region": null
+      },
+      {
+        "title": "Free Castle Dungeon entry for wheelchair users and a carer",
+        "summary": "The last four rooms of the Castle Dungeon are free for wheelchair users and one carer, subject to availability. A timed ticket is still needed.",
+        "discount_text": "Free entry to the last four Castle Dungeon rooms for a wheelchair user and one carer",
+        "eligibility": "Wheelchair users and one carer, subject to availability.",
+        "proof_required": [],
+        "how_to_claim": "Book a timed ticket for the Castle Dungeon. For more information, ask a member of staff or email accessibility@warwick-castle.com.",
+        "region": "Castle Dungeon attraction only"
+      }
+    ]
+  },
+  {
+    "url": "https://www.woburnsafari.co.uk/plan-your-day/before-you-arrive/accessibility/Disabled-Admission/",
+    "hash": "49c26482fd0c7d34ec78854dbb7aa36521976c786b2d3987f1468deeaa92bf09",
+    "offers": [
+      {
+        "title": "Disabled and Carer ticket",
+        "summary": "A discounted ticket for one disabled person (adult or child) and one carer. The carer must be an adult aged 16 or older. A second carer can be added at the gate with supporting documents.",
+        "discount_text": "Discounted Disabled and Carer ticket for one disabled person and one carer",
+        "eligibility": "People with a registered disability, and one accompanying adult carer aged 16 or older. The carer does not need any documents.",
+        "proof_required": [
+          "DLA letter",
+          "PIP letter",
+          "Blue Badge",
+          "Original letter from a registered care home, nursing home or hospice, on letterhead",
+          "CredAbility Access Card",
+          "National Disability ID Card",
+          "Disability identification card (DID)"
+        ],
+        "how_to_claim": "Buy the Disabled and Carer ticket online or at the gate on arrival. At the gate, show one of the listed documents. Staff will not accept any other way of showing a registered disability.",
+        "region": null
+      }
+    ]
+  },
+  {
+    "url": "https://www.londonzoo.org/plan-your-visit/accessibility",
+    "hash": "59f7f615ee287226f9b87a9361ff652dd41d1d32acff1e6b70047ba8ac1c850f",
+    "offers": [
+      {
+        "title": "Disabled visitor ticket rate with free essential carer",
+        "summary": "Disabled adults and children get the disabled ticket rate. One essential carer can enter free with each ticket.",
+        "discount_text": "Disabled adult or child ticket rate, plus free entry for an essential carer",
+        "eligibility": "Adult and child guests who have a disability. The carer must be essential, as shown by your supporting documents.",
+        "proof_required": [
+          "DLA letter",
+          "PIP letter",
+          "Freedom pass",
+          "National Disability Card and National Carers Card",
+          "Other supporting documentation issued by your local authority"
+        ],
+        "how_to_claim": "Buy your ticket in advance. Bring your supporting documents and a copy of your ticket on the day.",
+        "region": null
+      }
+    ]
+  }
+]

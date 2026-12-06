@@ -14,6 +14,7 @@ const LINKS = [
   { to: "/admin/topics", icon: "💬", label: "Community Topics" },
   { to: "/admin/sessions", icon: "🗓️", label: "Sessions" },
   { to: "/admin/care-resources", icon: "🗺️", label: "Care Resources" },
+  { to: "/admin/benefits", icon: "🎟️", label: "Benefits" },
 ];
 
 // the site header's mobile nav-link rules leaked in too: square corners and a bottom border

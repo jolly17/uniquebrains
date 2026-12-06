@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { to: "/community", label: "Community" },
   { to: "/content", label: "Content" },
   { to: "/care", label: "Care" },
+  { to: "/benefits", label: "Benefits" },
 ];
 
 const FOOTER_LINKS = [
