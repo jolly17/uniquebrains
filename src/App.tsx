@@ -69,9 +69,10 @@ const ResourceDetailPage = lazy(() => import("@/pages/ResourceDetailPage"));
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
+  const { pathname, search } = useLocation();
   // wait for the session check before deciding, renders nothing meanwhile
   if (loading) return null;
-  if (!user) return <Navigate to="/login" />;
+  if (!user) return <Navigate to="/login" state={{ from: pathname + search }} replace />;
   return children;
 }
 
@@ -162,7 +163,7 @@ export default function App() {
               }
             />
 
-            <Route path="benefits" element={<Benefits />} />
+            <Route path="benefits" element={guard(<Benefits />)} />
 
             <Route path="teach">
               <Route path="dashboard" element={to("/courses/my-courses?tab=teach")} />

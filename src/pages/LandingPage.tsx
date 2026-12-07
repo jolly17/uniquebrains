@@ -123,6 +123,14 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <Link
+          to="/benefits"
+          className="block bg-[color:light-dark(#fef3c7,#2b2310)] px-6 py-3 text-center text-(--text-primary) hover:underline"
+        >
+          🎟️ Discounts and free carer tickets for disabled people and families.{" "}
+          <strong>{user ? "See benefits" : "Sign in to see them"} →</strong>
+        </Link>
+
         <section className={cn(SECTION, "bg-[color:light-dark(#f9fafb,#111827)]")}>
           <div className="mx-auto grid max-w-[1200px] grid-cols-[repeat(auto-fit,minmax(350px,1fr))] gap-10 max-md:grid-cols-1 max-md:gap-8">
             {products.map((p) => (
