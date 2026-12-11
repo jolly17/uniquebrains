@@ -6,6 +6,8 @@
 @source "./**/*.{ts,tsx}";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant calm (&:is(.calm *));
+@custom-variant focus-mode (&:is(.focus *));
 
 @theme inline {
   --color-background: var(--background);
@@ -32,6 +34,15 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-edge: var(--edge);
+  --color-courses: var(--courses);
+  --color-community: var(--community);
+  --color-content: var(--content);
+  --color-care: var(--care);
+  --color-benefits: var(--benefits);
+  --color-join: var(--join);
+  --shadow-hard: var(--hard-shadow);
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -69,6 +80,7 @@
   --animate-title-in: title-in 1s ease-out;
   --animate-dash: dash 3s linear infinite;
   --animate-float: float 3s ease-in-out infinite;
+  --animate-drift: drift 5s ease-in-out infinite;
   --animate-slide-in: slide-in 0.2s ease-out;
   --animate-bob: bob 2s ease infinite;
   --animate-slide-down: slide-down 0.3s ease-out;
@@ -125,6 +137,18 @@
     to {
       opacity: 1;
       transform: scale(1);
+    }
+  }
+  /* translate and rotate props, so a rotate-* class on the same element still applies */
+  @keyframes drift {
+    0%,
+    100% {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+    50% {
+      translate: 0 -14px;
+      rotate: 3deg;
     }
   }
   @keyframes float {
@@ -186,59 +210,106 @@
 }
 
 @layer base {
-  :root {
-    --radius: 0.5rem;
-    --background: #f5f5f5;
-    --foreground: #1f2937;
-    --card: #ffffff;
-    --card-foreground: #1f2937;
-    --popover: #ffffff;
-    --popover-foreground: #1f2937;
-    --primary: #6366f1;
-    --primary-foreground: #ffffff;
-    --secondary: #f3f4f6;
-    --secondary-foreground: #1f2937;
-    --muted: #f3f4f6;
-    --muted-foreground: #6b7280;
-    --accent: #eef2ff;
-    --accent-foreground: #4338ca;
-    --destructive: #ef4444;
-    --success: #10b981;
-    --border: #e5e7eb;
-    --input: #d1d5db;
-    --ring: #4f46e5;
-    --chart-1: #4f46e5;
-    --chart-2: #8b5cf6;
-    --chart-3: #14b8a6;
-    --chart-4: #f59e0b;
-    --chart-5: #ec4899;
-  }
-
+  /* ink on white, hard offset shadows, one colour per section. calm and focus sit on <html> next to .dark */
   :root {
     color-scheme: light;
+    --radius: 1rem;
+    --background: #ffffff;
+    --foreground: #12332b;
+    --card: #ffffff;
+    --card-foreground: #12332b;
+    --popover: #ffffff;
+    --popover-foreground: #12332b;
+    --primary: #12332b;
+    --primary-foreground: #ffffff;
+    --secondary: #eef1ef;
+    --secondary-foreground: #12332b;
+    --muted: #eef1ef;
+    --muted-foreground: #47605a;
+    --accent: #eef1ef;
+    --accent-foreground: #12332b;
+    --destructive: #c2410c;
+    --success: #15803d;
+    --border: #cfdad5;
+    --input: #cfdad5;
+    --ring: #12332b;
+    --chart-1: #12332b;
+    --chart-2: #8ccfff;
+    --chart-3: #96e3bd;
+    --chart-4: #ffc65c;
+    --chart-5: #ffb3c7;
+
+    --edge: #12332b;
+    --hard-shadow: 6px 6px 0 var(--edge);
+    --courses: #8ccfff;
+    --community: #ffb3c7;
+    --content: #96e3bd;
+    --care: #ffc65c;
+    --benefits: #c3b3ff;
+    --join: #ffe27a;
   }
 
   .dark {
     color-scheme: dark;
-    --background: #111827;
-    --foreground: #f9fafb;
-    --card: #1f2937;
-    --card-foreground: #f9fafb;
-    --popover: #1f2937;
-    --popover-foreground: #f9fafb;
-    --primary: #4f46e5;
-    --primary-foreground: #ffffff;
-    --secondary: #374151;
-    --secondary-foreground: #f9fafb;
-    --muted: #374151;
-    --muted-foreground: #9ca3af;
-    --accent: #374151;
-    --accent-foreground: #f9fafb;
-    --destructive: #f87171;
-    --success: #34d399;
-    --border: #374151;
-    --input: #4b5563;
-    --ring: #818cf8;
+    --background: #0e1a17;
+    --foreground: #e6f0ec;
+    --card: #15241f;
+    --card-foreground: #e6f0ec;
+    --popover: #15241f;
+    --popover-foreground: #e6f0ec;
+    --primary: #e6f0ec;
+    --primary-foreground: #0e1a17;
+    --secondary: #1c2d28;
+    --secondary-foreground: #e6f0ec;
+    --muted: #1c2d28;
+    --muted-foreground: #9cb2ab;
+    --accent: #1c2d28;
+    --accent-foreground: #e6f0ec;
+    --destructive: #fb923c;
+    --success: #4ade80;
+    --border: #2f4741;
+    --input: #2f4741;
+    --ring: #e6f0ec;
+
+    --edge: #5d7d74;
+    --hard-shadow: 6px 6px 0 #050c0a;
+    --courses: #173a52;
+    --community: #4d2333;
+    --content: #173f30;
+    --care: #4a3713;
+    --benefits: #2f2752;
+    --join: #45390f;
+  }
+
+  /* calm: tints instead of hues, flat edges */
+  .calm {
+    --edge: var(--border);
+    --hard-shadow: 0 3px 0 var(--border);
+    --courses: #eef7ff;
+    --community: #fff1f5;
+    --content: #eefaf3;
+    --care: #fff7e2;
+    --benefits: #f4f1ff;
+    --join: #fffbea;
+  }
+  .dark.calm {
+    --courses: #14252e;
+    --community: #291b21;
+    --content: #14261f;
+    --care: #2a2316;
+    --benefits: #1f1c2e;
+    --join: #29251a;
+  }
+
+  /* focus: no section colour at all */
+  .focus {
+    --hard-shadow: none;
+    --courses: var(--background);
+    --community: var(--background);
+    --content: var(--background);
+    --care: var(--background);
+    --benefits: var(--background);
+    --join: var(--background);
   }
 
   /* mini preflight, shadcn components only */
@@ -314,9 +385,7 @@
   );
 
   /* ===== Typography ===== */
-  --font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell",
-    "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+  --font-family: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
 
   --font-size-xs: 0.75rem; /* 12px */
   --font-size-sm: 0.875rem; /* 14px */

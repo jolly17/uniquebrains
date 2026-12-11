@@ -1,10 +1,222 @@
-import { useEffect, useState } from "react";
+import type { IconifyIcon } from "@iconify/react";
+import hands from "@iconify-icons/fluent-emoji-flat/raising-hands";
+import puzzle from "@iconify-icons/fluent-emoji-flat/puzzle-piece";
+import sparkles from "@iconify-icons/fluent-emoji-flat/sparkles";
+import books from "@iconify-icons/fluent-emoji-flat/books";
+import lotus from "@iconify-icons/fluent-emoji-flat/lotus";
+import arts from "@iconify-icons/fluent-emoji-flat/performing-arts";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 
+import { usePublishedCourses } from "@/apis/courses";
+import CourseCard from "@/components/CourseCard";
+import Emoji, { FloatingEmoji } from "@/components/Emoji";
 import SEO from "@/components/SEO";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useDonationLink } from "@/hooks/useDonationLink";
+import { SECTIONS, type Section, type SectionId } from "@/lib/sections";
+import { DISPLAY, HEADING, PILL, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+
+export default function LandingPage() {
+  const { user } = useAuth();
+  const donationLink = useDonationLink();
+  const { data: courses, isLoading } = usePublishedCourses();
+
+  // admin route leaves a message here when it bounces someone
+  useEffect(() => {
+    const msg = sessionStorage.getItem("unauthorized_message");
+    if (!msg) return;
+    sessionStorage.removeItem("unauthorized_message");
+    toast.error(msg);
+  }, []);
+
+  const secondary = (s: Section) =>
+    s.id === "courses"
+      ? {
+          label: s.secondary!.label,
+          to: user ? "/courses/my-courses" : "/register?role=instructor",
+        }
+      : (s.secondary ?? EXTRA_SECONDARY[s.id]);
+
+  return (
+    <>
+      <SEO />
+
+      <section className="relative overflow-hidden">
+        <div className="relative mx-auto max-w-page px-6 py-14 md:px-12 md:py-16">
+          <img
+            src="/Uniquebrains-mascot.png"
+            alt=""
+            className="pointer-events-none absolute top-10 -right-8 hidden w-72 rotate-6 animate-drift transition-transform duration-500 motion-reduce:animate-none md:block lg:w-96 calm:w-48 calm:animate-none focus-mode:hidden"
+          />
+          <div className="relative max-w-3xl">
+            <h1 className={cn(DISPLAY, "md:text-8xl")}>
+              Where the neurodiverse community connects and thrives
+            </h1>
+            <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground md:text-2xl">
+              A platform built for neurodivergent individuals and their families. Learn, connect,
+              share, and find the care you need, all in one place.
+            </p>
+          </div>
+
+          <h2 className="relative mt-16 mb-5 text-3xl font-bold tracking-tight">
+            What do you need today?
+          </h2>
+          <div className="relative grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+            {SECTIONS.map((s) => (
+              <Link
+                key={s.id}
+                to={s.path}
+                className={cn(
+                  "flex flex-col gap-3.5 rounded-2xl border-2 border-edge p-5 transition-transform hover:-translate-y-1 calm:hover:translate-y-0",
+                  s.field,
+                )}
+              >
+                <Emoji icon={s.emoji} size={48} />
+                <span className="flex flex-col">
+                  <strong className="text-xl leading-tight">{s.verb}</strong>
+                  <span className="text-base">{s.label}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {SECTIONS.map((s, i) => {
+        const right = i % 2 === 0;
+        const second = secondary(s);
+        return (
+          <section
+            key={s.id}
+            className={cn("relative overflow-hidden transition-colors duration-500", s.field)}
+          >
+            <FloatingEmoji
+              icon={s.emoji}
+              size={280}
+              className={cn("-top-10", right ? "-right-16" : "-left-16")}
+            />
+            <FloatingEmoji
+              icon={ACCENT[s.id]}
+              size={130}
+              seed={1}
+              className={cn("-bottom-8 hidden md:block", right ? "right-[430px]" : "left-[430px]")}
+            />
+            <div
+              className={cn(
+                "relative mx-auto flex max-w-page flex-col items-center gap-12 px-6 py-16 md:gap-16 md:px-12 md:py-24",
+                right ? "md:flex-row" : "md:flex-row-reverse",
+              )}
+            >
+              <div className="flex w-full flex-col gap-5 md:w-[500px] md:shrink-0">
+                <h2 className={cn(DISPLAY, "md:text-6xl")}>{s.title}</h2>
+                <p className="text-xl leading-relaxed">{s.about}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-5">
+                  <Button asChild className={cn(PILL, "bg-primary text-primary-foreground")}>
+                    <Link to={s.cta.to}>{s.cta.label}</Link>
+                  </Button>
+                  {second && (
+                    <Link to={second.to} className={TEXT_LINK}>
+                      {second.label}
+                    </Link>
+                  )}
+                </div>
+              </div>
+
+              {s.id === "courses" && (
+                <div className="relative grid w-full min-w-0 flex-1 gap-5 sm:grid-cols-2">
+                  {isLoading && <Skeleton className="h-72 rounded-3xl" />}
+                  {courses?.slice(0, 2).map((c, n) => (
+                    <CourseCard
+                      key={c.id}
+                      course={c}
+                      className={cn(
+                        n % 2 ? "sm:mt-10 sm:rotate-2" : "sm:-rotate-2",
+                        "calm:rotate-0 focus-mode:rotate-0",
+                      )}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        );
+      })}
+
+      <section className="mx-auto max-w-page px-6 py-20 md:px-12 md:py-24">
+        <h2 className={cn(DISPLAY, "mb-12 md:text-6xl")}>Why UniqueBrains?</h2>
+        <div className="grid gap-12 md:grid-cols-3">
+          {WHY.map((w) => (
+            <div key={w.title} className="flex flex-col gap-3">
+              <Emoji icon={w.icon} size={48} />
+              <h3 className="text-2xl font-bold tracking-tight">{w.title}</h3>
+              <p className="text-lg leading-relaxed text-muted-foreground">{w.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="relative overflow-hidden bg-foreground text-background">
+        <FloatingEmoji icon={hands} size={260} className="-right-10 -bottom-14" />
+        <div className="relative mx-auto grid max-w-page gap-12 px-6 py-20 md:grid-cols-2 md:gap-16 md:px-12 md:py-24">
+          <div className="flex flex-col gap-5">
+            <h2 className={cn(HEADING, "md:text-6xl")}>Help us keep UniqueBrains free</h2>
+            <p className="max-w-[40ch] text-xl leading-relaxed">
+              Running a platform takes resources: servers, development, and support. Your donation
+              helps us:
+            </p>
+            <ul className="flex list-disc flex-col gap-2 pl-6 text-lg">
+              {SUPPORT_POINTS.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex max-w-md flex-col justify-end gap-6">
+            <p className="text-2xl leading-snug">
+              Every contribution, no matter how small, makes a difference in a child's learning
+              journey.
+            </p>
+            <div className="flex flex-wrap items-center gap-5">
+              <Button asChild className={cn(PILL, "bg-care text-foreground")}>
+                <a href={donationLink} target="_blank" rel="noopener noreferrer">
+                  Donate now
+                </a>
+              </Button>
+              <a href={VOLUNTEER} className={TEXT_LINK}>
+                Volunteer your time
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="relative overflow-hidden bg-join transition-colors duration-500">
+        <FloatingEmoji icon={puzzle} size={230} className="top-10 right-16" />
+        <FloatingEmoji icon={sparkles} size={160} seed={1} className="-right-8 -bottom-8" />
+        <div className="relative mx-auto max-w-page px-6 py-20 md:px-12 md:py-24">
+          <div className="flex max-w-xl flex-col gap-5">
+            <h2 className={cn(DISPLAY, "md:text-6xl")}>Ready to join our community?</h2>
+            <p className="text-xl leading-relaxed">
+              Connect, learn, and thrive with UniqueBrains today.
+            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-5">
+              <Button asChild className={cn(PILL, "bg-primary text-primary-foreground")}>
+                <Link to="/register">Sign up free</Link>
+              </Button>
+              <a href={VOLUNTEER} className={TEXT_LINK}>
+                Volunteer your time
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
 
 const VOLUNTEER = "mailto:hello@uniquebrains.org?subject=I would like to volunteer";
 
@@ -16,264 +228,34 @@ const SUPPORT_POINTS = [
   "Reach more neurodivergent children worldwide",
 ];
 
-const WHY = [
+const WHY: { icon: IconifyIcon; title: string; text: string }[] = [
   {
-    icon: "🧩",
-    title: "Built for Neurodiversity",
+    icon: puzzle,
+    title: "Built for neurodiversity",
     text: "Every feature designed with neurodivergent individuals in mind. Clear interfaces, consistent patterns, and supportive guidance.",
   },
   {
-    icon: "💝",
-    title: "Community-Driven",
+    icon: hands,
+    title: "Community-driven",
     text: "Built by and for the neurodiverse community. Real experiences, real support, real connections.",
   },
   {
-    icon: "🌟",
-    title: "Celebrate Differences",
+    icon: sparkles,
+    title: "Celebrate differences",
     text: 'We don\'t try to "fix" anyone. We celebrate neurodiversity and help everyone discover their unique strengths.',
   },
 ];
 
-const SECTION = "px-8 py-20";
-const SECTION_TITLE = "text-[2.5rem] text-(--text-primary) max-md:text-[2rem]";
-const BIG_BTN =
-  "inline-block cursor-pointer rounded-xl px-12 py-5 text-[1.25rem] font-bold transition-all duration-300 hover:-translate-y-0.5 max-md:w-full";
-const PRODUCT_BTN =
-  "block cursor-pointer rounded-xl px-8 py-4 text-center text-[1.125rem] font-bold transition-all duration-300 hover:-translate-y-0.5";
+// small second emoji on each band
+const ACCENT: Record<SectionId, IconifyIcon> = {
+  courses: arts,
+  community: sparkles,
+  content: books,
+  care: lotus,
+  benefits: arts,
+};
 
-export default function LandingPage() {
-  const { user } = useAuth();
-  const donationLink = useDonationLink();
-  const [notice, setNotice] = useState(() => sessionStorage.getItem("unauthorized_message") ?? "");
-
-  useEffect(() => {
-    if (!notice) return;
-    sessionStorage.removeItem("unauthorized_message");
-    const t = setTimeout(() => setNotice(""), 5000);
-    return () => clearTimeout(t);
-  }, [notice]);
-
-  const products = [
-    {
-      icon: "📚",
-      title: "Learning Platform",
-      hover: "hover:border-[#667eea]",
-      text: "Anyone can teach, anyone can learn. Share your expertise or discover something new with instructors who celebrate unique learning styles. Free courses, genuine support, and a community that gets it.",
-      primary: { to: "/courses", label: "Explore Courses" },
-      secondary: {
-        to: user ? "/courses/my-courses" : "/register?role=instructor",
-        label: "Start Teaching",
-      },
-    },
-    {
-      icon: "💬",
-      title: "Community",
-      hover: "hover:border-[#8b5cf6]",
-      text: "You're not alone in this journey. Connect with parents who've been there, share what works (and what doesn't), and find your people. Real talk, real support, zero judgment.",
-      primary: { to: "/community", label: "Ask a Question" },
-      secondary: { to: "/community", label: "Share a Tip" },
-    },
-    {
-      icon: "📖",
-      title: "Content",
-      hover: "hover:border-[#06b6d4]",
-      text: "Tired of explaining neurodiversity to family, teachers, and friends who just don't get it? Share our curated articles and resources—so they can finally understand your world without you having to repeat yourself.",
-      primary: { to: "/content", label: "Browse Content" },
-    },
-    {
-      icon: "🏥",
-      title: "Care",
-      hover: "hover:border-[#10b981]",
-      text: "From diagnosis to college and beyond—find therapists, schools, and services that actually work. Navigate your care journey with our interactive roadmap.",
-      primary: { to: "/care", label: "Explore Care Roadmap" },
-    },
-    {
-      icon: "🎟️",
-      title: "Benefits",
-      hover: "hover:border-[#f59e0b]",
-      text: "Free carer tickets, concessions and access discounts for travel, cinemas, theatres and days out. Every offer is checked against the company's own page, with what proof to bring and how to claim.",
-      primary: { to: "/benefits", label: "Find Discounts" },
-    },
-  ];
-
-  return (
-    <>
-      <SEO />
-      <div className="m-0 w-full max-w-full p-0">
-        {notice && (
-          <div className="fixed top-20 left-1/2 z-[1000] max-w-[90%] -translate-x-1/2 rounded-lg border-2 border-[#ef4444] bg-[#fee2e2] px-6 py-4 shadow-[0_4px_6px_rgba(0,0,0,0.1)]">
-            <p className="m-0 font-medium text-[#991b1b]">⚠️ {notice}</p>
-          </div>
-        )}
-
-        <section className="relative overflow-hidden bg-[linear-gradient(135deg,#667eea_0%,#764ba2_50%,#f093fb_100%)] px-8 pt-20 pb-16 text-center text-white before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(circle_at_20%_80%,rgba(255,255,255,0.1)_0%,transparent_50%),radial-gradient(circle_at_80%_20%,rgba(255,255,255,0.1)_0%,transparent_50%),radial-gradient(circle_at_40%_40%,rgba(255,255,255,0.05)_0%,transparent_30%)] before:content-[''] max-md:px-6 max-md:pt-16 max-md:pb-12">
-          <div className="relative z-1 mx-auto max-w-[900px] animate-rise-in">
-            <h1 className="mb-4 animate-title-in text-[4rem] leading-[1.2] font-extrabold max-md:text-[2.5rem]">
-              <span className="bg-linear-135 from-[#fbbf24] via-[#f59e0b] to-[#ec4899] bg-clip-text text-transparent [text-shadow:0_4px_12px_rgba(0,0,0,0.2)]">
-                UniqueBrains
-              </span>
-            </h1>
-            <p className="mb-6 text-[1.75rem] font-semibold opacity-95 max-md:text-[1.25rem]">
-              Where the neurodiverse community connects and thrives
-            </p>
-            <p className="mx-auto mb-0 max-w-[700px] text-[1.25rem] leading-[1.8] opacity-90 max-md:text-[1rem]">
-              A platform built for neurodivergent individuals and their families. Learn, connect,
-              share, and find the care you need—all in one place.
-            </p>
-          </div>
-        </section>
-
-        <Link
-          to="/benefits"
-          className="block bg-[color:light-dark(#fef3c7,#2b2310)] px-6 py-3 text-center text-(--text-primary) hover:underline"
-        >
-          🎟️ Discounts and free carer tickets for disabled people and families.{" "}
-          <strong>{user ? "See benefits" : "Sign in to see them"} →</strong>
-        </Link>
-
-        <section className={cn(SECTION, "bg-[color:light-dark(#f9fafb,#111827)]")}>
-          <div className="mx-auto grid max-w-[1200px] grid-cols-[repeat(auto-fit,minmax(350px,1fr))] gap-10 max-md:grid-cols-1 max-md:gap-8">
-            {products.map((p) => (
-              <div
-                key={p.title}
-                className={cn(
-                  "relative flex flex-col rounded-[1.25rem] border-2 border-transparent bg-white p-10 shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_24px_rgba(0,0,0,0.12)] dark:border-[#374151] dark:bg-[#1f2937]",
-                  p.hover,
-                  "dark:hover:border-[#6366f1]",
-                )}
-              >
-                <div className="mb-6 text-[3.5rem]">{p.icon}</div>
-                <h2 className="mb-4 text-[2rem] text-(--text-primary)">{p.title}</h2>
-                <p className="mb-8 grow text-[1.125rem] leading-[1.7] text-(--text-secondary)">
-                  {p.text}
-                </p>
-                <div className="flex flex-col gap-4 max-md:gap-3">
-                  <Link
-                    to={p.primary.to}
-                    className={cn(
-                      PRODUCT_BTN,
-                      "bg-(image:--gradient-primary) text-white shadow-[0_4px_12px_rgba(102,126,234,0.3)] hover:shadow-[0_6px_20px_rgba(102,126,234,0.4)]",
-                    )}
-                  >
-                    {p.primary.label}
-                  </Link>
-                  {p.secondary && (
-                    <Link
-                      to={p.secondary.to}
-                      className={cn(
-                        PRODUCT_BTN,
-                        "border-2 border-[#667eea] bg-[color:light-dark(white,transparent)] text-[color:light-dark(#667eea,#a5b4fc)] hover:bg-[color:light-dark(#f5f7ff,rgb(102_126_234/0.15))]",
-                      )}
-                    >
-                      {p.secondary.label}
-                    </Link>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section
-          className={cn(
-            SECTION,
-            "bg-[linear-gradient(135deg,light-dark(#fef3c7,rgb(251_191_36/0.08))_0%,light-dark(#fde68a,rgb(251_191_36/0.16))_100%)]",
-          )}
-        >
-          <div className="mx-auto max-w-[800px] text-center">
-            <h2 className={cn(SECTION_TITLE, "mb-6")}>Help Us Keep UniqueBrains Free</h2>
-            <p className="mb-8 text-[1.25rem] text-(--text-secondary)">
-              Running a platform takes resources—servers, development, and support. Your donation
-              helps us:
-            </p>
-            <ul className="mx-auto my-8 max-w-[600px] list-none p-0 text-left">
-              {SUPPORT_POINTS.map((point) => (
-                <li key={point} className="mb-4 pl-0 text-[1.125rem] text-(--text-primary)">
-                  ✅ {point}
-                </li>
-              ))}
-            </ul>
-            <div className="my-8 flex flex-wrap justify-center gap-6 max-md:flex-col max-md:items-stretch">
-              <a
-                href={donationLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(
-                  BIG_BTN,
-                  "bg-[#ef4444] text-white shadow-[0_4px_12px_rgba(239,68,68,0.3)] hover:bg-[#dc2626] hover:shadow-[0_6px_20px_rgba(239,68,68,0.4)]",
-                )}
-              >
-                Donate Now ❤️
-              </a>
-              <a
-                href={VOLUNTEER}
-                className={cn(
-                  BIG_BTN,
-                  "bg-[#10b981] text-white shadow-[0_4px_12px_rgba(16,185,129,0.3)] hover:bg-[#059669] hover:shadow-[0_6px_20px_rgba(16,185,129,0.4)]",
-                )}
-              >
-                Volunteer Your Time
-              </a>
-            </div>
-            <p className="mt-6 mb-8 text-[1.25rem] text-(--text-secondary) italic">
-              Every contribution, no matter how small, makes a difference in a child's learning
-              journey.
-            </p>
-          </div>
-        </section>
-
-        <section className={cn(SECTION, "bg-[color:light-dark(white,#111827)]")}>
-          <div className="mx-auto max-w-[1200px]">
-            <h2 className={cn(SECTION_TITLE, "mb-12 text-center")}>Why UniqueBrains?</h2>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-8 max-md:grid-cols-1">
-              {WHY.map((w) => (
-                <div
-                  key={w.title}
-                  className="rounded-2xl border-2 border-(--border-color) bg-(--background-light) p-8 text-center transition-all duration-300 hover:-translate-y-1 hover:border-(--primary-color) hover:shadow-[0_8px_24px_rgba(0,0,0,0.1)]"
-                >
-                  <div className="mb-4 text-[3rem]">{w.icon}</div>
-                  <h3 className="mb-4 text-[1.5rem] text-(--text-primary)">{w.title}</h3>
-                  <p className="text-[1rem] leading-[1.6] text-(--text-secondary)">{w.text}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section
-          className={cn(
-            SECTION,
-            "bg-linear-135 from-[#667eea] to-[#764ba2] text-center text-white dark:bg-[#1f2937] dark:bg-none",
-          )}
-        >
-          <div className="mx-auto max-w-[800px]">
-            <h2 className="mb-4 text-[2.5rem] max-md:text-[2rem]">Ready to Join Our Community?</h2>
-            <p className="mb-10 text-[1.25rem] opacity-90">
-              Connect, learn, and thrive with UniqueBrains today.
-            </p>
-            <div className="flex flex-wrap justify-center gap-6 max-md:flex-col max-md:items-stretch">
-              <Link
-                to="/register"
-                className={cn(
-                  BIG_BTN,
-                  "bg-white text-[#667eea] shadow-[0_4px_12px_rgba(0,0,0,0.15)] hover:shadow-[0_6px_20px_rgba(0,0,0,0.2)]",
-                )}
-              >
-                Sign Up Free
-              </Link>
-              <a
-                href={VOLUNTEER}
-                className={cn(
-                  BIG_BTN,
-                  "border-2 border-white bg-white/20 text-white hover:bg-white/30",
-                )}
-              >
-                Volunteer Your Time
-              </a>
-            </div>
-          </div>
-        </section>
-      </div>
-    </>
-  );
-}
+// extra links the old landing page had that sections.ts doesn't carry
+const EXTRA_SECONDARY: Partial<Record<SectionId, { label: string; to: string }>> = {
+  community: { label: "Share a tip", to: "/community" },
+};

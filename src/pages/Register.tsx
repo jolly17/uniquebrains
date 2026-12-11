@@ -1,30 +1,11 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
-import {
-  AUTH_FORM,
-  AUTH_GROUP,
-  AUTH_INPUT,
-  AUTH_LINK,
-  AUTH_SUBTITLE,
-  AUTH_TEXT_INPUT,
-  AUTH_TITLE,
-  AuthFooter,
-  AuthShell,
-  AuthStatus,
-  Divider,
-  STATUS_INSTRUCTIONS,
-} from "@/components/AuthShell";
+import { AuthError, AuthField, AuthNote, AuthShell, Divider } from "@/components/AuthShell";
+import { Button } from "@/components/ui/button";
 import { OAuthButton } from "@/components/OAuthButton";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, ERROR_BOX, FORM_LABEL } from "@/lib/styles";
-import { cn } from "@/lib/utils";
-
-const FIELDS = [
-  { name: "email", label: "Email", type: "email" },
-  { name: "password", label: "Password", type: "password" },
-  { name: "confirmPassword", label: "Confirm Password", type: "password" },
-] as const;
+import { PILL, TEXT_LINK } from "@/lib/styles";
 
 export default function Register() {
   const [form, setForm] = useState({
@@ -57,92 +38,65 @@ export default function Register() {
     }
   };
 
-  const field = (name: keyof typeof form, label: string, type = "text") => (
-    <div key={name} className={AUTH_GROUP}>
-      <label htmlFor={name} className={FORM_LABEL}>
-        {label}
-      </label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        value={form[name]}
-        onChange={change}
-        required
-        className={cn(AUTH_INPUT, type === "text" && AUTH_TEXT_INPUT)}
-      />
-    </div>
+  const field = (name: keyof typeof form, label: string, type = "text", autoComplete?: string) => (
+    <AuthField
+      id={name}
+      label={label}
+      type={type}
+      value={form[name]}
+      onChange={change}
+      required
+      autoComplete={autoComplete}
+    />
   );
 
   if (success) {
     return (
-      <AuthShell>
-        <AuthStatus
-          icon="✅"
-          title="Check Your Email!"
-          message={
-            <>
-              We've sent a confirmation email to <strong>{form.email}</strong>
-            </>
-          }
-        >
-          <p className={STATUS_INSTRUCTIONS}>
-            Please click the link in the email to verify your account. Once verified, you can log in
-            and complete your profile setup!
-          </p>
-          <div className="mb-6">
-            <Link to="/login" className={BTN_PRIMARY}>
-              Go to Login
-            </Link>
-          </div>
-          <p className="text-[0.875rem] text-(--text-secondary)">
-            Didn't receive the email? Check your spam folder or{" "}
-            <a
-              href="#"
-              onClick={(e) => {
-                e.preventDefault();
-                setSuccess(false);
-              }}
-              className="cursor-pointer text-(--primary-color) underline"
-            >
-              try again
-            </a>
-          </p>
-        </AuthStatus>
+      <AuthShell title="Check your email" step={0}>
+        <AuthNote>
+          We've sent a confirmation email to <strong>{form.email}</strong>. Please click the link in
+          the email to verify your account. Once verified, you can log in and complete your profile
+          setup!
+        </AuthNote>
+        <Button asChild className={`${PILL} w-full`}>
+          <Link to="/login">Go to login</Link>
+        </Button>
+        <p className="mt-6">
+          Didn't receive the email? Check your spam folder or{" "}
+          <button type="button" onClick={() => setSuccess(false)} className={TEXT_LINK}>
+            try again
+          </button>
+        </p>
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell>
-      <h2 className={AUTH_TITLE}>Create Your Account</h2>
-      <p className={AUTH_SUBTITLE}>Join UniqueBrains and start your journey</p>
+    <AuthShell
+      title="Create your account"
+      subtitle="Join UniqueBrains and start your journey"
+      step={0}
+    >
+      <AuthError>{error}</AuthError>
 
-      {error && <div className={ERROR_BOX}>{error}</div>}
-
-      <div className="mb-6 flex flex-col gap-3">
-        <OAuthButton provider="google">Continue with Google</OAuthButton>
-      </div>
+      <OAuthButton provider="google">Continue with Google</OAuthButton>
 
       <Divider />
 
-      <form onSubmit={submit} className={AUTH_FORM}>
-        <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-          {field("firstName", "First Name")}
-          {field("lastName", "Last Name")}
+      <form onSubmit={submit} className="flex flex-col gap-5">
+        <div className="grid gap-5 sm:grid-cols-2">
+          {field("firstName", "First name", "text", "given-name")}
+          {field("lastName", "Last name", "text", "family-name")}
         </div>
-        {FIELDS.map((f) => field(f.name, f.label, f.type))}
-        <button type="submit" className={cn(BTN_PRIMARY, "w-full")}>
-          Create Account
-        </button>
+        {field("email", "Email", "email", "email")}
+        <div className="grid gap-5 sm:grid-cols-2">
+          {field("password", "Password", "password", "new-password")}
+          {field("confirmPassword", "Confirm password", "password", "new-password")}
+        </div>
+        <Button type="submit" className={PILL}>
+          Create account
+        </Button>
       </form>
-
-      <AuthFooter>
-        Already have an account?{" "}
-        <Link to="/login" className={AUTH_LINK}>
-          Sign in
-        </Link>
-      </AuthFooter>
     </AuthShell>
   );
 }

@@ -44,27 +44,44 @@ export async function createTopic(topic: Row & { created_by: string }) {
 
 // questions
 
-export async function getQuestionsByTopic(topicSlugOrId: string, sortBy = "recent") {
-  const topicId = UUID.test(topicSlugOrId)
-    ? topicSlugOrId
-    : (await getTopicBySlug(topicSlugOrId)).id;
+export type QuestionSort = "recent" | "popular" | "replies" | "unanswered";
 
+type QuestionListParams = {
+  topicId?: string;
+  search?: string;
+  sort?: QuestionSort;
+  page?: number;
+  pageSize?: number;
+};
+
+// one page of questions, for a topic or across all of them
+export async function listQuestions({
+  topicId,
+  search = "",
+  sort = "recent",
+  page = 1,
+  pageSize = 12,
+}: QuestionListParams) {
   let query = supabase
     .from("questions")
-    .select(`*, ${AUTHOR}, ${TOPIC}, answers:answers(count)`)
-    .eq("topic_id", topicId);
-  if (sortBy === "recent") query = query.order("created_at", { ascending: false });
-  else if (sortBy === "popular") query = query.order("vote_count", { ascending: false });
-  else if (sortBy === "unanswered") {
-    query = query.eq("is_answered", false).order("created_at", { ascending: false });
-  }
+    .select(`*, ${AUTHOR}, ${TOPIC}, answers:answers(count)`, { count: "exact" });
+  if (topicId) query = query.eq("topic_id", topicId);
+  // commas and parens would break the filter, % and _ are wildcards
+  const term = search.replace(/[%_,()]/g, " ").trim();
+  if (term) query = query.ilike("title", `%${term}%`);
 
-  const { data, error } = await query;
+  if (sort === "popular") query = query.order("vote_count", { ascending: false });
+  else if (sort === "replies") query = query.order("answer_count", { ascending: false });
+  else if (sort === "unanswered") query = query.eq("is_answered", false);
+  query = query.order("created_at", { ascending: false });
+
+  const from = (page - 1) * pageSize;
+  const { data, error, count } = await query.range(from, from + pageSize - 1);
   if (error) throw error;
-  return data.map((q) => ({ ...q, answer_count: q.answers?.[0]?.count || 0 }));
+  const rows = data.map((q) => ({ ...q, answer_count: q.answers?.[0]?.count || 0 }));
+  return { rows, total: count ?? 0 };
 }
 
-// also counts as a view
 export async function getQuestionById(questionId: string) {
   const { data, error } = await supabase
     .from("questions")
@@ -72,11 +89,20 @@ export async function getQuestionById(questionId: string) {
     .eq("id", questionId)
     .single();
   if (error) throw error;
+  return data;
+}
+
+export async function countQuestionView(questionId: string) {
+  const { data } = await supabase
+    .from("questions")
+    .select("view_count")
+    .eq("id", questionId)
+    .single();
   await supabase
     .from("questions")
-    .update({ view_count: data.view_count + 1 })
+    .update({ view_count: (data?.view_count || 0) + 1 })
     .eq("id", questionId);
-  return data;
+  return true;
 }
 
 export async function createQuestion(question: Row & { topic_id: string }) {
@@ -136,7 +162,13 @@ export async function getAnswersByQuestion(questionId: string) {
   return data;
 }
 
-type AnswerInput = Row & { question_id: string; author_id: string; content: string };
+type AnswerInput = Row & {
+  question_id: string;
+  author_id: string;
+  content: string;
+  // set when replying to another answer, needs the answer_replies migration
+  parent_id?: string;
+};
 
 export async function createAnswer(answer: AnswerInput) {
   const { data, error } = await supabase.from("answers").insert([answer]).select().single();

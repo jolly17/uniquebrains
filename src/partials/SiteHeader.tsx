@@ -1,0 +1,138 @@
+import { Menu } from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+
+import admissionTickets from "@iconify-icons/fluent-emoji-flat/admission-tickets";
+import Emoji from "@/components/Emoji";
+import { ModeToggle } from "@/components/mode-toggle";
+import { SensoryToggle } from "@/components/sensory-toggle";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useAuth } from "@/context/AuthContext";
+import { SECTIONS } from "@/lib/sections";
+import { PILL, TEXT_LINK } from "@/lib/styles";
+import { cn } from "@/lib/utils";
+
+const navLink = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    "py-1 text-lg font-bold decoration-[3px] underline-offset-8 hover:underline",
+    isActive && "underline",
+  );
+
+export function BrandLink() {
+  return (
+    <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="UniqueBrains home">
+      <img src="/Uniquebrains-mascot.png" alt="" className="h-11 w-auto" />
+      <img src="/uniquebrains-wordmark.png" alt="UniqueBrains" className="h-6 w-auto" />
+    </Link>
+  );
+}
+
+function BenefitsBanner({ signedIn }: { signedIn: boolean }) {
+  return (
+    <div className="flex items-center justify-center gap-3 bg-primary px-4 py-2.5 text-center text-primary-foreground calm:bg-muted calm:text-foreground">
+      <Emoji icon={admissionTickets} size={22} className="focus-mode:hidden" />
+      <span>Discounts and free carer tickets for disabled people and families.</span>
+      <Link to={signedIn ? "/benefits" : "/login"} className={TEXT_LINK}>
+        {signedIn ? "See them" : "Sign in to see them"}
+      </Link>
+    </div>
+  );
+}
+
+export function SiteHeader() {
+  const { user, profile, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const links = [
+    ...SECTIONS.map((s) => ({ to: s.path, label: s.label })),
+    ...(profile?.role === "admin" ? [{ to: "/admin", label: "Admin" }] : []),
+  ];
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
+
+  const account = user ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="secondary" className={cn(PILL, "min-w-24 border-2 border-edge")}>
+          {profile?.first_name || profile?.full_name?.split(" ")[0] || "Account"}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <Link to="/courses/my-courses">My courses</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/profile">Profile</Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={handleLogout}>Log out</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : (
+    <div className="flex items-center gap-4">
+      <Link to="/login" className={cn(TEXT_LINK, "whitespace-nowrap")}>
+        Sign in
+      </Link>
+      <Button asChild className={cn(PILL, "whitespace-nowrap")}>
+        <Link to="/register">Join free</Link>
+      </Button>
+    </div>
+  );
+
+  return (
+    <header className="sticky top-0 z-50 bg-background">
+      <BenefitsBanner signedIn={!!user} />
+
+      <div className="mx-auto flex max-w-page items-center gap-6 px-6 py-3 md:px-12 xl:gap-8">
+        <BrandLink />
+
+        <nav aria-label="Main" className="hidden flex-1 items-center gap-5 xl:flex xl:gap-6">
+          {links.map((l) => (
+            <NavLink key={l.to} to={l.to} className={navLink}>
+              {l.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="ml-auto hidden items-center gap-4 xl:flex">
+          <ModeToggle />
+          <SensoryToggle />
+          {account}
+        </div>
+
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="ml-auto xl:hidden" aria-label="Open menu">
+              <Menu className="size-6" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="right" className="gap-6 p-6">
+            <SheetTitle className="sr-only">Menu</SheetTitle>
+            <nav aria-label="Main" className="flex flex-col gap-3">
+              {links.map((l) => (
+                <NavLink key={l.to} to={l.to} className={navLink}>
+                  {l.label}
+                </NavLink>
+              ))}
+            </nav>
+            <div className="flex flex-col items-start gap-5">
+              <SensoryToggle />
+              <ModeToggle />
+              {account}
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+    </header>
+  );
+}

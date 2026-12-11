@@ -1,8 +1,9 @@
 import type { FormEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import BackButton from "@/components/BackButton";
-import { BTN_CANCEL, BTN_SUBMIT } from "@/lib/styles";
+import { PageField } from "@/components/page/PageField";
+import { Button } from "@/components/ui/button";
+import { CARD, PILL, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 // page shell for the ask-question and create-topic forms
@@ -28,36 +29,36 @@ export default function CommunityForm({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#f8f9fa] px-5 py-10 max-md:px-4 max-md:py-5 dark:bg-[#111827]">
-      <div className="mx-auto max-w-[800px]">
-        <div className="mb-8">
-          <BackButton to={back.to} label={back.label} />
-          <h1 className="mb-2 text-[32px] font-bold text-[#1a1a1a] dark:text-[#f9fafb]">{title}</h1>
-          <p className="text-[16px] text-[#666] dark:text-[#9ca3af]">{subtitle}</p>
-        </div>
-
-        <form
-          onSubmit={onSubmit}
-          className="rounded-2xl bg-white p-10 shadow-[0_4px_20px_rgba(0,0,0,0.08)] max-md:p-6 dark:bg-[#1f2937] dark:text-[#f9fafb]"
-        >
+    <>
+      <PageField
+        sectionId="community"
+        title={title}
+        description={subtitle}
+        breadcrumbs={[{ label: back.label, path: back.to }, { label: title }]}
+      />
+      <div className="mx-auto max-w-3xl px-6 py-10">
+        <form onSubmit={onSubmit} className={cn(CARD, "p-6 md:p-10")}>
           {error && (
-            <div className="mt-1 mb-6 rounded-lg border border-[#fecaca] bg-[#fee] px-4 py-3 text-[14px] text-[#ef4444]">
+            <div
+              role="alert"
+              className="mb-6 rounded-xl border-2 border-destructive px-4 py-3 text-base text-destructive"
+            >
               {error}
             </div>
           )}
 
           {children}
 
-          <div className="mt-8 flex justify-end gap-4 border-t-2 border-[color:light-dark(#f0f0f0,#374151)] pt-6 max-md:flex-col">
-            <Link to={cancelTo} className={cn(BTN_CANCEL, "max-md:w-full max-md:text-center")}>
+          <div className="mt-8 flex items-center justify-end gap-6 border-t border-border pt-6">
+            <Link to={cancelTo} className={cn(TEXT_LINK, "text-base")}>
               Cancel
             </Link>
-            <button type="submit" disabled={submitDisabled} className={BTN_SUBMIT}>
+            <Button type="submit" disabled={submitDisabled} className={PILL}>
               {submitLabel}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
-    </div>
+    </>
   );
 }

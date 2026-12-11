@@ -67,6 +67,42 @@ export async function getResourcesByMilestoneAndLocation({
   return resources;
 }
 
+type Bounds = { north: number; south: number; east: number; west: number };
+
+export async function getResourcesInBounds(milestone: string, b: Bounds) {
+  const { data, error } = await supabase
+    .from("care_resources")
+    .select("*")
+    .eq("milestone", milestone)
+    .gte("lat", b.south)
+    .lte("lat", b.north)
+    .gte("lng", b.west)
+    .lte("lng", b.east);
+  if (error) {
+    throw handleSupabaseError(error, {
+      operation: "getResourcesInBounds",
+      table: "care_resources",
+    });
+  }
+  return (data ?? []).map((r) => ({
+    ...r,
+    coordinates: r.lat && r.lng ? { lat: r.lat, lng: r.lng } : null,
+  }));
+}
+
+// distinct tags or conditions used by a milestone's resources, for the filter chips
+export async function getFilterValues(milestone: string, column: "tags" | "condition") {
+  const { data, error } = await supabase
+    .from("care_resources")
+    .select(column)
+    .eq("milestone", milestone);
+  if (error) {
+    throw handleSupabaseError(error, { operation: "getFilterValues", table: "care_resources" });
+  }
+  const rows = data as unknown as Record<string, string[] | null>[];
+  return [...new Set(rows.flatMap((r) => r[column] ?? []))].sort();
+}
+
 type AddressFields = {
   address: string;
   city?: string | null;

@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import { Loader2, MapPin, X } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PILL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
@@ -13,9 +18,6 @@ type Props = {
   placeholder?: string;
   showGeolocation?: boolean;
 };
-
-const SPINNER =
-  "inline-block size-4 animate-[spin_0.6s_linear_infinite] rounded-full border-2 border-[#e0e0e0] border-t-[#4a90e2] motion-reduce:animate-none motion-reduce:border-r-[#4a90e2]";
 
 const GEO_ERRORS: Record<number, string> = {
   1: "Location access denied. Please enter an address manually.",
@@ -160,9 +162,9 @@ export default function LocationSearch({
   };
 
   return (
-    <div className="relative w-full max-w-[500px] max-md:max-w-full">
+    <div className="relative w-full">
       <div className="relative mb-3 flex items-center">
-        <input
+        <Input
           ref={inputRef}
           type="text"
           placeholder={placeholder}
@@ -180,58 +182,53 @@ export default function LocationSearch({
           aria-autocomplete="list"
           aria-controls="location-suggestions"
           aria-expanded={open}
-          className="w-full rounded-lg border-2 border-[#e0e0e0] bg-white py-3 pr-10 pl-4 text-[1rem] transition-[border-color,box-shadow] duration-200 outline-none placeholder:text-[#999] focus:border-[#4a90e2] focus:shadow-[0_0_0_3px_rgba(74,144,226,0.1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a90e2] motion-reduce:transition-none max-md:py-[0.65rem] max-md:pl-[0.85rem] max-md:text-[0.95rem]"
+          className="h-auto rounded-full border-2 border-edge bg-card px-4 py-2.5 pr-10 text-base md:text-base"
         />
         {loading && (
-          <div
-            aria-live="polite"
-            className="pointer-events-none absolute right-4 flex items-center"
-          >
-            <span className={SPINNER} />
-          </div>
+          <Loader2
+            aria-hidden
+            className="absolute right-4 size-4 animate-spin motion-reduce:animate-none"
+          />
         )}
         {query && !loading && (
           <button
             type="button"
             onClick={clear}
             aria-label="Clear search"
-            className="absolute right-3 flex cursor-pointer items-center justify-center border-none bg-transparent p-1 text-[1.25rem] leading-none text-[#999] transition-colors duration-200 hover:text-[#333] focus:rounded focus:outline-2 focus:outline-offset-2 focus:outline-[#4a90e2] motion-reduce:transition-none"
+            className="absolute right-3 cursor-pointer p-1 text-muted-foreground hover:text-foreground"
           >
-            ✕
+            <X aria-hidden className="size-4" />
           </button>
         )}
       </div>
 
-      <button
+      <Button
         type="button"
         onClick={useMyLocation}
         disabled={locating}
         aria-label="Use my current location"
-        className={cn(
-          "flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-[#4a90e2] bg-[#f0f7ff] px-4 py-3 text-[0.95rem] font-medium text-[#4a90e2] [transition:background-color_0.2s_ease,transform_0.1s_ease] focus:outline-2 focus:outline-offset-2 focus:outline-[#4a90e2] enabled:hover:-translate-y-px enabled:hover:bg-[#e3f2ff] enabled:active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none max-md:px-[0.85rem] max-md:py-[0.65rem] max-md:text-[0.9rem]",
-          !showGeolocation && "hidden",
-        )}
+        className={cn(PILL, "w-full", !showGeolocation && "hidden")}
       >
         {locating ? (
           <>
-            <span className={SPINNER} />
+            <Loader2 aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
             <span>Getting location...</span>
           </>
         ) : (
           <>
-            <span className="text-[1.1rem]">📍</span>
+            <MapPin aria-hidden className="size-4" />
             <span>Use My Location</span>
           </>
         )}
-      </button>
+      </Button>
 
       {error && (
-        <div
+        <p
           role="alert"
-          className="mt-2 rounded-md border border-[#ffcccc] bg-[#fff3f3] p-3 text-[0.9rem] leading-[1.4] text-[#d32f2f]"
+          className="mt-2 rounded-xl border-2 border-destructive bg-card p-3 text-base"
         >
           {error}
-        </div>
+        </p>
       )}
 
       {open && suggestions.length > 0 && (
@@ -239,7 +236,7 @@ export default function LocationSearch({
           ref={listRef}
           id="location-suggestions"
           role="listbox"
-          className="absolute top-[calc(100%+0.5rem)] right-0 left-0 z-[1000] m-0 max-h-[300px] list-none overflow-y-auto rounded-lg border border-[#e0e0e0] bg-white p-0 shadow-[0_4px_12px_rgba(0,0,0,0.1)] max-md:max-h-[250px]"
+          className="absolute top-[calc(100%+0.5rem)] right-0 left-0 z-[1000] m-0 max-h-72 list-none overflow-y-auto rounded-2xl border-2 border-edge bg-popover p-1 text-popover-foreground"
         >
           {suggestions.map((s, i) => (
             <li
@@ -248,14 +245,12 @@ export default function LocationSearch({
               aria-selected={i === selected}
               onClick={() => pick(s)}
               className={cn(
-                "flex cursor-pointer items-start gap-3 border-b border-[#f5f5f5] px-4 py-3 transition-colors duration-150 last:border-b-0 hover:bg-[#f0f7ff] motion-reduce:transition-none max-md:px-[0.85rem] max-md:py-[0.65rem]",
-                i === selected && "bg-[#f0f7ff]",
+                "flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2 hover:bg-muted",
+                i === selected && "bg-muted",
               )}
             >
-              <span className="mt-[0.1rem] shrink-0 text-[1rem]">📍</span>
-              <span className="flex-1 text-[0.9rem] leading-[1.4] text-[#333] max-md:text-[0.85rem]">
-                {s.display_name}
-              </span>
+              <MapPin aria-hidden className="mt-1 size-4 shrink-0" />
+              <span className="flex-1 text-base leading-snug">{s.display_name}</span>
             </li>
           ))}
         </ul>

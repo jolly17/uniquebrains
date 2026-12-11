@@ -130,10 +130,24 @@ export default function App() {
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/role-selection" element={<RoleSelection />} />
 
-          <Route path="/" element={<Layout />}>
+          {/* redesigned pages, full-bleed bands */}
+          <Route element={<Layout wide />}>
             <Route index element={<LandingPage />} />
             <Route path="courses" element={<Courses />} />
             <Route path="courses/:courseId" element={<CourseDetail />} />
+            <Route path="content" element={<Content />} />
+            <Route path="content/neurodiversity" element={<Neurodiversity />} />
+            <Route path="content/sensory-differences" element={<SensoryDifferences />} />
+            <Route path="content/hygiene-guide" element={<HygieneGuide />} />
+            <Route path="community" element={<Community />} />
+            <Route path="community/:slug" element={<TopicDetail />} />
+            <Route path="community/:slug/question/:id" element={<QuestionDetail />} />
+            <Route path="care" element={<CareTimeline />} />
+            <Route path="care/:milestone" element={<MilestonePage />} />
+            <Route path="benefits" element={guard(<Benefits />)} />
+          </Route>
+
+          <Route element={<Layout />}>
             <Route path="instructor/:instructorId" element={<InstructorProfile />} />
             <Route path="courses/:courseId/edit" element={guard(<EditCourse />)} />
             <Route path="courses/my-courses" element={guard(<MyCoursesUnified />)} />
@@ -141,19 +155,10 @@ export default function App() {
             <Route path="marketplace" element={to("/courses")} />
             <Route path="privacy-policy" element={<PrivacyPolicy />} />
             <Route path="terms-of-service" element={<TermsOfService />} />
-            <Route path="content" element={<Content />} />
-            <Route path="content/neurodiversity" element={<Neurodiversity />} />
-            <Route path="content/sensory-differences" element={<SensoryDifferences />} />
-            <Route path="content/hygiene-guide" element={<HygieneGuide />} />
             <Route path="neurodiversity" element={to("/content")} />
-            <Route path="community" element={<Community />} />
             <Route path="community/create-topic" element={<CreateTopic />} />
-            <Route path="community/:slug" element={<TopicDetail />} />
             <Route path="community/:slug/ask" element={<AskQuestion />} />
-            <Route path="community/:slug/question/:id" element={<QuestionDetail />} />
 
-            <Route path="care" element={<CareTimeline />} />
-            <Route path="care/:milestone" element={<MilestonePage />} />
             <Route
               path="care/:milestone/:resourceId"
               element={
@@ -163,7 +168,6 @@ export default function App() {
               }
             />
 
-            <Route path="benefits" element={guard(<Benefits />)} />
 
             <Route path="teach">
               <Route path="dashboard" element={to("/courses/my-courses?tab=teach")} />

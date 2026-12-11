@@ -1,32 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import {
-  AUTH_FORM,
-  AUTH_GROUP,
-  AUTH_INPUT,
-  AUTH_LINK,
-  AUTH_SUBTITLE,
-  AUTH_TITLE,
-  AuthFooter,
-  AuthShell,
-  AuthStatus,
-} from "@/components/AuthShell";
+import { AuthError, AuthField, AuthNote, AuthShell } from "@/components/AuthShell";
+import { Button } from "@/components/ui/button";
 import { updatePassword } from "@/lib/auth";
-import { BTN_PRIMARY, ERROR_BOX, FORM_LABEL } from "@/lib/styles";
+import { PILL } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
-import { cn } from "@/lib/utils";
-
-const FULL_LINK = cn(BTN_PRIMARY, "block w-full p-3.5 text-center no-underline max-md:py-3");
-
-const footer = (
-  <AuthFooter>
-    Remember your password?{" "}
-    <Link to="/login" className={AUTH_LINK}>
-      Sign in
-    </Link>
-  </AuthFooter>
-);
 
 export default function ResetPassword() {
   const [password, setPassword] = useState("");
@@ -84,98 +63,78 @@ export default function ResetPassword() {
     }
   };
 
+  const back = { text: "Remember your password?", label: "Sign in", to: "/login" };
+
   if (expired) {
     return (
-      <AuthShell logo>
-        <AuthStatus
-          icon="⚠️"
-          title="Invalid or Expired Link"
-          message="This password reset link is invalid or has expired. Please request a new one."
-        >
-          <div className="mb-6">
-            <Link to="/forgot-password" className={FULL_LINK}>
-              Request New Link
-            </Link>
-          </div>
-          {footer}
-        </AuthStatus>
+      <AuthShell title="Invalid or expired link" switchTo={back}>
+        <AuthNote>
+          This password reset link is invalid or has expired. Please request a new one.
+        </AuthNote>
+        <Button asChild className={`${PILL} w-full`}>
+          <Link to="/forgot-password">Request new link</Link>
+        </Button>
       </AuthShell>
     );
   }
 
   if (!ready) {
     return (
-      <AuthShell logo>
-        <AuthStatus
-          icon="⏳"
-          title="Verifying Link..."
-          message="Please wait while we verify your password reset link."
-        />
+      <AuthShell title="Verifying link..." switchTo={back}>
+        <AuthNote>Please wait while we verify your password reset link.</AuthNote>
       </AuthShell>
     );
   }
 
   if (success) {
     return (
-      <AuthShell logo>
-        <AuthStatus
-          icon="✅"
-          title="Password Updated!"
-          message="Your password has been successfully reset. You'll be redirected to the login page shortly."
-        >
-          <div className="mb-6">
-            <Link to="/login" className={FULL_LINK}>
-              Sign In Now
-            </Link>
-          </div>
-        </AuthStatus>
+      <AuthShell title="Password updated" switchTo={back}>
+        <AuthNote>
+          Your password has been successfully reset. You'll be redirected to the login page shortly.
+        </AuthNote>
+        <Button asChild className={`${PILL} w-full`}>
+          <Link to="/login">Sign in now</Link>
+        </Button>
       </AuthShell>
     );
   }
 
-  const input = (
-    id: string,
-    label: string,
-    value: string,
-    set: (v: string) => void,
-    autoFocus = false,
-  ) => (
-    <div className={AUTH_GROUP}>
-      <label htmlFor={id} className={FORM_LABEL}>
-        {label}
-      </label>
-      <input
-        id={id}
-        type="password"
-        value={value}
-        onChange={(e) => set(e.target.value)}
-        required
-        placeholder="••••••••"
-        minLength={8}
-        autoFocus={autoFocus}
-        className={AUTH_INPUT}
-      />
-    </div>
-  );
-
   return (
-    <AuthShell logo>
-      <h2 className={AUTH_TITLE}>Reset Your Password</h2>
-      <p className={AUTH_SUBTITLE}>
-        Enter your new password below. Make sure it's at least 8 characters long.
-      </p>
+    <AuthShell
+      title="Reset your password"
+      subtitle="Enter your new password below. Make sure it's at least 8 characters long."
+      switchTo={back}
+    >
+      <AuthError>{error}</AuthError>
 
-      {error && <div className={ERROR_BOX}>{error}</div>}
-
-      <form onSubmit={submit} className={AUTH_FORM}>
-        {input("newPassword", "New Password", password, setPassword, true)}
-        {input("confirmPassword", "Confirm New Password", confirm, setConfirm)}
-        <button type="submit" disabled={loading} className={cn(BTN_PRIMARY, "w-full")}>
-          {loading ? "Updating..." : "Reset Password"}
-        </button>
+      <form onSubmit={submit} className="flex flex-col gap-5">
+        <AuthField
+          id="newPassword"
+          label="New password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          placeholder="••••••••"
+          minLength={8}
+          autoFocus
+          autoComplete="new-password"
+        />
+        <AuthField
+          id="confirmPassword"
+          label="Confirm new password"
+          type="password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          required
+          placeholder="••••••••"
+          minLength={8}
+          autoComplete="new-password"
+        />
+        <Button type="submit" disabled={loading} className={PILL}>
+          {loading ? "Updating..." : "Reset password"}
+        </Button>
       </form>
-
-      {footer}
     </AuthShell>
   );
 }

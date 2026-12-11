@@ -1,30 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
 
-import {
-  AUTH_FORM,
-  AUTH_GROUP,
-  AUTH_INPUT,
-  AUTH_LINK,
-  AUTH_SUBTITLE,
-  AUTH_TITLE,
-  AuthFooter,
-  AuthShell,
-  AuthStatus,
-  STATUS_INSTRUCTIONS,
-} from "@/components/AuthShell";
+import { AuthError, AuthField, AuthNote, AuthShell } from "@/components/AuthShell";
+import { Button } from "@/components/ui/button";
 import { resetPassword } from "@/lib/auth";
-import { BTN_PRIMARY, BTN_SECONDARY, ERROR_BOX, FORM_LABEL } from "@/lib/styles";
-import { cn } from "@/lib/utils";
-
-const footer = (
-  <AuthFooter>
-    Remember your password?{" "}
-    <Link to="/login" className={AUTH_LINK}>
-      Sign in
-    </Link>
-  </AuthFooter>
-);
+import { PILL } from "@/lib/styles";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -53,70 +32,54 @@ export default function ForgotPassword() {
     }
   };
 
+  const back = { text: "Remember your password?", label: "Sign in", to: "/login" };
+
   if (success) {
     return (
-      <AuthShell logo>
-        <AuthStatus
-          icon="📧"
-          title="Check Your Email"
-          message={
-            <>
-              We've sent a password reset link to <strong>{email}</strong>
-            </>
-          }
+      <AuthShell title="Check your email" switchTo={back}>
+        <AuthNote>
+          We've sent a password reset link to <strong>{email}</strong>. Click the link in the email
+          to reset your password. The link will expire in 1 hour. If you don't see the email, check
+          your spam folder.
+        </AuthNote>
+        <Button
+          variant="secondary"
+          className={`${PILL} w-full`}
+          onClick={() => {
+            setSuccess(false);
+            setEmail("");
+          }}
         >
-          <p className={STATUS_INSTRUCTIONS}>
-            Click the link in the email to reset your password. The link will expire in 1 hour. If
-            you don't see the email, check your spam folder.
-          </p>
-          <div className="mb-6">
-            <button
-              onClick={() => {
-                setSuccess(false);
-                setEmail("");
-              }}
-              className={cn(BTN_SECONDARY, "w-full")}
-            >
-              Send Another Link
-            </button>
-          </div>
-          {footer}
-        </AuthStatus>
+          Send another link
+        </Button>
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell logo>
-      <h2 className={AUTH_TITLE}>Forgot Password?</h2>
-      <p className={AUTH_SUBTITLE}>
-        No worries! Enter your email address and we'll send you a link to reset your password.
-      </p>
+    <AuthShell
+      title="Forgot password?"
+      subtitle="No worries! Enter your email address and we'll send you a link to reset your password."
+      switchTo={back}
+    >
+      <AuthError>{error}</AuthError>
 
-      {error && <div className={ERROR_BOX}>{error}</div>}
-
-      <form onSubmit={submit} className={AUTH_FORM}>
-        <div className={AUTH_GROUP}>
-          <label htmlFor="email" className={FORM_LABEL}>
-            Email Address
-          </label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            placeholder="your@email.com"
-            autoFocus
-            className={AUTH_INPUT}
-          />
-        </div>
-        <button type="submit" disabled={loading} className={cn(BTN_PRIMARY, "w-full")}>
-          {loading ? "Sending..." : "Send Reset Link"}
-        </button>
+      <form onSubmit={submit} className="flex flex-col gap-5">
+        <AuthField
+          id="email"
+          label="Email address"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          placeholder="your@email.com"
+          autoFocus
+          autoComplete="email"
+        />
+        <Button type="submit" disabled={loading} className={PILL}>
+          {loading ? "Sending..." : "Send reset link"}
+        </Button>
       </form>
-
-      {footer}
     </AuthShell>
   );
 }

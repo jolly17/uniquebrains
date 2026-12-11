@@ -1,21 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import {
-  AUTH_FORM,
-  AUTH_GROUP,
-  AUTH_INPUT,
-  AUTH_LINK,
-  AUTH_SUBTITLE,
-  AUTH_TITLE,
-  AuthFooter,
-  AuthShell,
-  Divider,
-} from "@/components/AuthShell";
+import { AuthError, AuthField, AuthShell, Divider } from "@/components/AuthShell";
+import { Button } from "@/components/ui/button";
 import { OAuthButton } from "@/components/OAuthButton";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, ERROR_BOX, FORM_LABEL } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { PILL, TEXT_LINK } from "@/lib/styles";
 
 const UNCONFIRMED = "Please verify your email address. Check your inbox for the confirmation link.";
 
@@ -57,69 +47,45 @@ export default function Login() {
   };
 
   return (
-    <AuthShell logo>
-      <h2 className={AUTH_TITLE}>Welcome Back</h2>
-      <p className={AUTH_SUBTITLE}>Sign in to continue your learning journey</p>
+    <AuthShell
+      title="Welcome back"
+      subtitle="Sign in to continue your learning journey"
+      switchTo={{ text: "Don't have an account?", label: "Sign up", to: "/register" }}
+    >
+      <AuthError>{error}</AuthError>
 
-      {error && <div className={ERROR_BOX}>{error}</div>}
-
-      <div className="mb-6 flex flex-col gap-3">
-        <OAuthButton provider="google">Continue with Google</OAuthButton>
-      </div>
+      <OAuthButton provider="google">Continue with Google</OAuthButton>
 
       <Divider />
 
-      <form onSubmit={submit} className={AUTH_FORM}>
-        <div className={AUTH_GROUP}>
-          <label htmlFor="email" className={FORM_LABEL}>
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            placeholder="your@email.com"
-            className={AUTH_INPUT}
-          />
-        </div>
-
-        <div className={AUTH_GROUP}>
-          <label htmlFor="password" className={FORM_LABEL}>
-            Password
-          </label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            placeholder="••••••••"
-            className={AUTH_INPUT}
-          />
-        </div>
-
-        <div className="-mt-2 text-right">
-          <Link
-            to="/forgot-password"
-            className="text-[0.875rem] font-medium text-(--primary-color) no-underline hover:underline"
-          >
-            Forgot your password?
-          </Link>
-        </div>
-
-        <button type="submit" className={cn(BTN_PRIMARY, "w-full")}>
-          Sign In
-        </button>
-      </form>
-
-      <AuthFooter>
-        Don't have an account?{" "}
-        <Link to="/register" className={AUTH_LINK}>
-          Sign up
+      <form onSubmit={submit} className="flex flex-col gap-5">
+        <AuthField
+          id="email"
+          label="Email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          placeholder="your@email.com"
+          autoComplete="email"
+        />
+        <AuthField
+          id="password"
+          label="Password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          placeholder="••••••••"
+          autoComplete="current-password"
+        />
+        <Link to="/forgot-password" className={TEXT_LINK}>
+          Forgot your password?
         </Link>
-      </AuthFooter>
+        <Button type="submit" className={PILL}>
+          Sign in
+        </Button>
+      </form>
     </AuthShell>
   );
 }

@@ -1,327 +1,274 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import lotus from "@iconify-icons/fluent-emoji-flat/lotus";
+import sunflower from "@iconify-icons/fluent-emoji-flat/sunflower";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 
-import BackButton from "@/components/BackButton";
+import { useCareFilterValues, useCareResources, useCareResourcesInBounds } from "@/apis/care";
+import Emoji from "@/components/Emoji";
 import type { Bounds, MapCenter } from "@/components/InteractiveMap";
 import type { FoundLocation } from "@/components/LocationSearch";
-import type { Resource } from "@/components/ResourceCard";
+import { PageField } from "@/components/page/PageField";
 import ResourceListings from "@/components/ResourceListings";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
-import { supabase } from "@/lib/supabase";
+import { section } from "@/lib/sections";
+import { CHIP_PILL, HEADING, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import { getResourcesByMilestoneAndLocation } from "@/services/careResourceService";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
-const DROPDOWN = "relative min-w-[200px] max-md:w-full max-md:min-w-auto";
-const DROPDOWN_BTN =
-  "flex w-full cursor-pointer items-center justify-between rounded-lg border-2 border-[#e5e7eb] bg-white px-4 py-3.5 text-left text-[0.95rem] text-[color:light-dark(#000,#e5e7eb)] transition-all duration-200 hover:border-[#7c3aed] dark:border-[#374151] dark:bg-[#1f2937]";
-const MENU =
-  "absolute top-full right-0 left-0 z-[1100] mt-2 max-h-[300px] overflow-y-auto rounded-lg border-2 border-[#e5e7eb] bg-white p-2 shadow-[0_4px_12px_rgba(0,0,0,0.15)] dark:border-[#374151] dark:bg-[#1f2937]";
-const MENU_ACTION =
-  "flex-1 cursor-pointer rounded-sm border border-[#d1d5db] bg-[#f3f4f6] p-2 text-[0.85rem] font-medium text-[#374151] transition-all duration-200 hover:border-[#9ca3af] hover:bg-[#e5e7eb] active:scale-[0.98]";
-
-type FilterProps = {
-  noun: string;
-  label: string;
-  options: string[];
-  selected: string[];
-  onChange: (next: string[]) => void;
-};
-
-function FilterDropdown({ noun, label, options, selected, onChange }: FilterProps) {
-  const [open, setOpen] = useState(false);
-  const toggle = (o: string) =>
-    onChange(selected.includes(o) ? selected.filter((s) => s !== o) : [...selected, o]);
-
-  return (
-    <div className={DROPDOWN}>
-      <button
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        aria-label={`Filter by ${label}. ${selected.length} ${noun} selected`}
-        className={DROPDOWN_BTN}
-      >
-        {selected.length > 0 ? `${selected.length} ${noun} selected` : `Filter by ${label}...`}
-        <span aria-hidden="true" className="text-[0.75rem] text-[#6b7280]">
-          {open ? "▲" : "▼"}
-        </span>
-      </button>
-
-      {open && (
-        <div className={MENU}>
-          <div className="mb-2 flex gap-2 border-b border-[color:light-dark(#e5e7eb,#374151)] p-2">
-            <button type="button" onClick={() => onChange(options)} className={MENU_ACTION}>
-              Select All
-            </button>
-            <button type="button" onClick={() => onChange([])} className={MENU_ACTION}>
-              Clear All
-            </button>
-          </div>
-          {options.map((o) => (
-            <label
-              key={o}
-              className="mb-0 flex cursor-pointer items-center gap-2 rounded-sm p-2 transition-colors duration-200 select-none hover:bg-[#f9fafb] dark:hover:bg-[#374151]"
-            >
-              <input
-                type="checkbox"
-                checked={selected.includes(o)}
-                onChange={() => toggle(o)}
-                aria-label={`Filter by ${o}`}
-                className="size-4 cursor-pointer"
-              />
-              <span className="text-[0.9rem] text-[color:light-dark(#374151,#e5e7eb)]">{o}</span>
-            </label>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const uniqueValues = async (milestone: string, column: "tags" | "condition") => {
-  const { data, error } = await supabase
-    .from("care_resources")
-    .select(column)
-    .eq("milestone", milestone);
-  if (error) throw error;
-  return [
-    ...new Set((data as Record<string, string[] | null>[]).flatMap((r) => r[column] ?? [])),
-  ].sort();
-};
-
-const withCoords = (r: Resource & { lat?: number; lng?: number }) => ({
-  ...r,
-  coordinates: r.lat && r.lng ? { lat: r.lat, lng: r.lng } : null,
-});
+const FILTERS = [
+  { param: "tag", label: "Filter by tags", column: "tags" },
+  { param: "condition", label: "Filter by condition", column: "condition" },
+] as const;
 
 export default function MilestonePage() {
   const { milestone = "" } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const info = MILESTONES.find((m) => m.id === milestone) || MILESTONES[0];
 
-  const [country, setCountry] = useState("US");
-  const [resources, setResources] = useState<Resource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
-  const [availableTags, setAvailableTags] = useState<string[]>([]);
-  const [conditions, setConditions] = useState<string[]>([]);
-  const [availableConditions, setAvailableConditions] = useState<string[]>([]);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const moveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const countryCode = params.get("country") ?? COUNTRIES[0].code;
+  const country = COUNTRIES.find((c) => c.code === countryCode) ?? COUNTRIES[0];
+  const search = params.get("q") ?? "";
+  const picked = { tag: params.getAll("tag"), condition: params.getAll("condition") };
 
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [bounds, setBounds] = useState<Bounds | null>(null);
   const [mapCenter, setMapCenter] = useState<MapCenter>(() => {
-    const lat = searchParams.get("lat");
-    const lng = searchParams.get("lng");
-    const zoom = searchParams.get("zoom");
+    const lat = params.get("lat");
+    const lng = params.get("lng");
+    const zoom = params.get("zoom");
     if (lat && lng)
       return { lat: parseFloat(lat), lng: parseFloat(lng), zoom: zoom ? parseInt(zoom) : 13 };
-    return { lat: 39.8283, lng: -98.5795, zoom: 4 };
+    return { lat: country.center[0], lng: country.center[1], zoom: country.zoom };
   });
 
-  const fetchResources = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setResources(await getResourcesByMilestoneAndLocation({ milestone, radiusMiles: 50 }));
-    } catch (err) {
-      console.error("Error fetching resources:", err);
-      setError((err as Error).message || "Failed to load resources");
-      setResources([]);
-    } finally {
-      setLoading(false);
-    }
+  const list = useCareResources(info.id);
+  const inBounds = useCareResourcesInBounds(info.id, bounds);
+  const filterValues = {
+    tag: useCareFilterValues(info.id, "tags").data ?? [],
+    condition: useCareFilterValues(info.id, "condition").data ?? [],
   };
-
-  const fetchInBounds = async (b: Bounds) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const { data, error } = await supabase
-        .from("care_resources")
-        .select("*")
-        .eq("milestone", milestone)
-        .gte("lat", b.south)
-        .lte("lat", b.north)
-        .gte("lng", b.west)
-        .lte("lng", b.east);
-      if (error) throw error;
-      setResources((data ?? []).map(withCoords));
-    } catch (err) {
-      console.error("Error fetching resources in bounds:", err);
-      setError((err as Error).message || "Failed to load resources");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const resources = inBounds.data ?? list.data ?? [];
+  const error = list.error ?? inBounds.error;
 
   useEffect(() => {
-    if (!milestone) return;
-    let live = true;
-    getResourcesByMilestoneAndLocation({ milestone, radiusMiles: 50 })
-      .then((data: Resource[]) => live && setResources(data))
-      .catch((err) => {
-        console.error("Error fetching resources:", err);
-        if (live) setError(err.message || "Failed to load resources");
-      })
-      .finally(() => live && setLoading(false));
-    uniqueValues(milestone, "tags")
-      .then(setAvailableTags)
-      .catch((err) => {
-        console.error("Error fetching tags:", err);
-        setAvailableTags([]);
-      });
-    uniqueValues(milestone, "condition")
-      .then(setAvailableConditions)
-      .catch((err) => {
-        console.error("Error fetching conditions:", err);
-        setAvailableConditions([]);
-      });
-    return () => {
-      live = false;
-    };
-  }, [milestone]);
+    if (error) toast.error(error.message || "Failed to load resources");
+  }, [error]);
+
+  // one place that edits the url, so nothing clobbers the other params
+  const update = (fn: (p: URLSearchParams) => void) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        fn(next);
+        return next;
+      },
+      { replace: true },
+    );
 
   const moveTo = (c: MapCenter) => {
     setMapCenter(c);
-    const params = new URLSearchParams(searchParams);
-    params.set("lat", `${c.lat}`);
-    params.set("lng", `${c.lng}`);
-    params.set("zoom", `${c.zoom || 13}`);
-    setSearchParams(params, { replace: true });
+    update((p) => {
+      p.set("lat", `${c.lat}`);
+      p.set("lng", `${c.lng}`);
+      p.set("zoom", `${c.zoom || 13}`);
+    });
   };
 
   const pickCountry = (code: string) => {
-    setCountry(code);
     const c = COUNTRIES.find((c) => c.code === code);
-    if (c) moveTo({ lat: c.center[0], lng: c.center[1], zoom: c.zoom });
+    if (!c) return;
+    update((p) => p.set("country", code));
+    moveTo({ lat: c.center[0], lng: c.center[1], zoom: c.zoom });
   };
 
-  const onMapMove = (bounds: Bounds, center: MapCenter) => {
-    moveTo(center);
-    clearTimeout(moveTimer.current);
-    moveTimer.current = setTimeout(() => fetchInBounds(bounds), 500);
-  };
+  const setPicked = (param: string, values: string[]) =>
+    update((p) => {
+      p.delete(param);
+      values.forEach((v) => p.append(param, v));
+    });
 
-  const openResource = (id: string) => navigate(`/care/${milestone}/${id}`);
+  const clearFilters = () =>
+    update((p) => {
+      ["q", "tag", "condition"].forEach((k) => p.delete(k));
+    });
+
+  const openResource = (id: string) => navigate(`/care/${info.id}/${id}`);
 
   return (
-    <div className="min-h-screen bg-[color:light-dark(#f9fafb,#111827)]">
-      <div className="border-b border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:border-[#374151] dark:bg-[#1f2937]">
-        <div className="mx-auto max-w-[1800px] p-8 max-md:px-4 max-md:py-6 max-xs:p-4">
-          <BackButton to="/care" label="Back to Care Timeline" variant="filled" />
-          <h1 className="m-0 mb-2 text-[2rem] font-bold text-[color:light-dark(#1f2937,#f9fafb)] max-md:text-[1.75rem]!">
-            {info.title}
-          </h1>
-          <p className="m-0 mb-6 text-[1rem] leading-[1.5] text-[color:light-dark(#6b7280,#9ca3af)] max-md:text-[0.9rem] max-xs:mb-4 max-xs:text-[0.85rem]">
-            {info.description}
-          </p>
+    <>
+      <PageField
+        sectionId="care"
+        title="Your care journey"
+        description="From diagnosis to college and beyond, navigate your care journey with our interactive roadmap. Find therapists, schools, and services that actually work."
+        breadcrumbs={[
+          { label: "Care journey", path: `/care?country=${country.code}` },
+          { label: info.title },
+        ]}
+        emojis={[
+          { icon: sunflower, size: 300, className: "-top-8 -right-14 hidden md:block" },
+          { icon: lotus, size: 140, className: "right-80 -bottom-8 hidden lg:block" },
+        ]}
+      />
 
-          <div className="flex max-w-full items-center gap-4 max-md:flex-col max-md:items-stretch max-md:gap-3">
-            <div className="relative max-w-[400px] flex-1 max-md:max-w-full">
-              <input
-                type="text"
-                placeholder="Search resources by name, description, or tags..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label="Search resources"
-                className="w-full rounded-lg border-2 border-[#e5e7eb] bg-white py-3.5 pr-10 pl-4 text-[0.95rem] transition-all duration-200 placeholder:text-[#9ca3af] focus:border-[#7c3aed] focus:shadow-[0_0_0_3px_rgba(124,58,237,0.1)] focus:outline-none"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  aria-label="Clear resource search"
-                  className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer border-none bg-transparent p-1 text-[1.25rem] leading-none text-[#6b7280] transition-colors duration-200 hover:text-[#374151] focus:rounded focus:outline-2 focus:outline-offset-2 focus:outline-[#7c3aed]"
+      <nav aria-label="Care roadmap" className={cn(section("care").field, "overflow-x-auto pb-12")}>
+        <ol className="relative mx-auto grid max-w-page min-w-[640px] grid-cols-7 gap-2 px-6 md:px-12">
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-[calc(100%/14+3rem)] top-[17px] h-[3px] bg-foreground/35"
+          />
+          {MILESTONES.map((m) => {
+            const on = m.id === info.id;
+            return (
+              <li key={m.id} className="flex justify-center">
+                <Link
+                  to={`${m.path}?country=${country.code}`}
+                  aria-current={on ? "step" : undefined}
+                  className="relative flex flex-col items-center gap-2.5 px-1"
                 >
-                  ✕
-                </button>
-              )}
+                  <span
+                    className={cn(
+                      "grid size-9 place-items-center rounded-full border-[3px] border-edge text-lg font-extrabold",
+                      on ? "bg-foreground text-background" : "bg-card",
+                    )}
+                  >
+                    {m.order}
+                  </span>
+                  <Emoji icon={m.icon} size={44} />
+                  <span
+                    className={cn(
+                      "text-center text-lg font-bold",
+                      on && "underline decoration-3 underline-offset-[6px]",
+                    )}
+                  >
+                    {m.title}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
+      <section className="mx-auto max-w-page px-6 py-14 md:px-12">
+        <div className="flex items-center gap-4">
+          <Emoji icon={info.icon} />
+          <h2 className={HEADING}>{info.title}</h2>
+        </div>
+        <p className="mt-3 max-w-[60ch] text-xl leading-relaxed text-muted-foreground">
+          {info.description}
+        </p>
+
+        <div className="mt-8 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-5">
+            <div className="relative w-full max-w-md">
+              <Input
+                type="search"
+                value={search}
+                onChange={(e) =>
+                  update((p) => (e.target.value ? p.set("q", e.target.value) : p.delete("q")))
+                }
+                placeholder="Search resources by name, description, or tags..."
+                aria-label="Search resources"
+                className="h-auto rounded-full border-2 border-border bg-card px-5 py-2.5 text-base md:text-base"
+              />
             </div>
-            <FilterDropdown
-              noun="tags"
-              label="tags"
-              options={availableTags}
-              selected={tags}
-              onChange={setTags}
-            />
-            <FilterDropdown
-              noun="conditions"
-              label="condition"
-              options={availableConditions}
-              selected={conditions}
-              onChange={setConditions}
-            />
-            <div
-              role="group"
+            <ToggleGroup
+              type="single"
+              value={country.code}
+              onValueChange={(v) => v && pickCountry(v)}
               aria-label="Select country"
-              className="flex flex-wrap gap-2 max-md:justify-center max-xs:gap-1"
+              className="rounded-full bg-muted p-1"
             >
               {COUNTRIES.map((c) => (
-                <button
+                <ToggleGroupItem
                   key={c.code}
-                  onClick={() => pickCountry(c.code)}
-                  title={c.name}
+                  value={c.code}
                   aria-label={`View resources in ${c.name}`}
-                  aria-pressed={country === c.code}
-                  className={cn(
-                    "cursor-pointer rounded-lg border-2 border-[#e5e7eb] bg-white p-2 text-[1.5rem] leading-none transition-all duration-200 hover:scale-110 hover:border-[#7c3aed] focus:outline-2 focus:outline-offset-2 focus:outline-[#7c3aed] max-md:p-[0.4rem] max-md:text-[1.25rem] max-xs:p-[0.35rem] max-xs:text-[1.1rem]",
-                    country === c.code && "border-[#7c3aed] bg-[#f2efff]",
-                  )}
+                  className={cn(CHIP_PILL, "border-0 px-4 py-1.5 text-base")}
                 >
-                  {c.flag}
-                </button>
+                  {c.flag} {c.name}
+                </ToggleGroupItem>
               ))}
-            </div>
+            </ToggleGroup>
           </div>
-        </div>
-      </div>
 
-      <div className="mx-auto grid min-h-[calc(100vh-200px)] max-w-[1800px] grid-cols-[1fr_400px] gap-8 p-8 max-[1400px]:grid-cols-[1fr_350px] max-lg:grid-cols-1 max-lg:gap-6 max-md:gap-4 max-md:p-4">
-        <div className="min-w-0 max-lg:order-2">
+          {FILTERS.map(({ param, label }) =>
+            filterValues[param].length > 0 ? (
+              <div key={param} className="flex flex-wrap items-center gap-3">
+                <strong className="text-base">{label}</strong>
+                <ToggleGroup
+                  type="multiple"
+                  value={picked[param]}
+                  onValueChange={(v) => setPicked(param, v)}
+                  aria-label={label}
+                  className="flex-wrap gap-2"
+                >
+                  {filterValues[param].map((v) => (
+                    <ToggleGroupItem
+                      key={v}
+                      value={v}
+                      className={cn(CHIP_PILL, "border-2 border-edge px-3.5 py-1 text-base")}
+                    >
+                      {v}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </div>
+            ) : null,
+          )}
+          {(search || picked.tag.length > 0 || picked.condition.length > 0) && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className={cn(TEXT_LINK, "w-fit text-base")}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+
+        <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
           <ResourceListings
             resources={resources}
-            loading={loading}
-            milestoneInfo={info}
+            loading={list.isLoading && !inBounds.data}
+            icon={info.icon}
             onResourceClick={openResource}
             searchQuery={search}
-            selectedTags={tags}
-            selectedConditions={conditions}
+            selectedTags={picked.tag}
+            selectedConditions={picked.condition}
             hoveredResourceId={hoveredId}
             onResourceHover={setHoveredId}
-            onClearFilters={() => {
-              setSearch("");
-              setTags([]);
-              setConditions([]);
-            }}
+            onClearFilters={clearFilters}
           />
-        </div>
 
-        <aside
-          role="complementary"
-          aria-label="Interactive map"
-          className="sticky top-[100px] h-fit max-h-[calc(100vh-250px)] rounded-xl bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.1)] max-lg:relative max-lg:top-0 max-lg:order-1 max-lg:max-h-none max-md:p-4 dark:bg-[#1f2937]"
-        >
-          <div className="h-[600px] overflow-hidden rounded-lg shadow-[0_2px_8px_rgba(0,0,0,0.1)] max-[1400px]:h-[500px] max-lg:h-[400px] max-md:h-[70vh] max-md:min-h-[500px] max-xs:h-[60vh] max-xs:min-h-[400px]">
+          <aside
+            aria-label="Interactive map"
+            className="h-[480px] max-lg:order-first lg:sticky lg:top-6 lg:h-[680px]"
+          >
             <Suspense
               fallback={
                 <>
                   <p role="status" className="sr-only">
                     Loading map...
                   </p>
-                  <Skeleton aria-hidden="true" className="size-full rounded-lg" />
+                  <Skeleton aria-hidden="true" className="size-full rounded-2xl" />
                 </>
               }
             >
               <InteractiveMap
                 resources={resources}
                 mapCenter={mapCenter}
-                onMapMove={onMapMove}
+                onMapMove={(b, c) => {
+                  moveTo(c);
+                  setBounds(b);
+                }}
                 onResourceClick={openResource}
                 onLocationFound={(l: FoundLocation) =>
                   moveTo({ lat: l.lat, lng: l.lng, zoom: l.zoom || 13 })
@@ -330,24 +277,9 @@ export default function MilestonePage() {
                 onMarkerHover={setHoveredId}
               />
             </Suspense>
-          </div>
-        </aside>
-      </div>
-
-      {error && (
-        <div
-          role="alert"
-          className="fixed right-8 bottom-8 z-[1000] max-w-[400px] rounded-lg border-2 border-[#ef4444] bg-[#fee2e2] px-6 py-4 text-center text-(length:--font-size-lg) shadow-[0_4px_12px_rgba(0,0,0,0.15)] max-md:right-4 max-md:bottom-4 max-md:left-4 max-md:max-w-none"
-        >
-          <p className="m-0 mb-3 font-medium text-[#991b1b]">⚠️ {error}</p>
-          <button
-            onClick={fetchResources}
-            className="cursor-pointer rounded-md border-none bg-[#ef4444] px-4 py-2 font-medium text-white transition-colors duration-200 hover:bg-[#dc2626]"
-          >
-            Try Again
-          </button>
+          </aside>
         </div>
-      )}
-    </div>
+      </section>
+    </>
   );
 }

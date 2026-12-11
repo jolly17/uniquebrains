@@ -1,4 +1,25 @@
-// class strings for looks that repeat across pages, ported from the legacy css
+// class strings for looks that repeat across pages
+
+// redesign: white card, ink edge, hard offset shadow (calm flattens it, focus drops it)
+export const CARD = "rounded-3xl border-2 border-edge bg-card text-card-foreground shadow-hard";
+
+// pill button with a pressed lip, goes on a shadcn <Button> or a <Link>
+export const PILL =
+  "inline-flex h-auto items-center justify-center gap-2 rounded-full px-6 py-3 text-base font-bold shadow-[inset_0_-4px_0_rgb(0_0_0/0.3)] calm:shadow-none";
+
+// secondary actions are bold underlined text, not a second button
+export const TEXT_LINK =
+  "font-bold underline decoration-2 underline-offset-4 hover:decoration-4";
+
+// rounded chip with the ink fill when picked, for filters and pickers
+export const CHIP_PILL =
+  "rounded-full border border-border px-4 py-2 font-bold data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground";
+
+// big page and section headings
+export const DISPLAY = "text-5xl leading-none font-bold tracking-tight text-balance md:text-7xl";
+export const HEADING = "text-3xl leading-tight font-bold tracking-tight md:text-4xl";
+
+// legacy, ported from the old css. kept until every page is redesigned
 
 // the old .btn-primary as it actually rendered once every stylesheet had its say
 export const BTN_PRIMARY =
@@ -57,10 +78,3 @@ export const CHIP_ON =
 export const PANEL =
   "rounded-xl border border-(--border-color) bg-white p-6 shadow-[0_2px_8px_rgba(0,0,0,0.06)] dark:border-[#374151] dark:bg-[#1f2937] max-md:p-4";
 
-// benefit card and dialog picture header
-export const BENEFIT_PIC = "flex items-center justify-center text-white";
-export const BENEFIT_EMOJI = "drop-shadow-[0_4px_8px_rgba(0,0,0,0.2)]";
-export const BENEFIT_DISCOUNT =
-  "m-0 rounded-lg bg-[light-dark(#fef3c7,rgb(251_191_36/0.14))] px-3 py-2 font-bold text-[light-dark(#78350f,#fde68a)]";
-export const BENEFIT_DIALOG =
-  "fixed top-1/2 left-1/2 z-[2001] flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl bg-white shadow-lg outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 dark:bg-[#1f2937]";

@@ -1,30 +1,23 @@
+import openBook from "@iconify-icons/fluent-emoji-flat/open-book";
+import rainbow from "@iconify-icons/fluent-emoji-flat/rainbow";
 import { Link } from "react-router-dom";
 
-import PageHero from "@/components/PageHero";
+import { SharePanel, TopicPicker } from "@/components/article";
+import Emoji from "@/components/Emoji";
+import { PageField } from "@/components/page/PageField";
+import SenseDetail from "@/components/SenseDetail";
 import SEO from "@/components/SEO";
+import { ARTICLES } from "@/data/articles";
+import { SENSE_GROUPS } from "@/data/sensoryDifferences";
+import { CARD, TEXT_LINK } from "@/lib/styles";
+import { cn } from "@/lib/utils";
+import { useTopicParam } from "@/lib/topicParam";
 
-const ARTICLES = [
-  {
-    path: "/content/neurodiversity",
-    title: "🧠 Understanding Neurodiversity",
-    description:
-      "Explore how neurotypical and neurodivergent individuals experience different aspects of cognition and daily life.",
-  },
-  {
-    path: "/content/sensory-differences",
-    title: "🌈 Sensory Differences",
-    description:
-      "Learn about hyposensitivity and hypersensitivity across all eight senses in neurodivergent individuals.",
-  },
-  {
-    path: "/content/hygiene-guide",
-    title: "🧼 Hygiene & Body Care Guide",
-    description:
-      "A practical guide for supporting autistic individuals through hygiene milestones with sensory and cognitive strategies.",
-  },
-];
+const SENSES = SENSE_GROUPS.flatMap((g) => g.topics);
 
 export default function Content() {
+  const [sense, setSense] = useTopicParam("sense", SENSES, "sight");
+
   return (
     <>
       <SEO
@@ -32,34 +25,66 @@ export default function Content() {
         description="Curated articles and resources to help explain neurodiversity to family, teachers, and friends. Understanding autism, ADHD, dyslexia, and other neurodivergent conditions."
         keywords="neurodiversity explained, autism resources, ADHD information, understanding neurodivergence, sensory differences, neurodiversity education"
       />
-      <div className="min-h-screen bg-(--color-off-white)">
-        <PageHero
-          title="📖 Content & Resources"
-          subtitle="Tired of explaining neurodiversity? Share our curated articles and resources with family, teachers, and friends—so they can finally understand your world."
-        />
-        <div className="mx-auto max-w-[1200px] px-5 py-10 max-tablet:py-[30px] max-md:px-4 max-md:py-6 max-xs:px-3 max-xs:py-5">
-          <div className="mx-auto grid max-w-[900px] grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-8 max-tablet:max-w-full max-tablet:gap-6 max-md:grid-cols-1 max-md:gap-5">
-            {ARTICLES.map((a) => (
-              <Link
-                key={a.path}
-                to={a.path}
-                data-slot="article-card"
-                className="group relative block overflow-hidden rounded-2xl bg-white p-10 shadow-[0_10px_30px_rgba(0,0,0,0.2)] transition-all duration-300 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-(image:--gradient-primary) before:content-[''] hover:-translate-y-2 hover:shadow-(--shadow-card-hover) max-tablet:p-8 max-md:p-6 max-xs:rounded-xl max-xs:p-5 dark:bg-card"
-              >
-                <h2 className="mb-4 text-[1.75rem] font-bold text-(--text-primary) max-tablet:text-[1.5rem] max-md:text-[1.35rem] max-xs:mb-3 max-xs:text-[1.2rem]">
-                  {a.title}
-                </h2>
-                <p className="mb-6 text-[1rem] leading-[1.8] text-(--text-secondary) max-md:mb-4 max-md:text-[0.95rem] max-xs:text-[0.9rem] max-xs:leading-[1.5]">
-                  {a.description}
-                </p>
-                <div className="text-right text-[1.5rem] font-bold text-(--color-indigo) transition-transform duration-200 group-hover:translate-x-2 max-md:text-[1.25rem]">
-                  →
-                </div>
-              </Link>
+      <PageField
+        sectionId="content"
+        title="Content and resources"
+        description="Tired of explaining neurodiversity? Share our curated articles and resources with family, teachers, and friends—so they can finally understand your world."
+        emojis={[
+          { icon: openBook, className: "-top-6 -right-8", size: 280 },
+          { icon: rainbow, className: "right-80 -bottom-8", size: 120 },
+        ]}
+      />
+
+      <div className="mx-auto max-w-page px-6 pt-14 md:px-12">
+        <div className="grid gap-8 md:grid-cols-3">
+          {ARTICLES.map((a) => (
+            <Link
+              key={a.path}
+              to={a.path}
+              className={cn(
+                CARD,
+                "flex flex-col gap-3.5 p-7 transition-transform hover:-translate-y-1 calm:hover:translate-y-0",
+              )}
+            >
+              <Emoji icon={a.emoji} size={48} />
+              <h2 className="text-3xl leading-tight font-bold tracking-tight">{a.title}</h2>
+              <p className="flex-1 text-lg text-muted-foreground">{a.description}</p>
+              <span className={TEXT_LINK}>Read article</span>
+            </Link>
+          ))}
+        </div>
+
+        <SharePanel title="Content and resources" path="/content" className="mt-10" />
+      </div>
+
+      <section className="mx-auto max-w-page px-6 pt-14 pb-20 text-lg md:px-12">
+        <div className="border-t border-border pt-12">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-6">
+            <h2 className="text-4xl leading-tight font-bold tracking-tight">
+              A look inside: sensory differences
+            </h2>
+            <Link to="/content/sensory-differences" className={TEXT_LINK}>
+              Read the full article
+            </Link>
+          </div>
+          <p className="mb-7 max-w-prose text-xl text-muted-foreground">
+            Neurodivergent people may experience sensory input differently than neurotypical
+            individuals. Select a sense below to explore how these differences appear in daily life.
+          </p>
+          <div className="mb-7 flex flex-wrap gap-x-10 gap-y-5">
+            {SENSE_GROUPS.map((g) => (
+              <TopicPicker
+                key={g.title}
+                title={g.title}
+                topics={g.topics}
+                value={sense}
+                onChange={setSense}
+              />
             ))}
           </div>
+          <SenseDetail sense={sense} />
         </div>
-      </div>
+      </section>
     </>
   );
 }
