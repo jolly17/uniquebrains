@@ -21,7 +21,7 @@ export default defineConfig([
   },
   {
     // shadcn files export their variants too
-    files: ["src/components/ui/**", "src/components/theme-provider.tsx"],
+    files: ["src/components/ui/**", "src/components/theme-provider.tsx", "src/components/sensory-provider.tsx"],
     rules: { "react-refresh/only-export-components": "off" },
   },
 ]);

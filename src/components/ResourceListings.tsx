@@ -1,12 +1,22 @@
+import type { IconifyIcon } from "@iconify/react";
 import { useState } from "react";
 
 import ResourceCard, { type Resource } from "@/components/ResourceCard";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CARD, TEXT_LINK } from "@/lib/styles";
 
 type Props = {
   resources: Resource[];
   loading?: boolean;
-  milestoneInfo?: { icon?: string; title?: string; description?: string } | null;
+  icon?: IconifyIcon;
   onResourceClick?: (id: string) => void;
   searchQuery?: string;
   selectedTags?: string[];
@@ -16,15 +26,17 @@ type Props = {
   onClearFilters?: () => void;
 };
 
-type SortBy = "name" | "rating" | "distance";
-
-const GRID =
-  "grid grid-cols-2 gap-6 max-desk:grid-cols-1 max-lg:grid-cols-2 max-md:grid-cols-1 max-md:gap-4";
+const SORTS = {
+  name: "Name",
+  rating: "Rating",
+  distance: "Distance",
+};
+type SortBy = keyof typeof SORTS;
 
 export default function ResourceListings({
   resources,
   loading = false,
-  milestoneInfo = null,
+  icon,
   onResourceClick,
   searchQuery = "",
   selectedTags = [],
@@ -57,96 +69,75 @@ export default function ResourceListings({
   const filtering = !!searchQuery || selectedTags.length > 0 || selectedConditions.length > 0;
 
   return (
-    <div className="mx-auto grid max-w-full">
-      <main className="rounded-xl dark:bg-[#1f2937]">
-        {milestoneInfo && (
-          <div className="mb-8">
-            <h2 className="m-0 mb-2 flex items-center gap-2 text-[2rem] font-bold text-[color:light-dark(#1f2937,#f9fafb)] max-md:text-[1.35rem]!">
-              <span aria-hidden="true">{milestoneInfo.icon}</span> {milestoneInfo.title}
-            </h2>
-            <p className="m-0 text-[1rem] leading-[1.5] text-[color:light-dark(#6b7280,#9ca3af)] max-xs:text-[0.9rem]">
-              {milestoneInfo.description}
-            </p>
-          </div>
-        )}
-
-        <div
-          role="group"
-          aria-label="Sort resources"
-          className="mb-6 flex items-center gap-3 border-b border-[color:light-dark(#e5e7eb,#374151)] pb-4"
-        >
-          <label htmlFor="sort-select" className="text-[0.9rem] font-medium text-[#6b7280]">
-            Sort by:
-          </label>
-          <select
-            id="sort-select"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortBy)}
-            aria-label="Sort resources by"
-            className="cursor-pointer rounded-md border-2 border-[#e5e7eb] bg-white px-3 py-2 text-[0.9rem] transition-colors duration-200 hover:border-[#7c3aed] focus:border-[#7c3aed] focus:outline-none"
-          >
-            <option value="name">Name</option>
-            <option value="rating">Rating</option>
-            <option value="distance">Distance</option>
-          </select>
-        </div>
-
-        {loading && (
-          <>
-            <p role="status" className="sr-only">
-              Loading...
-            </p>
-            <div aria-hidden="true" className={GRID}>
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-[200px] rounded-xl" />
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between gap-4">
+        <p aria-live="polite" className="text-base text-muted-foreground">
+          {loading ? "Loading..." : `${sorted.length} resource${sorted.length === 1 ? "" : "s"}`}
+        </p>
+        <div className="flex items-center gap-3">
+          <span id="sort-label" className="text-base font-bold">
+            Sort by
+          </span>
+          <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortBy)}>
+            <SelectTrigger
+              aria-labelledby="sort-label"
+              className="h-auto w-36 border-2 border-edge bg-card py-2 text-base"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(SORTS).map(([value, label]) => (
+                <SelectItem key={value} value={value} className="text-base">
+                  {label}
+                </SelectItem>
               ))}
-            </div>
-          </>
-        )}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
 
-        {!loading && sorted.length === 0 && (
-          <div
-            role="status"
-            className="px-8 py-16 text-center text-[#6b7280] max-md:px-4 max-md:py-12"
-          >
-            <div aria-hidden="true" className="mb-4 text-[4rem] opacity-50 max-md:text-[3rem]">
-              🔍
-            </div>
-            <h3 className="m-0 mb-2 text-[1.5rem] font-bold text-[color:light-dark(#374151,#e5e7eb)] max-md:text-[1.1rem]!">
-              No resources found
-            </h3>
-            <p className="m-0 mb-6 text-[1rem]">
+      {loading && (
+        <div aria-hidden="true" className="flex flex-col gap-5">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-40 rounded-2xl" />
+          ))}
+        </div>
+      )}
+
+      {!loading && sorted.length === 0 && (
+        <Empty role="status" className={CARD}>
+          <EmptyHeader>
+            <EmptyTitle className="text-xl">No resources found</EmptyTitle>
+            <EmptyDescription className="text-base">
               {filtering
-                ? "Try adjusting your filters or search query."
+                ? "Try another tag or condition, or clear the filters."
                 : "No resources available for this milestone yet."}
-            </p>
-            {filtering && (
-              <button
-                onClick={onClearFilters}
-                className="cursor-pointer rounded-lg bg-[#7c3aed] px-6 py-3 text-[0.95rem] font-medium text-white transition-colors duration-200 hover:bg-[#6d28d9] focus:outline-2 focus:outline-offset-2 focus:outline-[#7c3aed]"
-              >
-                Clear Filters
-              </button>
-            )}
-          </div>
-        )}
+            </EmptyDescription>
+          </EmptyHeader>
+          {filtering && (
+            <button type="button" onClick={onClearFilters} className={TEXT_LINK}>
+              Clear filters
+            </button>
+          )}
+        </Empty>
+      )}
 
-        {!loading && sorted.length > 0 && (
-          <div role="list" className={GRID}>
-            {sorted.map((r) => (
-              <div key={r.id} role="listitem">
-                <ResourceCard
-                  resource={r}
-                  onClick={onResourceClick}
-                  isHovered={hoveredResourceId === r.id}
-                  onHover={() => onResourceHover?.(r.id)}
-                  onHoverEnd={() => onResourceHover?.(null)}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-      </main>
+      {!loading && sorted.length > 0 && (
+        <ul className="flex flex-col gap-5">
+          {sorted.map((r) => (
+            <li key={r.id}>
+              <ResourceCard
+                resource={r}
+                icon={icon}
+                onClick={onResourceClick}
+                isHovered={hoveredResourceId === r.id}
+                onHover={() => onResourceHover?.(r.id)}
+                onHoverEnd={() => onResourceHover?.(null)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

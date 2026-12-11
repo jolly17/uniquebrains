@@ -1,17 +1,21 @@
+import graduationCap from "@iconify-icons/fluent-emoji-flat/graduation-cap";
+import teacher from "@iconify-icons/fluent-emoji-flat/teacher";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { AUTH_SUBTITLE, AUTH_TITLE, AuthShell } from "@/components/AuthShell";
+import { AuthError, AuthShell } from "@/components/AuthShell";
+import Emoji from "@/components/Emoji";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, ERROR_BOX } from "@/lib/styles";
+import { CARD, PILL } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 type Role = "student" | "instructor";
 
-const ROLES: { id: Role; icon: string; title: string; blurb: string }[] = [
-  { id: "student", icon: "🎓", title: "Student", blurb: "Enroll in courses and learn" },
-  { id: "instructor", icon: "👨‍🏫", title: "Instructor", blurb: "Teach and inspire" },
+const ROLES: { id: Role; icon: typeof teacher; title: string; blurb: string }[] = [
+  { id: "student", icon: graduationCap, title: "Student", blurb: "Enroll in courses and learn" },
+  { id: "instructor", icon: teacher, title: "Instructor", blurb: "Teach and inspire" },
 ];
 
 export default function RoleSelection() {
@@ -41,37 +45,39 @@ export default function RoleSelection() {
   };
 
   return (
-    <AuthShell>
-      <h2 className={AUTH_TITLE}>Select Your Role</h2>
-      <p className={AUTH_SUBTITLE}>We need to know your role to set up your account properly</p>
+    <AuthShell
+      title="I'm here as"
+      subtitle="We need to know your role to set up your account properly"
+      step={1}
+      switchTo={null}
+    >
+      <AuthError>{error}</AuthError>
 
-      {error && <div className={ERROR_BOX}>{error}</div>}
-
-      <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4 max-md:grid-cols-1">
+      <div className="mb-8 grid gap-4 sm:grid-cols-2">
         {ROLES.map((r) => (
-          <div
+          <button
             key={r.id}
+            type="button"
+            aria-pressed={role === r.id}
             onClick={() => setRole(r.id)}
             className={cn(
-              "cursor-pointer rounded-xl border-2 border-(--border-color) bg-white p-6 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-(--primary-color) hover:shadow-[0_4px_12px_rgba(0,0,0,0.1)] dark:border-[#374151] dark:bg-[#1f2937] dark:text-[#e5e7eb] dark:hover:border-[#6366f1]",
-              role === r.id &&
-                "border-(--primary-color) bg-[rgba(99,102,241,0.05)] shadow-[0_0_0_3px_rgba(99,102,241,0.1)] dark:border-[#6366f1] dark:bg-[rgba(99,102,241,0.15)]",
+              CARD,
+              "flex cursor-pointer flex-col items-center gap-2 p-6 text-center",
+              role === r.id && "bg-primary text-primary-foreground",
             )}
           >
-            <div className="mb-3 text-[2.5rem]">{r.icon}</div>
-            <h3 className="mb-1 text-[1.125rem] font-bold text-(--text-primary) max-md:text-[1.1rem]!">
-              {r.title}
-            </h3>
-            <p className="m-0 text-[0.875rem] text-(--text-secondary)">{r.blurb}</p>
-          </div>
+            <Emoji icon={r.icon} size={56} />
+            <span className="text-xl font-bold">{r.title}</span>
+            <span>{r.blurb}</span>
+          </button>
         ))}
       </div>
 
-      <button onClick={save} disabled={loading} className={cn(BTN_PRIMARY, "w-full")}>
+      <Button onClick={save} disabled={loading} className={`${PILL} w-full`}>
         {loading
           ? "Updating..."
-          : `Continue as ${role === "instructor" ? "Instructor" : "Student"}`}
-      </button>
+          : `Continue as ${role === "instructor" ? "instructor" : "student"}`}
+      </Button>
     </AuthShell>
   );
 }

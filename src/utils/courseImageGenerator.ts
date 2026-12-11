@@ -19,3 +19,7 @@ export function generateCourseImage(category?: string | null) {
 export function getCategoryIcon(category?: string | null) {
   return BY_VALUE.get(category ?? "")?.icon ?? "📚";
 }
+
+export function getCategoryLabel(category: string) {
+  return BY_VALUE.get(category)?.label ?? category;
+}

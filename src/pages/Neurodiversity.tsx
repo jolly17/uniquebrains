@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import {
   ArticlePage,
   Block,
@@ -9,38 +7,31 @@ import {
   Note,
   Pills,
   TopicPicker,
+  Toolbar,
 } from "@/components/article";
-import { DOMAIN_DATA, DOMAINS, type Domain } from "@/data/neurodiversity";
+import { DOMAIN_DATA, DOMAINS } from "@/data/neurodiversity";
 import { CONTENT_PAGES } from "@/services/contentCommentService";
+import { useTopicParam } from "@/lib/topicParam";
 
 const SIDES = [
-  {
-    key: "neurotypical",
-    icon: "🔵",
-    title: "Neurotypical Experience",
-    color: "#4ECDC4",
-    colorTo: "#44A08D",
-  },
-  {
-    key: "neurodivergent",
-    icon: "🟣",
-    title: "Neurodivergent Experience",
-    color: "#9B59B6",
-    colorTo: "#8E44AD",
-  },
+  { key: "neurotypical", title: "Neurotypical experience", field: "bg-courses" },
+  { key: "neurodivergent", title: "Neurodivergent experience", field: "bg-benefits" },
 ] as const;
 
 export default function Neurodiversity() {
-  const [domain, setDomain] = useState<Domain>("social");
+  const [domain, setDomain] = useTopicParam("domain", DOMAINS, "social");
 
   return (
     <ArticlePage
-      title="🧠 Neurodiversity Experience Comparison"
+      title="Neurodiversity experience comparison"
       intro="Explore how neurotypical and neurodivergent individuals experience different aspects of cognition and daily life. Select a domain below to learn about the unique characteristics and strengths of each experience."
+      path="/content/neurodiversity"
       commentsPage={CONTENT_PAGES.NEURODIVERSITY}
-      commentsTitle="Share Your Experience"
+      commentsTitle="Share your experience"
     >
-      <TopicPicker topics={DOMAINS} value={domain} onChange={setDomain} />
+      <Toolbar>
+        <TopicPicker topics={DOMAINS} value={domain} onChange={setDomain} />
+      </Toolbar>
 
       <Comparison>
         {SIDES.map(({ key, ...card }) => {
@@ -50,7 +41,7 @@ export default function Neurodiversity() {
               <Block title="Characteristics">
                 <FeatureList items={side.characteristics} />
               </Block>
-              <Block title="Key Strengths" divided>
+              <Block title="Key strengths" divided>
                 <Pills items={side.strengths} />
               </Block>
             </ComparisonCard>
@@ -58,7 +49,7 @@ export default function Neurodiversity() {
         })}
       </Comparison>
 
-      <Note title="Important Note:">
+      <Note title="Important note">
         This comparison represents general patterns in brain processing styles. Every brain is
         unique, and neurodivergence encompasses a wide spectrum including ADHD, autism, dyslexia,
         and more. These differences are variations in human neurology, not deficits. Many

@@ -1,3 +1,5 @@
+import "@fontsource-variable/atkinson-hyperlegible-next";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
@@ -5,7 +7,9 @@ import "leaflet/dist/leaflet.css";
 import "./app.css";
 import { initSentry } from "./lib/sentry";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { SensoryProvider } from "./components/sensory-provider";
 import { ThemeProvider } from "./components/theme-provider";
+import { queryClient } from "./configs/query-client";
 
 initSentry();
 
@@ -15,9 +19,13 @@ if (!rootElement) throw new Error("#root element not found");
 const app = (
   <StrictMode>
     <ErrorBoundary>
-      <ThemeProvider storageKey="uniquebrains-theme">
-        <App />
-      </ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider storageKey="uniquebrains-theme">
+          <SensoryProvider>
+            <App />
+          </SensoryProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
     </ErrorBoundary>
   </StrictMode>
 );

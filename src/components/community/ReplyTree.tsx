@@ -1,0 +1,236 @@
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import {
+  useCreateAnswer,
+  useDeleteAnswer,
+  useMarkBest,
+  useUpdateAnswer,
+  useVote,
+} from "@/apis/community";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/context/AuthContext";
+import { TEXT_LINK } from "@/lib/styles";
+import { cn } from "@/lib/utils";
+import { formatLinksInText } from "@/utils/linkFormatter";
+
+import { ConfirmDelete } from "./ConfirmDelete";
+import { authorName, timeAgo } from "./format";
+import { countAll, reportLink, type TreeNode } from "./replies";
+import { ReplyForm } from "./ReplyForm";
+import { ShareMenu } from "./ShareMenu";
+
+type Shared = {
+  questionId: string;
+  askerId: string;
+  // false until the migration has run, hides the reply button
+  canNest: boolean;
+  requireLogin: () => void;
+};
+
+export function ReplyTree({ nodes, ...shared }: { nodes: TreeNode[] } & Shared) {
+  return (
+    <div className="space-y-5">
+      {nodes.map((n) => (
+        <ReplyNode key={n.id} node={n} {...shared} />
+      ))}
+    </div>
+  );
+}
+
+function ReplyNode({
+  node,
+  questionId,
+  askerId,
+  canNest,
+  requireLogin,
+}: { node: TreeNode } & Shared) {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(true);
+  const [replying, setReplying] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(node.content);
+  const vote = useVote();
+  const create = useCreateAnswer();
+  const update = useUpdateAnswer();
+  const remove = useDeleteAnswer();
+  const best = useMarkBest();
+
+  const mine = user?.id === node.author_id;
+  const hidden = countAll(node);
+  const url = `${window.location.origin}${window.location.pathname}#reply-${node.id}`;
+  const fail = (msg: string) => ({ onError: () => toast.error(msg) });
+
+  const reply = (content: string, anonymous: boolean, reset: () => void) => {
+    if (!user) return requireLogin();
+    create.mutate(
+      {
+        question_id: questionId,
+        author_id: user.id,
+        content,
+        is_anonymous: anonymous,
+        parent_id: node.id,
+      },
+      { onSuccess: () => (reset(), setReplying(false)), ...fail("Failed to post reply") },
+    );
+  };
+
+  const save = () => {
+    if (!draft.trim()) return toast.error("Answer content cannot be empty");
+    update.mutate(
+      { id: node.id, content: draft.trim() },
+      { onSuccess: () => setEditing(false), ...fail("Failed to update answer") },
+    );
+  };
+
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      id={`reply-${node.id}`}
+      className="scroll-mt-24"
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
+        <CollapsibleTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            aria-label={open ? "Collapse this branch" : "Expand this branch"}
+          >
+            {open ? <ChevronDown /> : <ChevronRight />}
+          </Button>
+        </CollapsibleTrigger>
+        <strong>{authorName(node.is_anonymous, node.profiles)}</strong>
+        <span className="text-muted-foreground">{timeAgo(node.created_at)}</span>
+        {node.is_best_answer && <Badge className="bg-content text-foreground">Best answer</Badge>}
+        {!open && (
+          <span className="text-muted-foreground">
+            {hidden ? `${hidden} more ${hidden === 1 ? "reply" : "replies"}` : "Show reply"}
+          </span>
+        )}
+      </div>
+
+      <CollapsibleContent className="flex">
+        <CollapsibleTrigger asChild>
+          <button
+            type="button"
+            aria-label="Collapse this branch"
+            className="group w-7 shrink-0 cursor-pointer py-1"
+          >
+            <span className="mx-auto block h-full w-0.5 rounded-full bg-border group-hover:bg-foreground" />
+          </button>
+        </CollapsibleTrigger>
+
+        <div className="min-w-0 flex-1 space-y-3 pt-1 pb-1">
+          {editing ? (
+            <div className="space-y-3">
+              <Textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                rows={5}
+                aria-label="Edit your answer"
+                className="bg-card text-base md:text-base"
+              />
+              <div className="flex gap-4">
+                <Button className={cn(TEXT_LINK, "p-0 text-base")} variant="link" onClick={save}>
+                  Save
+                </Button>
+                <Button
+                  className={cn(TEXT_LINK, "p-0 text-base")}
+                  variant="link"
+                  onClick={() => setEditing(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-lg leading-relaxed break-words whitespace-pre-wrap">
+              {formatLinksInText(node.content, "font-bold underline underline-offset-4")}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base">
+            {canNest && (
+              <Action onClick={() => (user ? setReplying((r) => !r) : requireLogin())}>
+                Reply
+              </Action>
+            )}
+            <Action
+              onClick={() =>
+                user
+                  ? vote.mutate({ kind: "answer", id: node.id }, fail("Failed to vote on answer"))
+                  : requireLogin()
+              }
+            >
+              Like ({node.vote_count})
+            </Action>
+            <ShareMenu url={url} text="Check out this reply" />
+            <Action asLink href={reportLink(url)}>
+              Report
+            </Action>
+            {user?.id === askerId && !node.is_best_answer && (
+              <Action
+                onClick={() =>
+                  best.mutate({ questionId, answerId: node.id }, fail("Failed to mark best answer"))
+                }
+              >
+                Mark as best answer
+              </Action>
+            )}
+            {mine && !editing && (
+              <>
+                <Action onClick={() => (setDraft(node.content), setEditing(true))}>Edit</Action>
+                <ConfirmDelete
+                  what="answer"
+                  onConfirm={() => remove.mutate(node.id, fail("Failed to delete answer"))}
+                >
+                  <Action>Delete</Action>
+                </ConfirmDelete>
+              </>
+            )}
+          </div>
+
+          {replying && (
+            <ReplyForm
+              label={`Reply to ${authorName(node.is_anonymous, node.profiles)}`}
+              pending={create.isPending}
+              onSubmit={reply}
+              onCancel={() => setReplying(false)}
+            />
+          )}
+
+          {node.children.length > 0 && (
+            <ReplyTree
+              nodes={node.children}
+              questionId={questionId}
+              askerId={askerId}
+              canNest={canNest}
+              requireLogin={requireLogin}
+            />
+          )}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+function Action({
+  asLink,
+  href,
+  ...props
+}: { asLink?: boolean; href?: string } & React.ComponentProps<typeof Button>) {
+  const cls = cn(TEXT_LINK, "h-auto p-0 text-base");
+  return asLink ? (
+    <Button asChild variant="link" className={cls}>
+      <a href={href}>{props.children}</a>
+    </Button>
+  ) : (
+    <Button variant="link" className={cls} {...props} />
+  );
+}

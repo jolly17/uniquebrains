@@ -1,85 +1,177 @@
-import { useNavigate } from "react-router-dom";
+import lotus from "@iconify-icons/fluent-emoji-flat/lotus";
+import sunflower from "@iconify-icons/fluent-emoji-flat/sunflower";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 
-import PageHero from "@/components/PageHero";
+import Emoji from "@/components/Emoji";
+import { PageField } from "@/components/page/PageField";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
+import { CARD, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-// the css stroke width beat the svg attribute on both paths, so it's 8 everywhere
-const LINE = "fill-none stroke-[#7c3aed] stroke-8 opacity-30 animate-dash [stroke-linecap:round]";
-
 export default function CareTimeline() {
-  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const country = params.get("country") ?? COUNTRIES[0].code;
+  // the stop the road is filled up to, follows hover and focus
+  const [here, setHere] = useState(0);
+
+  const progress = (90 + here * 230) / (90 + (MILESTONES.length - 1) * 230);
 
   return (
-    <div className="min-h-screen bg-linear-135 from-[color:light-dark(#f5f3ff,rgb(139_92_246/0.06))] to-[color:light-dark(#ede9fe,rgb(139_92_246/0.12))] max-xs:px-2 max-xs:py-4">
-      <PageHero
-        title="🏥 Your Care Journey"
-        subtitle="From diagnosis to college and beyond—navigate your care journey with our interactive roadmap. Find therapists, schools, and services that actually work."
+    <>
+      <PageField
+        sectionId="care"
+        title="Your care journey"
+        description="From diagnosis to college and beyond—navigate your care journey with our interactive roadmap. Find therapists, schools, and services that actually work."
+        emojis={[
+          { icon: sunflower, size: 300, className: "-top-8 -right-14 hidden md:block" },
+          { icon: lotus, size: 140, className: "right-80 -bottom-8 hidden lg:block" },
+        ]}
       />
 
-      <div className="relative mx-auto min-h-[1800px] max-w-[1200px] max-md:min-h-[2200px]">
-        <svg
-          viewBox="0 0 1200 2400"
-          preserveAspectRatio="xMidYMid meet"
-          className="pointer-events-none absolute inset-0 z-1 size-full max-md:hidden"
+      <section className="mx-auto max-w-page overflow-x-clip px-6 py-14 md:px-12">
+        <div
+          className={cn(
+            CARD,
+            "mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-5 p-5",
+          )}
         >
-          <path
-            d="M 600 100 Q 800 200, 600 300 Q 400 400, 600 500 Q 800 600, 600 700 Q 400 800, 600 900 Q 800 1000, 600 1100 Q 400 1200, 600 1300 Q 800 1400, 600 1500 Q 400 1600, 600 1700"
-            strokeDasharray="20,10"
-            className={LINE}
-          />
-        </svg>
-        <svg
-          viewBox="0 0 100 2000"
-          preserveAspectRatio="xMidYMid meet"
-          className="pointer-events-none absolute top-0 left-1/2 z-1 hidden h-full w-[100px] -translate-x-1/2 max-md:block"
-        >
-          <path d="M 50 0 L 50 2000" strokeDasharray="15,8" className={LINE} />
-        </svg>
-
-        <div className="relative z-2 max-md:flex max-md:flex-col max-md:gap-8">
-          {MILESTONES.map((m, i) => {
-            const left = i % 2 === 0;
-            const go = () => navigate(m.path);
-            return (
-              <div
-                key={m.id}
-                role="button"
-                tabIndex={0}
-                onClick={go}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && go()}
-                aria-label={`Navigate to ${m.title}: ${m.description}`}
-                style={{ top: `${100 + i * 200}px` }}
-                className={cn(
-                  "group absolute flex w-[450px] cursor-pointer items-center gap-6 rounded-[20px] bg-[color:light-dark(white,#1f2937)] p-8 shadow-[0_10px_30px_rgba(124,58,237,0.15)] transition-all duration-300 hover:-translate-y-2 hover:scale-102 hover:shadow-[0_20px_40px_rgba(124,58,237,0.25)] focus:outline-3 focus:outline-offset-4 focus:outline-[#7c3aed] max-lg:w-[400px]",
-                  left
-                    ? "left-[50px] origin-right max-lg:left-[30px]"
-                    : "right-[50px] origin-left max-lg:right-[30px]",
-                  "max-md:relative max-md:inset-auto max-md:top-0! max-md:mx-auto max-md:mb-8 max-md:w-full max-md:max-w-[500px] max-md:flex-col max-md:p-6 max-md:text-center max-xs:p-5",
-                )}
-              >
-                <div className="flex size-[50px] shrink-0 items-center justify-center rounded-full bg-linear-135 from-[#7c3aed] to-[#a78bfa] text-[1.5rem] font-bold text-white shadow-[0_4px_12px_rgba(124,58,237,0.3)] max-xs:size-10 max-xs:text-[1.25rem]">
-                  {m.order}
-                </div>
-                <div className="shrink-0 text-[3rem] leading-none max-md:text-[2.5rem] max-xs:text-[2rem]">
-                  {m.icon}
-                </div>
-                <div className="flex-1">
-                  <h3 className="mb-2 text-[1.5rem] font-semibold text-[color:light-dark(#1f2937,#f9fafb)] max-md:text-[1.25rem]">
-                    {m.title}
-                  </h3>
-                  <p className="text-[1rem] leading-[1.5] text-[color:light-dark(#6b7280,#9ca3af)] max-xs:text-[0.9rem]">
-                    {m.description}
-                  </p>
-                </div>
-                <div className="shrink-0 text-[2rem] text-[#7c3aed] opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-x-[5px] group-hover:opacity-100 max-md:hidden">
-                  →
-                </div>
-              </div>
-            );
-          })}
+          <p className="max-w-md text-lg font-bold">
+            Pick the stage you're at. We'll show services near you.
+          </p>
+          <label className="flex flex-col gap-1 text-base font-bold">
+            Country
+            <Select
+              value={country}
+              onValueChange={(v) => setParams({ country: v }, { replace: true })}
+            >
+              <SelectTrigger className="h-auto min-w-52 border-2 border-edge bg-card py-2 text-base">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {COUNTRIES.map((c) => (
+                  <SelectItem key={c.code} value={c.code} className="text-base">
+                    {c.flag} {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
         </div>
-      </div>
-    </div>
+
+        <div className="relative mt-10 lg:h-[1480px]">
+          {/* wide screens get the winding road, small ones a straight line down the side */}
+          <svg
+            viewBox="0 0 1200 1480"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-1/2 hidden h-[1480px] w-[1200px] -translate-x-1/2 overflow-visible lg:block"
+          >
+            <path
+              d={ROAD}
+              className={cn(
+                ROAD_PATH,
+                "stroke-edge stroke-[52px] calm:stroke-border calm:stroke-14",
+              )}
+            />
+            <path d={ROAD} className={cn(ROAD_PATH, "stroke-care stroke-[44px] calm:stroke-8")} />
+            <path
+              d={ROAD}
+              className={cn(
+                ROAD_PATH,
+                "stroke-foreground stroke-3 [stroke-dasharray:14_12] calm:opacity-50",
+              )}
+            />
+            <path
+              d={ROAD}
+              pathLength={1000}
+              strokeDasharray="1000 1000"
+              strokeDashoffset={1000 - progress * 1000}
+              className={cn(
+                ROAD_PATH,
+                "stroke-foreground stroke-4 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none calm:stroke-3 calm:transition-none",
+              )}
+            />
+          </svg>
+          <span
+            aria-hidden="true"
+            className="absolute top-0 bottom-0 left-7 w-1 bg-edge lg:hidden calm:w-0.5 calm:bg-border"
+          />
+
+          <span
+            className={cn(
+              CARD,
+              "absolute top-0 left-1/2 z-10 hidden -translate-x-1/2 rounded-full px-5 py-2 text-lg font-bold whitespace-nowrap lg:block",
+            )}
+          >
+            Start here
+          </span>
+
+          <ol className="flex flex-col gap-8 lg:block">
+            {MILESTONES.map((m, i) => {
+              const on = i === here;
+              return (
+                <li
+                  key={m.id}
+                  style={{ "--y": `${FIRST + i * STEP}px` } as React.CSSProperties}
+                  className="relative lg:absolute lg:inset-x-0 lg:top-(--y) lg:h-0"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute top-6 left-0 z-10 grid size-14 place-items-center rounded-full border-2 border-edge text-2xl font-extrabold lg:top-0 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2",
+                      on ? "bg-foreground text-background" : "bg-card",
+                    )}
+                  >
+                    {m.order}
+                  </span>
+                  <Link
+                    to={`${m.path}?country=${country}`}
+                    aria-label={`Find ${m.noun} services: ${m.title}, stage ${m.order} of ${MILESTONES.length}`}
+                    onMouseEnter={() => setHere(i)}
+                    onFocus={() => setHere(i)}
+                    className={cn(
+                      CARD,
+                      "relative z-10 ml-20 flex items-start gap-4 p-5 lg:absolute lg:-top-24 lg:ml-0 lg:w-[min(480px,42%)]",
+                      i % 2 === 0 ? "lg:left-0" : "lg:right-0",
+                      on && "bg-care",
+                    )}
+                  >
+                    <Emoji icon={m.icon} />
+                    <span className="flex flex-col gap-1.5">
+                      <strong className="text-2xl leading-tight">{m.title}</strong>
+                      <span className="text-base leading-relaxed">{m.description}</span>
+                      <span className={cn(TEXT_LINK, "mt-1 text-base")}>
+                        Find {m.noun} services
+                      </span>
+                      {on && <span className="text-base font-bold">You are here</span>}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+    </>
   );
 }
+
+const FIRST = 130;
+const STEP = 200;
+
+// straight in from the start marker, then an S between each pair of stops
+const ROAD = MILESTONES.slice(1).reduce((d, _, i) => {
+  const y = FIRST + i * STEP;
+  const bend = i % 2 === 0 ? 150 : -150;
+  return `${d} C ${600 + bend} ${y + 60} ${600 - bend} ${y + 140} 600 ${y + STEP}`;
+}, `M600 40 L600 ${FIRST}`);
+
+const ROAD_PATH = "fill-none [stroke-linecap:round] [stroke-linejoin:round]";

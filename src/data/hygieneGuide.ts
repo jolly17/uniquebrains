@@ -9,15 +9,13 @@ type Side = { title: string; subtitle: string; challenges: string[]; strategies:
 export const TOPIC_GROUPS: {
   value: Group;
   title: string;
-  color: string;
-  colorTo: string;
+  field: string;
   topics: Topic<HygieneTopic>[];
 }[] = [
   {
     value: "shared",
     title: "🔄 Shared — Both Boys & Girls",
-    color: "#667eea",
-    colorTo: "#764ba2",
+    field: "bg-content",
     topics: [
       { value: "toilet", label: "Toilet Training", icon: "🚽" },
       { value: "odour", label: "Body Odour", icon: "🧴" },
@@ -28,15 +26,13 @@ export const TOPIC_GROUPS: {
   {
     value: "boys",
     title: "👦 Boys — Specific",
-    color: "#3498DB",
-    colorTo: "#2980B9",
+    field: "bg-courses",
     topics: [{ value: "privatetouch", label: "Private Touch Education", icon: "🔵" }],
   },
   {
     value: "girls",
     title: "👧 Girls — Specific",
-    color: "#9B59B6",
-    colorTo: "#8E44AD",
+    field: "bg-benefits",
     topics: [
       { value: "bra", label: "Bra Tolerance", icon: "🩱" },
       { value: "periods", label: "Period Management", icon: "🌸" },

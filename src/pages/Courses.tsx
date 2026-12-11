@@ -1,62 +1,54 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Search } from "lucide-react";
+import { useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 
+import { usePublishedCourses } from "@/apis/courses";
 import CourseCard, { type CourseSummary } from "@/components/CourseCard";
-import PageHero, {
-  HERO_ACTIONS,
-  HERO_BTN_PRIMARY,
-  HERO_BTN_SECONDARY,
-} from "@/components/PageHero";
+import ErrorState from "@/components/ErrorState";
+import { PageField } from "@/components/page/PageField";
 import SEO from "@/components/SEO";
-import { useAuth } from "@/context/AuthContext";
-import { getUserFriendlyMessage } from "@/lib/errorHandler";
-import { addBreadcrumb } from "@/lib/sentry";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
-import { getAllPublishedCourses } from "@/services/courseService";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import COURSE_CATEGORIES from "@/data/categories.json";
+import { useAuth } from "@/context/AuthContext";
+import { section } from "@/lib/sections";
+import { CARD, CHIP_PILL, DISPLAY, PILL, TEXT_LINK } from "@/lib/styles";
+import { getUserFriendlyMessage } from "@/lib/errorHandler";
+import { cn } from "@/lib/utils";
 
-const CATEGORIES = [{ value: "all", label: "All", icon: "🌟" }, ...COURSE_CATEGORIES];
+const CHIPS = [{ value: "all", label: "All", icon: "🌟" }, ...COURSE_CATEGORIES];
+const { secondary } = section("courses");
 
 export default function Courses() {
   const { user } = useAuth();
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
-  const [courses, setCourses] = useState<CourseSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [retry, setRetry] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const category = params.get("category") ?? "all";
+  const { data, isLoading, error, refetch } = usePublishedCourses();
 
-  useEffect(() => {
-    let live = true;
-    addBreadcrumb({
-      category: "navigation",
-      message: "Courses page loaded",
-      level: "info",
-      data: { retryCount: retry },
-    });
-    getAllPublishedCourses()
-      .then((data: CourseSummary[]) => {
-        if (!live) return;
-        setCourses(data);
-        setError("");
-      })
-      .catch((err: unknown) => {
-        console.error("Error fetching courses:", err);
-        if (live) setError(getUserFriendlyMessage(err as Error));
-      })
-      .finally(() => live && setLoading(false));
-    return () => {
-      live = false;
-    };
-  }, [retry]);
+  const shown = useMemo(() => {
+    const courses = (data ?? []) as CourseSummary[];
+    const term = q.trim().toLowerCase();
+    return courses.filter(
+      (c) =>
+        (category === "all" || c.category === category) &&
+        (!term ||
+          [c.title, c.description, c.instructorName].some((s) => s?.toLowerCase().includes(term))),
+    );
+  }, [data, q, category]);
 
-  const term = search.toLowerCase();
-  const filtered = courses.filter(
-    (c) =>
-      (c.title.toLowerCase().includes(term) || c.description.toLowerCase().includes(term)) &&
-      (category === "all" || c.category === category),
-  );
+  const setParam = (key: string, value: string, fallback = "") =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value && value !== fallback) next.set(key, value);
+        else next.delete(key);
+        return next;
+      },
+      { replace: true },
+    );
 
   return (
     <>
@@ -65,104 +57,123 @@ export default function Courses() {
         description="Explore free courses taught by passionate instructors who celebrate unique learning styles. From arts to academics, find courses designed for neurodivergent children and adults."
         keywords="neurodiversity courses, free online learning, ADHD courses, autism education, special education courses, neurodivergent learning"
       />
-      <div className="min-h-screen bg-(--color-off-white) dark:bg-[#111827]">
-        <PageHero
-          title="📚 Discover Courses"
-          subtitle="Here every brain learns differently. Explore free courses taught by passionate instructors who celebrate unique learning styles."
-        >
-          {user && (
-            <div className={HERO_ACTIONS}>
-              <Link to="/courses/my-courses" className={HERO_BTN_PRIMARY}>
-                📖 My Courses
-              </Link>
-              <Link to="/teach/create-course" className={HERO_BTN_SECONDARY}>
-                ✏️ Create Course
-              </Link>
-            </div>
-          )}
-        </PageHero>
 
-        <div className="my-8 flex flex-col gap-6 max-md:mt-6">
-          <input
-            type="text"
-            placeholder="Search courses..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-(--border-color) bg-(--background-light) px-5 py-3.5 text-[1rem] focus:border-(--primary-color) focus:outline-none"
-          />
-          <div className="flex flex-wrap gap-3">
-            {CATEGORIES.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                onClick={() => setCategory(c.value)}
-                className={cn(
-                  "cursor-pointer rounded-[2rem] border border-(--border-color) bg-(--background-light) px-5 py-2 font-medium text-(--text-primary) transition-all duration-200 hover:border-(--primary-color) hover:text-(--primary-color) dark:bg-[#374151] dark:text-[#e5e7eb]",
-                  category === c.value &&
-                    "border-(--primary-color) bg-(--primary-color) text-white hover:text-white dark:bg-[#4f46e5] dark:text-white",
-                )}
-              >
-                {c.icon} {c.label}
-              </button>
-            ))}
+      <PageField
+        sectionId="courses"
+        title="Discover courses"
+        description="Here every brain learns differently. Explore free courses taught by passionate instructors who celebrate unique learning styles."
+      >
+        {user && (
+          <>
+            <Button asChild className={PILL}>
+              <Link to="/courses/my-courses">My courses</Link>
+            </Button>
+            <Link to="/teach/create-course" className={TEXT_LINK}>
+              Create course
+            </Link>
+          </>
+        )}
+      </PageField>
+
+      <div className="mx-auto max-w-page px-6 py-12 md:px-12">
+        <div className="flex flex-col gap-5">
+          <div className="relative max-w-xl">
+            <Search aria-hidden className="absolute top-1/2 left-5 size-5 -translate-y-1/2" />
+            <Input
+              type="search"
+              aria-label="Search courses"
+              placeholder="Search by title, topic or teacher"
+              value={q}
+              onChange={(e) => setParam("q", e.target.value)}
+              className="h-13 rounded-full border-2 bg-card pl-12 text-lg md:text-lg"
+            />
           </div>
+          <ToggleGroup
+            type="single"
+            spacing={2}
+            value={category}
+            onValueChange={(v) => setParam("category", v, "all")}
+            aria-label="Category"
+            className="flex-wrap"
+          >
+            {CHIPS.map((c) => (
+              <ToggleGroupItem
+                key={c.value}
+                value={c.value}
+                className={cn(CHIP_PILL, "h-auto text-base")}
+              >
+                <span aria-hidden>{c.icon}</span> {c.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          {!isLoading && !error && (
+            <p role="status" className="text-base text-muted-foreground">
+              {shown.length} {shown.length === 1 ? "course" : "courses"}
+            </p>
+          )}
         </div>
 
-        {loading ? (
-          <>
-            <p role="status" className="sr-only">
-              Loading courses...
-            </p>
-            <div
-              aria-hidden="true"
-              className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] items-start gap-8 max-md:grid-cols-1"
-            >
-              {Array.from({ length: 6 }, (_, i) => (
-                <div
-                  key={i}
-                  className="overflow-hidden rounded-(--radius-xl) bg-(--background-light) shadow-(--shadow-card) dark:bg-[#1f2937]"
-                >
-                  <Skeleton className="h-40 w-full rounded-none" />
-                  <div className="flex flex-col gap-2 p-3.5">
-                    <Skeleton className="h-4 w-1/3" />
-                    <Skeleton className="h-5 w-3/4" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-1/2" />
-                  </div>
-                </div>
+        <div className="mt-8">
+          {isLoading ? (
+            <>
+              <p role="status" className="sr-only">
+                Loading courses...
+              </p>
+              <div aria-hidden className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <Skeleton key={i} className="h-72 rounded-3xl" />
+                ))}
+              </div>
+            </>
+          ) : error ? (
+            <ErrorState message={getUserFriendlyMessage(error)} onRetry={() => refetch()} />
+          ) : shown.length > 0 ? (
+            <div className="grid gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+              {shown.map((c) => (
+                <CourseCard key={c.id} course={c} />
               ))}
             </div>
-          </>
-        ) : error ? (
-          <div className="mx-auto my-8 max-w-[500px] rounded-lg bg-white p-12 text-center text-(--text-secondary) shadow-[0_2px_8px_rgba(0,0,0,0.1)] dark:bg-[#1f2937]">
-            <div className="mb-4 text-[3rem]">😕</div>
-            <h2 className="mb-4 text-[#333] dark:text-[#e5e7eb]">Failed to load courses</h2>
-            <p className="mb-8 text-[#666] dark:text-[#9ca3af]">{error}</p>
-            <button
-              type="button"
-              onClick={() => setRetry((n) => n + 1)}
-              className="cursor-pointer rounded-md bg-[#667eea] px-6 py-3 text-[1rem] font-medium text-white"
-            >
-              Try Again
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] items-start gap-8 max-md:grid-cols-1">
-            {filtered.length > 0 ? (
-              filtered.map((c) => <CourseCard key={c.id} course={c} />)
-            ) : (
-              <div className="col-span-full px-8 py-16 text-center text-(--text-secondary)">
-                <p>No courses found matching your criteria</p>
-                {courses.length === 0 && (
-                  <p className="mt-4 text-[#6b7280]">
-                    No courses have been published yet. Check back soon!
-                  </p>
-                )}
-              </div>
+          ) : (
+            <div className={cn(CARD, "flex max-w-2xl flex-col items-start gap-3 p-8")}>
+              <span aria-hidden className="text-5xl">
+                🔍
+              </span>
+              <h2 className="text-3xl leading-tight font-bold">
+                No courses found matching your criteria
+              </h2>
+              <p className="text-lg text-muted-foreground">
+                {!data?.length
+                  ? "No courses have been published yet. Check back soon!"
+                  : "Try a different search or category."}
+              </p>
+              {!!data?.length && (
+                <Button className={PILL} onClick={() => setParams({}, { replace: true })}>
+                  Show all courses
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <section className="bg-courses">
+        <div className="mx-auto max-w-page px-6 py-16 md:px-12">
+          <div className="max-w-2xl">
+            <h2 className={cn(DISPLAY, "text-4xl md:text-5xl")}>
+              Anyone can teach, anyone can learn
+            </h2>
+            <p className="mt-5 text-lg leading-relaxed md:text-xl">
+              Share your expertise or discover something new with instructors who celebrate unique
+              learning styles. Free courses, genuine support, and a community that gets it.
+            </p>
+            {secondary && (
+              <Button asChild className={cn(PILL, "mt-8")}>
+                <Link to={secondary.to}>{secondary.label}</Link>
+              </Button>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      </section>
     </>
   );
 }

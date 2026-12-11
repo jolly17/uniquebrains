@@ -1,249 +1,238 @@
-import { createContext, useContext, type ReactNode } from "react";
+import raisingHands from "@iconify-icons/fluent-emoji-flat/raising-hands";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
 
-import BackButton from "@/components/BackButton";
 import ContentComments from "@/components/ContentComments";
-import { tone } from "@/lib/tone";
+import Emoji from "@/components/Emoji";
+import { PageField } from "@/components/page/PageField";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ARTICLES } from "@/data/articles";
+import { CARD, CHIP_PILL, HEADING, PILL, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-// shared bits for the long-form pages under /content.
-// the hygiene guide runs everything a notch smaller, hence `compact`
-const Compact = createContext(false);
-
-const INK = "text-[#2C3744] dark:text-foreground";
-const SUB = "text-[#5C7A99] dark:text-muted-foreground";
-const SOFT = "bg-linear-135 from-[#f5f7fa] to-[#e8ecf1] dark:from-muted dark:to-muted";
+const SITE = "https://uniquebrains.org";
 
 export type Topic<T extends string = string> = { value: T; label: string; icon: string };
 
-type ArticlePageProps = {
-  title: string;
-  intro: string;
-  commentsPage: string;
-  commentsTitle: string;
-  compact?: boolean;
-  children: ReactNode;
-};
+// text size for the article body, set by the toolbar
+const Size = createContext<{ large: boolean; setLarge: (v: boolean) => void }>({
+  large: false,
+  setLarge: () => {},
+});
 
 export function ArticlePage({
   title,
   intro,
+  path,
   commentsPage,
   commentsTitle,
-  compact = false,
   children,
-}: ArticlePageProps) {
+}: {
+  title: string;
+  intro: string;
+  path: string;
+  commentsPage: string;
+  commentsTitle: string;
+  children: ReactNode;
+}) {
+  const [large, setLarge] = useState(false);
+  const more = ARTICLES.filter((a) => a.path !== path);
+
   return (
-    <Compact.Provider value={compact}>
-      <div className="min-h-screen bg-linear-135 from-[#667eea] to-[#764ba2]">
-        <div className="flex min-h-screen justify-center px-5 py-10 max-tablet:px-4 max-tablet:py-[30px] max-md:px-3 max-md:py-5 max-xs:px-2.5 max-xs:py-4">
-          <div className="w-full max-w-[1400px] rounded-3xl bg-white p-12 shadow-[0_20px_60px_rgba(0,0,0,0.3)] max-tablet:rounded-[20px] max-tablet:px-6 max-tablet:py-8 max-md:rounded-2xl max-md:px-[18px] max-md:py-6 max-xs:rounded-[14px] max-xs:px-3.5 max-xs:py-5 dark:bg-card">
-            <BackButton to="/content" label="Back to Content" variant="filled" />
-            <h1
-              className={cn(
-                "mb-4 text-center text-[36px] font-bold max-tablet:text-[28px] max-md:mb-3 max-md:text-[24px] max-xs:text-[20px]",
-                INK,
-              )}
-            >
-              {title}
-            </h1>
-            <p
-              className={cn(
-                "mx-auto mb-10 max-w-[900px] text-center text-[18px] leading-[1.6] max-tablet:mb-8 max-tablet:text-[16px] max-md:mb-7 max-md:text-[15px] max-md:leading-[1.5] max-xs:mb-6 max-xs:text-[14px]",
-                compact && "mb-8 max-w-[950px] max-tablet:mb-7 max-md:mb-6 max-xs:mb-5",
-                SUB,
-              )}
-            >
-              {intro}
-            </p>
-            {children}
-            <ContentComments contentPage={commentsPage} title={commentsTitle} />
-          </div>
-        </div>
+    <Size.Provider value={{ large, setLarge }}>
+      <PageField
+        sectionId="content"
+        title={title}
+        description={intro}
+        breadcrumbs={[{ label: "Content", path: "/content" }, { label: title }]}
+      />
+
+      <div
+        className={cn(
+          "mx-auto max-w-page px-6 pt-14 pb-10 leading-relaxed transition-[font-size] md:px-12",
+          large ? "text-2xl" : "text-lg md:text-xl",
+        )}
+      >
+        <SharePanel title={title} path={path} className="mb-12" />
+        {children}
+        <ContentComments contentPage={commentsPage} title={commentsTitle} />
       </div>
-    </Compact.Provider>
+
+      <section className="mx-auto max-w-page border-t border-border px-6 pt-10 pb-20 md:px-12">
+        <h2 className="mb-6 text-3xl font-bold tracking-tight">More to read and share</h2>
+        <div className="grid max-w-4xl gap-7 md:grid-cols-2">
+          {more.map((a) => (
+            <Link key={a.path} to={a.path} className={cn(CARD, "flex items-start gap-4 p-6")}>
+              <Emoji icon={a.emoji} size={44} />
+              <span className="flex flex-col gap-1.5">
+                <strong className="text-xl">{a.title}</strong>
+                <span className="text-base text-muted-foreground">{a.description}</span>
+                <span className="text-base font-bold underline underline-offset-4">
+                  Read article
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </Size.Provider>
   );
 }
 
-const BUTTON_SIZES = {
-  large: {
-    button:
-      "gap-3 px-8 py-[18px] text-[16px] max-tablet:px-6 max-tablet:py-3.5 max-tablet:text-[14px] max-md:gap-2 max-md:rounded-xl max-md:px-[18px] max-md:py-3 max-md:text-[13px] max-xs:flex-[1_1_calc(50%-8px)] max-xs:justify-center max-xs:rounded-[10px] max-xs:px-3.5 max-xs:py-2.5 max-xs:text-[12px]",
-    icon: "text-[24px] max-md:text-[20px] max-xs:text-[18px]",
-  },
-  medium: {
-    button:
-      "gap-2.5 px-6 py-3.5 text-[15px] max-tablet:px-5 max-tablet:py-3 max-tablet:text-[14px] max-md:gap-2 max-md:rounded-xl max-md:px-4 max-md:py-2.5 max-md:text-[13px] max-xs:flex-[1_1_calc(33%-6px)] max-xs:justify-center max-xs:rounded-[10px] max-xs:px-3 max-xs:py-2 max-xs:text-[12px]",
-    icon: "text-[22px] max-md:text-[18px] max-xs:text-[20px]",
-  },
-  small: {
-    button:
-      "gap-2.5 px-[22px] py-3.5 text-[14px] max-tablet:px-[18px] max-tablet:py-3 max-tablet:text-[13px] max-md:gap-1.5 max-md:rounded-xl max-md:px-3.5 max-md:py-2.5 max-md:text-[12px] max-xs:flex-[1_1_calc(50%-6px)] max-xs:justify-center max-xs:gap-1 max-xs:rounded-[10px] max-xs:px-2.5 max-xs:py-2 max-xs:text-[11px]",
-    icon: "text-[20px] max-md:text-[16px] max-xs:text-[18px]",
-  },
-};
+// copy link or email it, for sending to family and teachers
+export function SharePanel({
+  title,
+  path,
+  className,
+}: {
+  title: string;
+  path: string;
+  className?: string;
+}) {
+  const url = `${SITE}${path}`;
+  const copy = () =>
+    navigator.clipboard
+      .writeText(url)
+      .then(() => toast.success("Link copied"))
+      .catch(() => toast.error("Couldn't copy the link"));
 
-type TopicPickerProps<T extends string> = {
-  title?: string;
-  color?: string;
-  colorTo?: string;
-  topics: Topic<T>[];
-  value: T;
-  onChange: (value: T) => void;
-};
+  return (
+    <Collapsible className={cn(CARD, "p-6 text-lg", className)}>
+      <div className="flex items-center gap-5">
+        <Emoji icon={raisingHands} size={48} />
+        <div className="flex-1">
+          <strong className="block text-2xl">Share this with family or teachers</strong>
+          <span className="text-muted-foreground">
+            So they can understand without you having to explain it again.
+          </span>
+        </div>
+        <CollapsibleTrigger asChild>
+          <Button className={PILL}>Share</Button>
+        </CollapsibleTrigger>
+      </div>
+      <CollapsibleContent className="mt-5 flex flex-wrap items-center gap-7 border-t border-border pt-4">
+        <button type="button" onClick={copy} className={TEXT_LINK}>
+          Copy link
+        </button>
+        <a
+          href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}
+          className={TEXT_LINK}
+        >
+          Email it
+        </a>
+        <span className="text-base text-muted-foreground">{url.replace("https://", "")}</span>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
 
-// without a title it's the big centered row, with one it's a labelled group
+const SIZES = [
+  { value: "default", label: "Default" },
+  { value: "larger", label: "Larger" },
+];
+
+// pickers on the left, text size on the right
+export function Toolbar({ children }: { children: ReactNode }) {
+  const { large, setLarge } = useContext(Size);
+  return (
+    <div className="mb-9 flex flex-wrap items-start justify-between gap-6">
+      <div className="flex flex-wrap gap-x-10 gap-y-5">{children}</div>
+      <div className="flex items-center gap-3">
+        <span className="text-base font-semibold text-muted-foreground">Text size</span>
+        <ToggleGroup
+          type="single"
+          aria-label="Text size"
+          value={large ? "larger" : "default"}
+          onValueChange={(v) => v && setLarge(v === "larger")}
+          className={PICKER}
+        >
+          {SIZES.map((s) => (
+            <ToggleGroupItem
+              key={s.value}
+              value={s.value}
+              className={cn(CHIP_PILL, ITEM, "text-base")}
+            >
+              {s.label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
+    </div>
+  );
+}
+
+// a row of single-select chips. with a title it's one labelled group, several groups can share one value
 export function TopicPicker<T extends string>({
   title,
-  color = "#667eea",
-  colorTo = "#764ba2",
   topics,
   value,
   onChange,
-}: TopicPickerProps<T>) {
-  const compact = useContext(Compact);
-  const size = BUTTON_SIZES[!title ? "large" : compact ? "small" : "medium"];
-
-  const buttons = (
-    <div
-      className={cn(
-        "flex flex-wrap justify-center",
-        title
-          ? "mb-4 gap-3 max-tablet:gap-2.5 max-md:mb-3 max-md:gap-2 max-xs:gap-1.5"
-          : "mb-10 gap-4 max-tablet:gap-3 max-md:mb-8 max-md:gap-2.5 max-xs:mb-6 max-xs:gap-2",
-        title && compact && "max-xs:mb-2.5",
-      )}
-    >
-      {topics.map((t) => (
-        <button
-          key={t.value}
-          type="button"
-          aria-pressed={value === t.value}
-          onClick={() => onChange(t.value)}
-          className={cn(
-            "flex cursor-pointer items-center rounded-2xl border-3 border-transparent font-bold shadow-[0_4px_12px_rgba(0,0,0,0.1)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_20px_rgba(0,0,0,0.15)]",
-            SOFT,
-            INK,
-            size.button,
-            value === t.value &&
-              "-translate-y-1 border-(--tone) from-(--tone) to-(--tone-to) text-white shadow-[0_8px_24px_color-mix(in_srgb,var(--tone)_40%,transparent)] hover:shadow-[0_8px_24px_color-mix(in_srgb,var(--tone)_40%,transparent)] dark:from-(--tone) dark:to-(--tone-to) dark:text-white",
-          )}
-        >
-          <span className={size.icon}>{t.icon}</span>
-          <span className={cn(title && "max-xs:hidden")}>{t.label}</span>
-        </button>
-      ))}
-    </div>
-  );
-
-  if (!title) return <div style={tone(color, colorTo)}>{buttons}</div>;
-
+}: {
+  title?: string;
+  topics: Topic<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const mine = topics.some((t) => t.value === value) ? value : "";
   return (
-    <div
-      style={tone(color, colorTo)}
-      className={cn("mb-8 max-md:mb-6", compact && "mb-7 max-md:mb-[22px] max-xs:mb-[18px]")}
-    >
-      <div
-        className={cn(
-          "mb-4 flex items-center gap-2 text-[20px] font-bold before:h-6 before:w-1 before:rounded-[2px] before:bg-linear-180 before:from-(--tone) before:to-(--tone-to) before:content-[''] max-tablet:text-[18px] max-md:mb-3 max-md:text-[16px] max-md:before:h-5 max-md:before:w-[3px] max-xs:text-[15px]",
-          compact && "max-xs:mb-2.5",
-          INK,
-        )}
+    <div role="group" aria-label={title}>
+      {title && <h3 className="mb-2.5 text-xl font-bold">{title}</h3>}
+      <ToggleGroup
+        type="single"
+        value={mine}
+        onValueChange={(v) => v && onChange(v as T)}
+        className={PICKER}
       >
-        {title}
-      </div>
-      {buttons}
+        {topics.map((t) => (
+          <ToggleGroupItem key={t.value} value={t.value} className={cn(CHIP_PILL, ITEM, "text-lg")}>
+            <span aria-hidden>{t.icon}</span>
+            {t.label}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
     </div>
   );
 }
 
 export function Comparison({ children }: { children: ReactNode }) {
-  const compact = useContext(Compact);
-  return (
-    <div
-      className={cn(
-        "mb-10 grid grid-cols-2 gap-8 max-tablet:grid-cols-1 max-tablet:gap-6 max-md:mb-7 max-md:gap-5",
-        compact && "mb-6 max-md:mb-[22px]",
-      )}
-    >
-      {children}
-    </div>
-  );
+  return <div className="mb-12 grid gap-8 lg:grid-cols-2">{children}</div>;
 }
 
-type CardProps = {
-  color: string;
-  colorTo?: string;
-  icon: string;
+// the card's colour, read by the pills inside it
+const Field = createContext("bg-muted");
+
+export function ComparisonCard({
+  field,
+  title,
+  subtitle,
+  children,
+}: {
+  field: string;
   title: string;
   subtitle?: string;
   children: ReactNode;
-};
-
-export function ComparisonCard({ color, colorTo, icon, title, subtitle, children }: CardProps) {
-  const compact = useContext(Compact);
+}) {
   return (
-    <div
-      style={tone(color, colorTo)}
-      className={cn(
-        "relative overflow-hidden rounded-[20px] border-l-8 border-(--tone) p-9 shadow-[0_6px_20px_rgba(0,0,0,0.08)] transition-all duration-300 before:absolute before:inset-0 before:bg-linear-135 before:from-transparent before:to-white/60 before:opacity-0 before:transition-opacity before:duration-300 before:content-[''] hover:-translate-y-1.5 hover:shadow-[0_12px_32px_rgba(0,0,0,0.15)] hover:before:opacity-100 max-tablet:p-7 max-md:rounded-2xl max-md:border-l-6 max-md:p-[22px] max-xs:rounded-[14px] max-xs:p-[18px] dark:before:hidden",
-        SOFT,
-        compact && "p-8",
-      )}
-    >
-      <div className="relative z-1 mb-6 flex items-center gap-3 max-md:mb-5">
-        <div
-          className={cn(
-            "flex size-14 items-center justify-center rounded-xl bg-white text-[32px] shadow-[0_4px_12px_rgba(0,0,0,0.1)] max-md:size-12 max-md:text-[26px] max-xs:size-[42px] max-xs:text-[22px] dark:bg-card",
-            compact &&
-              "size-[52px] text-[28px] max-md:size-[46px] max-md:text-[24px] max-xs:size-10 max-xs:text-[20px]",
-          )}
-        >
-          {icon}
-        </div>
-        <div>
-          <div
-            className={cn(
-              "text-[24px] font-bold max-tablet:text-[20px] max-md:text-[18px] max-xs:text-[16px]",
-              compact && "text-[22px]",
-              INK,
+    <Field.Provider value={field}>
+      <div className={cn(CARD, "p-8")}>
+        <div className="mb-6 flex items-center gap-3.5">
+          <span
+            aria-hidden
+            className={cn("size-9 shrink-0 rounded-full border-2 border-edge", field)}
+          />
+          <div>
+            <h2 className="text-3xl leading-tight font-bold tracking-tight">{title}</h2>
+            {subtitle && (
+              <span className="text-base font-semibold text-muted-foreground">{subtitle}</span>
             )}
-          >
-            {title}
           </div>
-          {subtitle && (
-            <div
-              className={cn(
-                "mt-1 text-[14px] font-semibold max-md:text-[12px]",
-                compact && "text-[13px]",
-                SUB,
-              )}
-            >
-              {subtitle}
-            </div>
-          )}
         </div>
+        {children}
       </div>
-      <div className="relative z-1">{children}</div>
-    </div>
-  );
-}
-
-// heading with a little bar in front, brand gradient or the card's own colour when compact
-function Bar({ className, children }: { className?: string; children: ReactNode }) {
-  const compact = useContext(Compact);
-  return (
-    <div
-      className={cn(
-        "mb-4 flex items-center gap-2 text-[18px] font-bold before:h-5 before:w-1 before:rounded-[2px] before:content-[''] max-md:mb-3 max-md:text-[16px] max-md:before:h-4 max-md:before:w-[3px] max-xs:text-[15px]",
-        compact
-          ? "mb-3.5 text-[16px] before:h-[18px] before:bg-(--tone) max-md:text-[15px] max-xs:text-[14px]"
-          : "before:bg-linear-180 before:from-[#667eea] before:to-[#764ba2]",
-        INK,
-        className,
-      )}
-    >
-      {children}
-    </div>
+    </Field.Provider>
   );
 }
 
@@ -257,83 +246,44 @@ export function Block({
   children: ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        divided &&
-          "mt-6 border-t-2 border-black/5 pt-6 max-md:mt-5 max-md:pt-5 dark:border-white/10",
-      )}
-    >
-      <Bar>{title}</Bar>
+    <div className={cn(divided && "mt-6 border-t border-border pt-5")}>
+      <h3 className="mb-2.5 text-[0.95em] font-bold text-muted-foreground">{title}</h3>
       {children}
     </div>
   );
 }
 
-// tinted box inside a card, pass the tint as gradient stops
-export function Callout({
-  title,
-  tint,
-  children,
-}: {
-  title: string;
-  tint: string;
-  children: ReactNode;
-}) {
-  const compact = useContext(Compact);
+// tinted box inside a card
+export function Callout({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div
-      className={cn(
-        "mt-6 rounded-xl border-l-4 border-(--tone) bg-linear-135 p-5 max-tablet:p-4 max-md:mt-5 max-md:rounded-[10px] max-md:p-3.5 max-xs:p-3 dark:bg-(--tone)/10 dark:bg-none",
-        compact && "mt-5 p-[18px] max-tablet:p-[18px] max-md:mt-[18px]",
-        tint,
-      )}
-    >
-      {compact ? (
-        <Bar className="mb-2.5 text-[15px] max-md:mb-2 max-md:text-[14px]">{title}</Bar>
-      ) : (
-        <div className={cn("mb-3 text-[16px] font-bold max-md:mb-2.5 max-md:text-[14px]", INK)}>
-          {title}
-        </div>
-      )}
+    <div className="mt-6 rounded-2xl bg-muted p-5">
+      <h3 className="mb-2 font-bold">{title}</h3>
       {children}
     </div>
   );
 }
 
-export function FeatureList({ items, boxed }: { items: string[]; boxed?: boolean }) {
-  const compact = useContext(Compact);
+export function FeatureList({ items }: { items: string[] }) {
   return (
-    <ul className={cn("m-0 list-none p-0", compact && !boxed && "mb-5")}>
+    <ul className="flex list-disc flex-col gap-2 pl-5 marker:text-foreground">
       {items.map((item) => (
-        <li
-          key={item}
-          className={cn(
-            "relative before:absolute before:text-(--tone) before:content-['●']",
-            compact
-              ? "mb-2.5 pl-6 text-[14px] leading-[1.7] before:left-1.5 before:text-[16px] max-md:mb-2 max-md:pl-[22px] max-md:text-[13px] max-md:leading-[1.6] max-md:before:text-[14px] max-xs:pl-[18px] max-xs:text-[12px]"
-              : "mb-3 pl-7 text-[15px] leading-[1.8] before:left-2 before:text-[20px] max-md:mb-2.5 max-md:pl-6 max-md:text-[14px] max-md:leading-[1.6] max-md:before:text-[16px] max-xs:pl-5 max-xs:text-[13px]",
-            boxed
-              ? cn(
-                  "mb-2 text-[13px] leading-[1.7] max-md:mb-1.5 max-md:text-[12px] max-md:leading-[1.6]",
-                  INK,
-                )
-              : SUB,
-          )}
-        >
-          {item}
-        </li>
+        <li key={item}>{item}</li>
       ))}
     </ul>
   );
 }
 
 export function Pills({ items }: { items: string[] }) {
+  const field = useContext(Field);
   return (
-    <div>
+    <div className="flex flex-wrap gap-2">
       {items.map((item) => (
         <span
           key={item}
-          className="m-1 inline-block rounded-[20px] bg-linear-135 from-(--tone) to-(--tone-to) px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-[0_2px_8px_color-mix(in_srgb,var(--tone)_30%,transparent)] max-md:m-[3px] max-md:px-3 max-md:py-[5px] max-md:text-[12px]"
+          className={cn(
+            "rounded-full border-[1.5px] border-edge px-3.5 py-1 text-[0.85em] leading-snug font-bold text-foreground",
+            field,
+          )}
         >
           {item}
         </span>
@@ -343,33 +293,14 @@ export function Pills({ items }: { items: string[] }) {
 }
 
 export function Note({ title, children }: { title: string; children: ReactNode }) {
-  const compact = useContext(Compact);
   return (
-    <div
-      className={cn(
-        "rounded-2xl border-l-6 border-[#F39C12] bg-linear-135 from-[#FFF4E6] to-[#FFE8CC] p-7 text-[15px] leading-[1.8] shadow-[0_4px_16px_rgba(243,156,18,0.1)] max-tablet:p-6 max-md:rounded-xl max-md:p-5 max-md:text-[14px] max-md:leading-[1.7] max-xs:p-4 max-xs:text-[13px] dark:bg-[#E67E22]/10 dark:bg-none",
-        compact &&
-          "mt-7 p-6 text-[14px] leading-[1.8] max-tablet:p-[22px] max-md:mt-[22px] max-md:p-[18px] max-md:text-[13px] max-md:leading-[1.7] max-xs:mt-[18px] max-xs:p-3.5 max-xs:text-[12px]",
-        INK,
-      )}
-    >
-      <strong
-        className={cn(
-          "text-[16px] text-[#E67E22] max-md:text-[15px]",
-          compact && "text-[15px] max-md:text-[14px] max-xs:text-[13px]",
-        )}
-      >
-        {compact ? (
-          `💡 ${title}`
-        ) : (
-          <>
-            <span className="mr-2 align-middle text-[18px]">💡</span>
-            {title}
-          </>
-        )}
-      </strong>
-      {compact ? <br /> : " "}
-      {children}
+    <div className={cn(CARD, "mb-14 p-8")}>
+      <h2 className={cn(HEADING, "mb-3 text-2xl md:text-3xl")}>{title}</h2>
+      <div className="max-w-prose">{children}</div>
     </div>
   );
 }
+
+const PICKER = "h-auto flex-wrap gap-1.5 rounded-3xl bg-muted p-1.5";
+const ITEM =
+  "h-auto gap-2 border-0 px-5 py-2.5 data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground";
