@@ -1,23 +1,22 @@
 import { useEffect, useState } from "react";
 
 import {
-  ConfirmDialog,
-  ERROR_SCOPED,
   ErrorBanner,
   PageHeader,
   SuccessBanner,
   WARNING_TEXT,
 } from "@/components/admin/AdminUI";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { StatusBadge, type Tone } from "@/components/common/StatusBadge";
 import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import EditModal, { type Field } from "@/components/admin/EditModal";
-import { cn } from "@/lib/utils";
 import { deleteSession, fetchAllSessions, updateSession } from "@/services/adminService";
 
-const BADGE: Record<string, string> = {
-  scheduled: "bg-[#dbeafe] text-[#1e40af]",
-  in_progress: "bg-[#fef3c7] text-[#92400e]",
-  completed: "bg-[#d1fae5] text-[#065f46]",
-  cancelled: "bg-[#fee2e2] text-[#991b1b]",
+const BADGE: Record<string, Tone> = {
+  scheduled: "info",
+  in_progress: "neutral",
+  completed: "good",
+  cancelled: "bad",
 };
 
 const COLUMNS: Column[] = [
@@ -41,31 +40,24 @@ const COLUMNS: Column[] = [
     key: "status",
     label: "Status",
     render: (v) => (
-      <span
-        className={cn(
-          "inline-block rounded-full px-3 py-1 text-[0.75rem] font-semibold capitalize",
-          BADGE[v || "scheduled"],
-        )}
-      >
-        {v || "scheduled"}
-      </span>
+      <StatusBadge tone={BADGE[v || "scheduled"]}>{(v || "scheduled").replace("_", " ")}</StatusBadge>
     ),
   },
   {
     key: "meeting_link",
-    label: "Meeting Link",
+    label: "Meeting link",
     render: (v) =>
       v ? (
         <a
           href={v}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium text-[#4f46e5] no-underline transition-colors duration-200 hover:text-[#4338ca] hover:underline"
+          className="font-medium text-primary underline-offset-4 hover:underline"
         >
-          Join →
+          Join
         </a>
       ) : (
-        <span className="text-[0.875rem] text-[#9ca3af] italic">No link</span>
+        <span className="text-sm text-muted-foreground italic">No link</span>
       ),
   },
 ];
@@ -73,8 +65,8 @@ const COLUMNS: Column[] = [
 const FIELDS: Field[] = [
   { key: "title", label: "Title", type: "text", required: true },
   { key: "description", label: "Description", type: "textarea" },
-  { key: "session_date", label: "Date & Time", type: "datetime-local", required: true },
-  { key: "meeting_link", label: "Meeting Link", type: "url" },
+  { key: "session_date", label: "Date and time", type: "datetime-local", required: true },
+  { key: "meeting_link", label: "Meeting link", type: "url" },
   {
     key: "status",
     label: "Status",
@@ -82,7 +74,7 @@ const FIELDS: Field[] = [
     required: true,
     options: [
       { value: "scheduled", label: "Scheduled" },
-      { value: "in_progress", label: "In Progress" },
+      { value: "in_progress", label: "In progress" },
       { value: "completed", label: "Completed" },
       { value: "cancelled", label: "Cancelled" },
     ],
@@ -167,14 +159,11 @@ export default function AdminSessions() {
   };
 
   return (
-    <div className="p-8 max-md:p-4">
-      <PageHeader title="Sessions Management" subtitle="View and manage all course sessions" />
+    <div className="mx-auto w-full max-w-page">
+      <PageHeader title="Sessions management" subtitle="View and manage all course sessions" />
 
-      {/* a stray .success-icon rule pushed the tick up */}
-      {success && <SuccessBanner className="rounded-md p-4 [&>span]:mb-4">{success}</SuccessBanner>}
-      {error && (
-        <ErrorBanner message={error} onDismiss={() => setError("")} className={ERROR_SCOPED} />
-      )}
+      {success && <SuccessBanner>{success}</SuccessBanner>}
+      {error && <ErrorBanner message={error} onDismiss={() => setError("")} />}
 
       <DataTable
         columns={COLUMNS}
@@ -191,7 +180,7 @@ export default function AdminSessions() {
           isOpen
           onClose={() => setEditing(null)}
           onSave={save}
-          title="Edit Session"
+          title="Edit session"
           fields={FIELDS}
           initialData={editing}
         />
@@ -199,7 +188,7 @@ export default function AdminSessions() {
 
       {toDelete && (
         <ConfirmDialog
-          title="Confirm Delete"
+          title="Delete session?"
           busy={false}
           onCancel={() => setToDelete(null)}
           onConfirm={confirmDelete}

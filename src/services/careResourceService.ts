@@ -52,11 +52,11 @@ export async function getResourcesByMilestoneAndLocation({
 
   let resources = (data || []).map((r) => ({
     ...r,
-    coordinates: r.lat && r.lng ? { lat: r.lat, lng: r.lng } : null,
+    coordinates: r.lat != null && r.lng != null ? { lat: r.lat, lng: r.lng } : null,
     distance: undefined as number | undefined,
   }));
 
-  if (latitude && longitude) {
+  if (latitude != null && longitude != null) {
     resources = resources.filter((r) => {
       if (!r.coordinates) return false;
       r.distance = distanceMiles(latitude, longitude, r.coordinates.lat, r.coordinates.lng);
@@ -86,7 +86,7 @@ export async function getResourcesInBounds(milestone: string, b: Bounds) {
   }
   return (data ?? []).map((r) => ({
     ...r,
-    coordinates: r.lat && r.lng ? { lat: r.lat, lng: r.lng } : null,
+    coordinates: r.lat != null && r.lng != null ? { lat: r.lat, lng: r.lng } : null,
   }));
 }
 

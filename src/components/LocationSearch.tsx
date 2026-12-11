@@ -191,14 +191,16 @@ export default function LocationSearch({
           />
         )}
         {query && !loading && (
-          <button
+          <Button
             type="button"
             onClick={clear}
             aria-label="Clear search"
-            className="absolute right-3 cursor-pointer p-1 text-muted-foreground hover:text-foreground"
+            variant="ghost"
+            size="icon"
+            className="absolute right-2 size-8 text-muted-foreground hover:text-foreground"
           >
             <X aria-hidden className="size-4" />
-          </button>
+          </Button>
         )}
       </div>
 

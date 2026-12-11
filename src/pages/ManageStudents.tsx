@@ -1,38 +1,45 @@
 import { useState, type FormEvent } from "react";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
 
-import { AUTH_INPUT, AUTH_TEXT_INPUT } from "@/components/AuthShell";
-import Modal from "@/components/Modal";
+import { CheckboxGrid } from "@/components/common/CheckboxGrid";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { FormField } from "@/components/common/FormField";
+import { PageContainer, PageHeader, PageTitle } from "@/components/page";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { useAuth, type ChildStudent } from "@/context/AuthContext";
 import { toggle } from "@/lib/courseForm";
-import {
-  BTN_PRIMARY,
-  BTN_SECONDARY,
-  BTN_SM,
-  CHECK_LABEL,
-  CHECK_TEXT,
-  FORM_GROUP,
-  FORM_LABEL,
-} from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-const NEEDS: [string, string][] = [
-  ["autism", "Autism Spectrum"],
-  ["adhd", "ADHD"],
-  ["dyslexia", "Dyslexia"],
-  ["multiple", "Multiple Conditions"],
-  ["other", "Other"],
+const NEEDS = [
+  { value: "autism", label: "Autism spectrum" },
+  { value: "adhd", label: "ADHD" },
+  { value: "dyslexia", label: "Dyslexia" },
+  { value: "multiple", label: "Multiple conditions" },
+  { value: "other", label: "Other" },
 ];
-const needLabel = (v: string) => NEEDS.find(([value]) => value === v)?.[1] ?? v;
+const needLabel = (v: string) => NEEDS.find((n) => n.value === v)?.label ?? v;
 const capitalize = (s?: string) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : "");
 const EMPTY = { firstName: "", age: "", neurodiversityProfile: [] as string[], otherNeeds: "" };
-const INPUT = cn(AUTH_INPUT, "bg-white");
-const TEXT = cn(AUTH_INPUT, AUTH_TEXT_INPUT);
 
 export default function ManageStudents() {
   const { students, addStudent, updateStudent, deleteStudent, activeStudent, switchStudent } =
     useAuth();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<ChildStudent | null>(null);
+  const [removing, setRemoving] = useState<ChildStudent | null>(null);
   const [form, setForm] = useState(EMPTY);
 
   const startAdd = () => {
@@ -68,126 +75,103 @@ export default function ManageStudents() {
     setForm(EMPTY);
   };
 
-  const remove = (id: string) => {
-    if (students.length === 1) return alert("You must have at least one student profile");
-    if (
-      confirm(
-        "Are you sure you want to delete this student profile? This will remove all their enrollments.",
-      )
-    )
-      deleteStudent(id);
+  const askRemove = (s: ChildStudent) => {
+    if (students.length === 1) return toast.error("You must have at least one student profile");
+    setRemoving(s);
   };
 
   return (
-    <div className="py-8">
-      <div className="mb-6 flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-4">
-        <h1 className="text-[2rem] font-bold text-(--text-primary)">Manage Children Profiles</h1>
-        <button type="button" onClick={startAdd} className={BTN_PRIMARY}>
-          + Add Child
-        </button>
-      </div>
+    <PageContainer>
+      <PageHeader>
+        <PageTitle>Manage children profiles</PageTitle>
+        <Button type="button" onClick={startAdd} className="self-start">
+          <Plus /> Add child
+        </Button>
+      </PageHeader>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(350px,1fr))] gap-6 max-md:grid-cols-[1fr]">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {students.map((s) => {
           const active = activeStudent?.id === s.id;
           return (
-            <div
-              key={s.id}
-              className={cn(
-                "flex items-center justify-between gap-6 rounded-xl border border-(--border-color) bg-white p-6 transition-all duration-300 max-md:flex-col max-md:items-start dark:bg-[#1f2937]",
-                active && "border-(--primary-color) shadow-[0_4px_12px_rgba(79,70,229,0.15)]",
-              )}
-            >
-              <div className="mb-6 flex flex-1 gap-4">
-                <div className="flex size-[60px] shrink-0 items-center justify-center rounded-full bg-linear-135 from-[#667eea] to-[#764ba2] text-[24px] leading-[1.6] font-bold text-white">
-                  {s.first_name?.charAt(0).toUpperCase() || "?"}
+            <Card key={s.id} className={cn(active && "border-primary")}>
+              <CardContent className="flex min-w-0 flex-col gap-5">
+                <div className="flex min-w-0 gap-4">
+                  <Avatar className="size-14">
+                    <AvatarFallback className="bg-primary text-xl font-bold text-primary-foreground">
+                      {s.first_name?.charAt(0).toUpperCase() || "?"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <h2 className="text-xl font-bold break-words">{capitalize(s.first_name)}</h2>
+                    <p className="text-sm text-muted-foreground">Age: {s.age}</p>
+                    {!!s.neurodiversity_profile?.length && (
+                      <div className="flex flex-wrap gap-2 py-1">
+                        {s.neurodiversity_profile.map((need) => (
+                          <Badge key={need} variant="secondary">
+                            {needLabel(need)}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-sm text-muted-foreground">
+                      {s.enrolledCourses?.length || 0} courses enrolled
+                    </p>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <h3 className="mb-1 text-[1.25rem] font-bold text-(--text-primary)">
-                    {capitalize(s.first_name)}
-                  </h3>
-                  <p className="mb-2 text-[0.875rem] text-(--text-secondary)">Age: {s.age}</p>
-                  {!!s.neurodiversity_profile?.length && (
-                    <div className="mx-auto flex max-w-[800px] flex-wrap gap-2">
-                      {s.neurodiversity_profile.map((need) => (
-                        <span
-                          key={need}
-                          className="inline-block rounded-2xl bg-[#dbeafe] px-3 py-1 text-[0.875rem] font-medium text-[#1e40af] uppercase"
-                        >
-                          {needLabel(need)}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <p className="text-[0.875rem] text-(--text-secondary)">
-                    {s.enrolledCourses?.length || 0} courses enrolled
-                  </p>
-                </div>
-              </div>
 
-              <div className="flex flex-wrap gap-2 max-md:w-full max-md:flex-col">
-                {active ? (
-                  <span className="rounded-md bg-[#4f46e5] px-4 py-2 text-[0.875rem] leading-[1.6] font-semibold text-white">
-                    Active
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => switchStudent(s.id)}
-                    className={cn(BTN_SECONDARY, BTN_SM, "max-md:flex-1")}
-                  >
-                    Switch To
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => startEdit(s)}
-                  className={cn(BTN_SECONDARY, BTN_SM, "max-md:flex-1")}
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => remove(s.id)}
-                  className={cn(
-                    BTN_SECONDARY,
-                    BTN_SM,
-                    "text-[#ef4444] shadow-[0_4px_12px_rgba(239,68,68,0.3)] hover:bg-[#ef4444] hover:text-white max-md:flex-1",
+                <div className="flex flex-wrap items-center gap-2">
+                  {active ? (
+                    <Badge className="h-9 px-3">Active</Badge>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-10 flex-1 sm:flex-none"
+                      onClick={() => switchStudent(s.id)}
+                    >
+                      Switch to
+                    </Button>
                   )}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-10 flex-1 sm:flex-none"
+                    onClick={() => startEdit(s)}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    className="min-h-10 flex-1 sm:flex-none"
+                    onClick={() => askRemove(s)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           );
         })}
       </div>
 
-      {open && (
-        <Modal onClose={() => setOpen(false)}>
-          <h2 className="mb-2 text-[1.5rem] font-bold text-(--text-primary)">
-            {editing ? "Edit Student" : "Add New Student"}
-          </h2>
-          <form onSubmit={submit}>
-            <div className={FORM_GROUP}>
-              <label htmlFor="firstName" className={FORM_LABEL}>
-                First Name
-              </label>
-              <input
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editing ? "Edit student" : "Add new student"}</DialogTitle>
+            <DialogDescription>Details used to personalise their courses.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submit} className="flex flex-col gap-5">
+            <FormField id="firstName" label="First name">
+              <Input
                 id="firstName"
-                type="text"
                 value={form.firstName}
                 onChange={(e) => setForm({ ...form, firstName: e.target.value })}
                 required
-                className={TEXT}
               />
-            </div>
-
-            <div className={FORM_GROUP}>
-              <label htmlFor="age" className={FORM_LABEL}>
-                Age
-              </label>
-              <input
+            </FormField>
+            <FormField id="age" label="Age">
+              <Input
                 id="age"
                 type="number"
                 value={form.age}
@@ -195,54 +179,47 @@ export default function ManageStudents() {
                 required
                 min="3"
                 max="18"
-                className={INPUT}
               />
-            </div>
-
-            <div className={FORM_GROUP}>
-              <label className={FORM_LABEL}>Learning Profile (Optional)</label>
-              <div className="flex flex-col gap-3">
-                {NEEDS.map(([value, label]) => (
-                  <label key={value} className={CHECK_LABEL}>
-                    <input
-                      type="checkbox"
-                      className="mr-2 size-5 bg-white text-[1rem]"
-                      checked={form.neurodiversityProfile.includes(value)}
-                      onChange={() =>
-                        setForm({
-                          ...form,
-                          neurodiversityProfile: toggle(form.neurodiversityProfile, value),
-                        })
-                      }
-                    />
-                    <span className={CHECK_TEXT}>{label}</span>
-                  </label>
-                ))}
-              </div>
-              {form.neurodiversityProfile.includes("other") && (
-                <div>
-                  <input
-                    type="text"
-                    placeholder="Please describe specific needs..."
-                    value={form.otherNeeds}
-                    onChange={(e) => setForm({ ...form, otherNeeds: e.target.value })}
-                    className={TEXT}
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="mt-8 flex justify-end gap-4 max-md:flex-col">
-              <button type="button" onClick={() => setOpen(false)} className={BTN_SECONDARY}>
+            </FormField>
+            <CheckboxGrid
+              name="needs"
+              legend="Learning profile (optional)"
+              options={NEEDS}
+              selected={form.neurodiversityProfile}
+              onToggle={(v) =>
+                setForm({ ...form, neurodiversityProfile: toggle(form.neurodiversityProfile, v) })
+              }
+            />
+            {form.neurodiversityProfile.includes("other") && (
+              <Input
+                placeholder="Please describe specific needs..."
+                aria-label="Specific needs"
+                value={form.otherNeeds}
+                onChange={(e) => setForm({ ...form, otherNeeds: e.target.value })}
+              />
+            )}
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
-              </button>
-              <button type="submit" className={BTN_PRIMARY}>
-                {editing ? "Update Student" : "Add Student"}
-              </button>
-            </div>
+              </Button>
+              <Button type="submit">{editing ? "Update student" : "Add student"}</Button>
+            </DialogFooter>
           </form>
-        </Modal>
+        </DialogContent>
+      </Dialog>
+
+      {removing && (
+        <ConfirmDialog
+          title="Delete this student profile?"
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => {
+            deleteStudent(removing.id);
+            setRemoving(null);
+          }}
+        >
+          <p>This will remove all their enrollments.</p>
+        </ConfirmDialog>
       )}
-    </div>
+    </PageContainer>
   );
 }

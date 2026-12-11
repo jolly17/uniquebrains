@@ -1,7 +1,7 @@
 // Supabase Edge Function for sending appreciation emails to students after sessions
 // Scheduled to run daily at 5 PM GMT via cron job
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { isService } from '../_shared/guard.ts'
+import { esc, isService, plain } from '../_shared/guard.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
@@ -188,6 +188,9 @@ async function sendAppreciationEmail(
   studentName: string,
   studentEmail: string
 ) {
+  const greeting = esc(studentName)
+  const courseTitle = esc(data.courseTitle)
+  const instructorName = esc(data.instructorName)
   const courseUrl = `https://uniquebrains.org/courses/${data.courseId}`
   const indiaDonateLink = 'https://milaap.org/fundraisers/support-autistic-kids-1'
   const internationalDonateLink = 'https://www.gofundme.com/f/help-me-support-autism-awareness-and-families-with-genai'
@@ -230,10 +233,10 @@ async function sendAppreciationEmail(
           <h1>Thank You for Being Part of Our Journey!</h1>
         </div>
         <div class="content">
-          <p class="message">Dear ${studentName},</p>
+          <p class="message">Dear ${greeting},</p>
           
           <p class="message">
-            We hope you enjoyed your recent session of <strong>${data.courseTitle}</strong> with ${data.instructorName}. 
+            We hope you enjoyed your recent session of <strong>${courseTitle}</strong> with ${instructorName}.
             Your presence and participation make our community special, and we're grateful to have you as part of the UniqueBrains family.
           </p>
 
@@ -302,7 +305,7 @@ async function sendAppreciationEmail(
 
   return await sendEmail({
     to: studentEmail,
-    subject: `💜 Thank you for learning with us, ${studentName}!`,
+    subject: plain(`💜 Thank you for learning with us, ${studentName}!`),
     html,
   })
 }

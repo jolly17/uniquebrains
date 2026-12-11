@@ -36,8 +36,8 @@ export default function CommunityForm({
         description={subtitle}
         breadcrumbs={[{ label: back.label, path: back.to }, { label: title }]}
       />
-      <div className="mx-auto max-w-3xl px-6 py-10">
-        <form onSubmit={onSubmit} className={cn(CARD, "p-6 md:p-10")}>
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 md:py-10">
+        <form onSubmit={onSubmit} className={cn(CARD, "p-5 sm:p-6 md:p-10")}>
           {error && (
             <div
               role="alert"
@@ -49,7 +49,7 @@ export default function CommunityForm({
 
           {children}
 
-          <div className="mt-8 flex items-center justify-end gap-6 border-t border-border pt-6">
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-x-6 gap-y-3 border-t border-border pt-6">
             <Link to={cancelTo} className={cn(TEXT_LINK, "text-base")}>
               Cancel
             </Link>

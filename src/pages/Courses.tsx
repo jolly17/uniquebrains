@@ -128,13 +128,22 @@ export default function Courses() {
           ) : error ? (
             <ErrorState message={getUserFriendlyMessage(error)} onRetry={() => refetch()} />
           ) : shown.length > 0 ? (
-            <div className="grid gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+            <div
+              className={cn(
+                "mx-auto grid justify-center gap-x-6 gap-y-8",
+                shown.length === 1
+                  ? "max-w-lg grid-cols-1"
+                  : shown.length === 2
+                    ? "max-w-5xl grid-cols-1 md:grid-cols-2"
+                    : "max-w-page grid-cols-1 md:grid-cols-2 xl:grid-cols-3",
+              )}
+            >
               {shown.map((c) => (
                 <CourseCard key={c.id} course={c} />
               ))}
             </div>
           ) : (
-            <div className={cn(CARD, "flex max-w-2xl flex-col items-start gap-3 p-8")}>
+            <div className={cn(CARD, "mx-auto flex max-w-2xl flex-col items-center gap-3 p-8 text-center")}>
               <span aria-hidden className="text-5xl">
                 🔍
               </span>
@@ -158,7 +167,7 @@ export default function Courses() {
 
       <section className="bg-courses">
         <div className="mx-auto max-w-page px-6 py-16 md:px-12">
-          <div className="max-w-2xl">
+          <div className="mx-auto max-w-2xl text-center">
             <h2 className={cn(DISPLAY, "text-4xl md:text-5xl")}>
               Anyone can teach, anyone can learn
             </h2>

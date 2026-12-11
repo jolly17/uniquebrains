@@ -43,3 +43,16 @@ export const WEEKDAYS = [
 
 export const toggle = (days: string[], day: string) =>
   days.includes(day) ? days.filter((d) => d !== day) : [...days, day];
+
+export const FREQUENCIES: [string, string][] = [
+  ["weekly", "Weekly"],
+  ["biweekly", "Bi-weekly (every 2 weeks)"],
+  ["never", "Never (one-time event)"],
+];
+
+export const COURSE_TYPES: [string, string][] = [
+  ["group", "Group class 👥"],
+  ["one-on-one", "One-on-one 👤"],
+];
+
+export const DURATIONS: [string, string][] = [15, 30, 45, 60].map((m) => [String(m), `${m} minutes`]);

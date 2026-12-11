@@ -10,13 +10,14 @@ import type { Bounds, MapCenter } from "@/components/InteractiveMap";
 import type { FoundLocation } from "@/components/LocationSearch";
 import { PageField } from "@/components/page/PageField";
 import ResourceListings from "@/components/ResourceListings";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
 import { section } from "@/lib/sections";
-import { CHIP_PILL, HEADING, TEXT_LINK } from "@/lib/styles";
+import { CHIP_PILL, HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
@@ -118,7 +119,7 @@ export default function MilestonePage() {
       />
 
       <nav aria-label="Care roadmap" className={cn(section("care").field, "overflow-x-auto pb-12")}>
-        <ol className="relative mx-auto grid max-w-page min-w-[640px] grid-cols-7 gap-2 px-6 md:px-12">
+        <ol className="relative mx-auto grid max-w-page min-w-[780px] grid-cols-7 gap-2 px-6 md:px-12">
           <span
             aria-hidden="true"
             className="absolute inset-x-[calc(100%/14+3rem)] top-[17px] h-[3px] bg-foreground/35"
@@ -156,25 +157,25 @@ export default function MilestonePage() {
         </ol>
       </nav>
 
-      <section className="mx-auto max-w-page px-6 py-14 md:px-12">
+      <section className="mx-auto max-w-page px-6 py-10 md:px-12 md:py-14">
         <div className="flex items-center gap-4">
           <Emoji icon={info.icon} />
-          <h2 className={HEADING}>{info.title}</h2>
+          <h2 className={cn(HEADING, "min-w-0 break-words")}>{info.title}</h2>
         </div>
         <p className="mt-3 max-w-[60ch] text-xl leading-relaxed text-muted-foreground">
           {info.description}
         </p>
 
         <div className="mt-8 flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-5">
-            <div className="relative w-full max-w-md">
+          <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:gap-5">
+            <div className="relative w-full md:max-w-md">
               <Input
                 type="search"
                 value={search}
                 onChange={(e) =>
                   update((p) => (e.target.value ? p.set("q", e.target.value) : p.delete("q")))
                 }
-                placeholder="Search resources by name, description, or tags..."
+                placeholder="Search resources..."
                 aria-label="Search resources"
                 className="h-auto rounded-full border-2 border-border bg-card px-5 py-2.5 text-base md:text-base"
               />
@@ -184,14 +185,14 @@ export default function MilestonePage() {
               value={country.code}
               onValueChange={(v) => v && pickCountry(v)}
               aria-label="Select country"
-              className="rounded-full bg-muted p-1"
+              className="max-w-full flex-wrap justify-start rounded-3xl bg-muted p-1"
             >
               {COUNTRIES.map((c) => (
                 <ToggleGroupItem
                   key={c.code}
                   value={c.code}
                   aria-label={`View resources in ${c.name}`}
-                  className={cn(CHIP_PILL, "border-0 px-4 py-1.5 text-base")}
+                  className={cn(CHIP_PILL, "border-0 px-3 py-1.5 text-sm sm:px-4 sm:text-base")}
                 >
                   {c.flag} {c.name}
                 </ToggleGroupItem>
@@ -224,17 +225,13 @@ export default function MilestonePage() {
             ) : null,
           )}
           {(search || picked.tag.length > 0 || picked.condition.length > 0) && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className={cn(TEXT_LINK, "w-fit text-base")}
-            >
+            <Button type="button" onClick={clearFilters} variant="link" className="w-fit text-base">
               Clear filters
-            </button>
+            </Button>
           )}
         </div>
 
-        <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
+        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:gap-10">
           <ResourceListings
             resources={resources}
             loading={list.isLoading && !inBounds.data}
@@ -250,7 +247,7 @@ export default function MilestonePage() {
 
           <aside
             aria-label="Interactive map"
-            className="h-[480px] max-lg:order-first lg:sticky lg:top-6 lg:h-[680px]"
+            className="h-[480px] min-w-0 max-lg:order-first lg:sticky lg:top-[var(--site-header-clearance)] lg:h-[680px]"
           >
             <Suspense
               fallback={

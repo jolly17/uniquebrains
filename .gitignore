@@ -32,3 +32,9 @@ dist-ssr
 
 # Supabase
 .supabase
+
+# local scrape output and supabase cli state
+scripts/data/mumsnet/
+scripts/data/*.blocked.*.json
+supabase/.temp/
+scripts/scrape-mumsnet.js

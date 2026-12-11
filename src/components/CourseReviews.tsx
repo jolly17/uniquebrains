@@ -75,9 +75,14 @@ export default function CourseReviews({ courseId, isEnrolled }: Props) {
           )}
         </div>
         {isEnrolled && user && (
-          <button type="button" onClick={toggleForm} className={cn(TEXT_LINK, "text-lg")}>
+          <Button
+            type="button"
+            onClick={toggleForm}
+            variant="link"
+            className={cn(TEXT_LINK, "h-auto p-0 text-lg")}
+          >
             {mine ? "Edit your review" : "Write a review"}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -90,19 +95,21 @@ export default function CourseReviews({ courseId, isEnrolled }: Props) {
             <Label className="text-base">Rating</Label>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map((n) => (
-                <button
+                <Button
                   key={n}
                   type="button"
                   aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
                   aria-pressed={form.rating === n}
                   onClick={() => setForm({ ...form, rating: n })}
-                  className="rounded-full p-1"
+                  variant="ghost"
+                  size="icon"
+                  className="size-10 rounded-md p-1"
                 >
                   <Star
                     aria-hidden
                     className={cn("size-8", form.rating >= n ? "fill-current" : "opacity-40")}
                   />
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -124,9 +131,14 @@ export default function CourseReviews({ courseId, isEnrolled }: Props) {
             <Button type="submit" disabled={save.isPending} className={PILL}>
               {save.isPending ? "Submitting..." : mine ? "Update review" : "Submit review"}
             </Button>
-            <button type="button" onClick={() => setOpen(false)} className={TEXT_LINK}>
+            <Button
+              type="button"
+              onClick={() => setOpen(false)}
+              variant="link"
+              className={cn(TEXT_LINK, "h-auto p-0")}
+            >
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}

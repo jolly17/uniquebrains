@@ -1,12 +1,26 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
 
-import { AUTH_INPUT } from "@/components/AuthShell";
-import Modal, { MODAL_BODY, ModalFooter, ModalHeader } from "@/components/Modal";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { FormField } from "@/components/common/FormField";
+import { FIELD_GRID } from "@/components/CourseForm";
+import InfoBanner from "@/components/InfoBanner";
 import TimeInput from "@/components/TimeInput";
+import { Badge } from "@/components/ui/badge";
+import { PageContainer } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM, FORM_GROUP, FORM_LABEL } from "@/lib/styles";
+import { CARD, HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import {
   createSession,
@@ -35,12 +49,8 @@ type Session = {
 };
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const PAGE = "mx-auto max-w-[1200px] p-8 max-md:p-4";
 const byDate = (a: Session, b: Session) => +new Date(a.session_date) - +new Date(b.session_date);
 const isoDay = (d: Date) => d.toISOString().split("T")[0];
-
-const TOPIC_INPUT =
-  "rounded-lg border-2 border-(--primary-color) px-4 py-3 text-[1rem] font-[inherit] focus:border-[#4f46e5] focus:shadow-[0_0_0_3px_rgba(79,70,229,0.1)] focus:outline-none dark:bg-[#1f2937] dark:text-[#f9fafb]";
 
 // first date on or after `from` that falls on one of the course days, two weeks out at most
 function nextCourseDay(days: string[], from: Date) {
@@ -64,6 +74,7 @@ export default function ManageSessions() {
   const [editing, setEditing] = useState<string | null>(null);
   const [edit, setEdit] = useState({ title: "", date: "", time: "", duration: "60" });
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [draft, setDraft] = useState({ date: "", time: "", topic: "" });
 
   useEffect(() => {
@@ -135,25 +146,22 @@ export default function ManageSessions() {
 
   if (loading) {
     return (
-      <div className={PAGE}>
+      <PageContainer>
         <p role="status" className="sr-only">
           Loading sessions...
         </p>
-        <div
-          aria-hidden="true"
-          className="rounded-xl border border-(--border-color) bg-white p-6 dark:bg-[#1f2937]"
-        >
-          <div className="mb-6 flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-4">
+        <div aria-hidden="true" className={cn(CARD, "p-4 sm:p-6")}>
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <Skeleton className="h-8 w-64" />
-            <Skeleton className="h-11 w-52" />
+            <Skeleton className="h-10 w-full sm:w-52" />
           </div>
           <div className="flex flex-col gap-4">
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="flex gap-6 rounded-lg border border-(--border-color) p-5 max-md:flex-col max-md:gap-4"
+                className={cn(CARD, "flex flex-col gap-4 p-4 shadow-none md:flex-row md:gap-6")}
               >
-                <Skeleton className="h-24 min-w-[120px] max-md:w-full" />
+                <Skeleton className="h-24 w-full md:w-32" />
                 <div className="flex flex-1 flex-col justify-center gap-2">
                   <Skeleton className="h-5 w-1/2" />
                   <Skeleton className="h-4 w-1/3" />
@@ -162,24 +170,22 @@ export default function ManageSessions() {
             ))}
           </div>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (error || !course || !user) {
     return (
-      <div className={PAGE}>
-        <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 p-12 text-center text-[#ef4444]">
-          <p className="text-[18px] text-[#dc2626]">{error || "Course not found"}</p>
-          <button
-            type="button"
-            onClick={() => navigate("/instructor/dashboard")}
-            className={BTN_PRIMARY}
-          >
-            Back to Dashboard
-          </button>
+      <PageContainer>
+        <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 p-12 text-center text-destructive">
+          <p role="alert" className="text-lg">
+            {error || "Course not found"}
+          </p>
+          <Button type="button" onClick={() => navigate("/instructor/dashboard")}>
+            Back to dashboard
+          </Button>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -206,19 +212,17 @@ export default function ManageSessions() {
       setEditing(null);
     } catch (err) {
       console.error("Error updating session:", err);
-      alert("Failed to update session");
+      toast.error("Failed to update session");
     }
   };
 
   const remove = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this session? This action cannot be undone."))
-      return;
     try {
       await deleteSession(id, user.id);
       setSessions((all) => all.filter((s) => s.id !== id));
     } catch (err) {
       console.error("Error deleting session:", err);
-      alert("Failed to delete session");
+      toast.error("Failed to delete session");
     }
   };
 
@@ -235,7 +239,7 @@ export default function ManageSessions() {
   };
 
   const create = async () => {
-    if (!draft.date || !draft.time) return alert("Please fill in date and time");
+    if (!draft.date || !draft.time) return toast.error("Please fill in date and time");
     try {
       const made = await createSession(
         courseId,
@@ -252,22 +256,18 @@ export default function ManageSessions() {
       setCreating(false);
     } catch (err) {
       console.error("Error creating session:", err);
-      alert((err as Error).message || "Failed to create session");
+      toast.error((err as Error).message || "Failed to create session");
     }
   };
 
   return (
-    <div className={PAGE}>
-      <div className="rounded-xl border border-(--border-color) bg-white p-6 dark:bg-[#1f2937]">
-        <div className="mb-6 flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-4">
-          <h2 className="mb-6 text-[1.5rem] font-bold text-(--text-primary)">
-            Group Sessions Schedule
-          </h2>
-          <div className="flex items-center gap-3 max-md:w-full max-md:flex-col">
-            <button type="button" onClick={openCreate} className={BTN_PRIMARY}>
-              + Create Single Session
-            </button>
-          </div>
+    <PageContainer>
+      <div className={cn(CARD, "p-4 sm:p-6")}>
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className={cn(HEADING, "text-2xl")}>Group sessions schedule</h2>
+          <Button type="button" onClick={openCreate}>
+            + Create single session
+          </Button>
         </div>
 
         <div className="flex flex-col gap-4">
@@ -276,130 +276,117 @@ export default function ManageSessions() {
             return (
               <div
                 key={s.id}
-                className="flex gap-6 rounded-lg border border-(--border-color) bg-white p-5 transition-shadow duration-200 hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)] max-md:flex-col max-md:gap-4 dark:bg-[#1f2937]"
+                className={cn(CARD, "flex flex-col gap-4 p-4 shadow-none md:flex-row md:gap-6")}
               >
-                <div className="flex min-w-[120px] flex-col items-center justify-center gap-1 rounded-lg bg-[#f9fafb] p-3 max-md:w-full dark:bg-[#111827]">
-                  <div className="text-center text-[0.95rem] font-semibold text-(--text-primary)">
+                <div className="flex flex-col items-center justify-center gap-1 rounded-xl bg-muted p-3 md:w-36 md:shrink-0">
+                  <div className="text-center font-semibold">
                     {at.toLocaleDateString("en-US", {
                       weekday: "short",
                       month: "short",
                       day: "numeric",
                     })}
                   </div>
-                  <div className="mt-1 text-[0.875rem] text-(--text-secondary)">
+                  <div className="text-sm text-muted-foreground">
                     {at.toLocaleTimeString("en-US", {
                       hour: "numeric",
                       minute: "2-digit",
                       hour12: true,
                     })}
                   </div>
-                  <div className="mt-2 text-[0.875rem] font-medium text-[#4f46e5]">
+                  <div className="mt-1 text-sm font-medium text-primary">
                     👥 {studentCount} students
                   </div>
                 </div>
 
-                <div className="flex flex-1 items-center">
+                <div className="flex min-w-0 flex-1 items-center">
                   {editing === s.id ? (
                     <div className="flex w-full flex-col gap-4">
-                      <div className="flex w-full flex-col gap-3">
-                        <input
-                          type="text"
-                          value={edit.title}
-                          onChange={(e) => setEdit({ ...edit, title: e.target.value })}
-                          placeholder="Enter session topic..."
-                          autoFocus
-                          className={TOPIC_INPUT}
+                      <Input
+                        type="text"
+                        value={edit.title}
+                        onChange={(e) => setEdit({ ...edit, title: e.target.value })}
+                        placeholder="Enter session topic..."
+                        aria-label="Session topic"
+                        autoFocus
+                        className="h-10 min-w-0"
+                      />
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <Input
+                          type="date"
+                          value={edit.date}
+                          onChange={(e) => setEdit({ ...edit, date: e.target.value })}
+                          aria-label="Date"
+                          className="h-10 min-w-0"
                         />
-                        <div className="grid grid-cols-[1fr_1fr_1fr] gap-2">
-                          <input
-                            type="date"
-                            value={edit.date}
-                            onChange={(e) => setEdit({ ...edit, date: e.target.value })}
-                            className={TOPIC_INPUT}
-                          />
-                          <input
-                            type="time"
-                            value={edit.time}
-                            onChange={(e) => setEdit({ ...edit, time: e.target.value })}
-                            className={TOPIC_INPUT}
-                          />
-                          <input
-                            type="number"
-                            value={edit.duration}
-                            onChange={(e) => setEdit({ ...edit, duration: e.target.value })}
-                            placeholder="Duration (min)"
-                            min="15"
-                            step="15"
-                            className={TOPIC_INPUT}
-                          />
-                        </div>
+                        <Input
+                          type="time"
+                          value={edit.time}
+                          onChange={(e) => setEdit({ ...edit, time: e.target.value })}
+                          aria-label="Time"
+                          className="h-10 min-w-0"
+                        />
+                        <Input
+                          type="number"
+                          value={edit.duration}
+                          onChange={(e) => setEdit({ ...edit, duration: e.target.value })}
+                          placeholder="Duration (min)"
+                          aria-label="Duration in minutes"
+                          min="15"
+                          step="15"
+                          className="h-10 min-w-0"
+                        />
                       </div>
-                      {/* stacked on desktop, side by side on phones, as the old css had it */}
-                      <div className="flex flex-col gap-2 max-md:w-full max-md:flex-row">
-                        <button
+                      <div className="flex gap-2">
+                        <Button
                           type="button"
                           onClick={() => saveEdit(s.id)}
-                          className={cn(BTN_PRIMARY, BTN_SM, "max-md:flex-1")}
+                          className="flex-1 sm:flex-none"
                         >
                           Save
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
                           onClick={() => setEditing(null)}
-                          className={cn(BTN_SECONDARY, BTN_SM, "max-md:flex-1")}
+                          variant="outline"
+                          className="flex-1 sm:flex-none"
                         >
                           Cancel
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex w-full items-center gap-4 max-md:flex-col max-md:items-start">
-                      <div className="flex flex-1 flex-col gap-2 max-md:w-full">
+                    <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-center">
+                      <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
                         {s.title?.trim() ? (
                           <>
-                            <div className="flex-1 text-[1rem] font-medium text-(--text-primary)">
-                              {s.title}
-                            </div>
-                            <span className="rounded-md bg-[#d1fae5] px-3 py-1.5 text-[0.875rem] font-medium whitespace-nowrap text-[#065f46]">
-                              ✓ Ready
-                            </span>
+                            <div className="font-medium break-words">{s.title}</div>
+                            <Badge variant="secondary">✓ Ready</Badge>
                           </>
                         ) : (
                           <>
-                            <div className="flex-1 text-[1rem] text-(--text-secondary) italic">
-                              No topic set yet
-                            </div>
-                            <span className="rounded-md bg-[#fef3c7] px-3 py-1.5 text-[0.875rem] font-medium whitespace-nowrap text-[#92400e]">
-                              ⚠ Pending
-                            </span>
+                            <div className="text-muted-foreground italic">No topic set yet</div>
+                            <Badge variant="outline">⚠ Pending</Badge>
                           </>
                         )}
                       </div>
-                      <div className="flex gap-2 max-md:w-full max-md:flex-col">
+                      <div className="flex flex-wrap gap-2">
                         {course.meeting_link && (
-                          <a
-                            href={course.meeting_link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={cn(BTN_PRIMARY, BTN_SM, "leading-[1.6]")}
-                          >
-                            Join Meeting
-                          </a>
+                          <Button asChild>
+                            <a href={course.meeting_link} target="_blank" rel="noopener noreferrer">
+                              Join meeting
+                            </a>
+                          </Button>
                         )}
-                        <button
+                        <Button type="button" onClick={() => startEdit(s)} variant="outline">
+                          {s.title ? "Edit" : "Set details"}
+                        </Button>
+                        <Button
                           type="button"
-                          onClick={() => startEdit(s)}
-                          className={cn(BTN_SECONDARY, BTN_SM)}
-                        >
-                          {s.title ? "Edit" : "Set Details"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => remove(s.id)}
-                          className={cn(BTN_SECONDARY, BTN_SM, "text-[#dc2626]")}
+                          onClick={() => setDeleting(s.id)}
+                          variant="destructive"
                         >
                           Delete
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   )}
@@ -410,76 +397,73 @@ export default function ManageSessions() {
         </div>
       </div>
 
-      {creating && (
-        <Modal onClose={() => setCreating(false)}>
-          <ModalHeader title="Create New Session" onClose={() => setCreating(false)} />
+      <Dialog open={creating} onOpenChange={setCreating}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create new session</DialogTitle>
+          </DialogHeader>
 
-          <div className={MODAL_BODY}>
-            <div className="grid grid-cols-[1fr_1fr] gap-4 max-md:grid-cols-[1fr]">
-              <div className={FORM_GROUP}>
-                <label htmlFor="date" className={FORM_LABEL}>
-                  Date *
-                </label>
-                <input
+          <div className="flex flex-col gap-5">
+            <div className={FIELD_GRID}>
+              <FormField label="Date *" id="date" hint="Prefilled based on course schedule">
+                <Input
                   id="date"
                   type="date"
                   value={draft.date}
                   onChange={(e) => setDraft({ ...draft, date: e.target.value })}
                   min={isoDay(new Date())}
-                  className={cn(AUTH_INPUT, "bg-white")}
+                  className="h-10"
                 />
-                <p className="mt-2 text-[0.875rem] text-(--text-secondary)">
-                  Prefilled based on course schedule
-                </p>
-              </div>
-              <div className={FORM_GROUP}>
-                <label htmlFor="time" className={FORM_LABEL}>
-                  Time *
-                </label>
+              </FormField>
+              <FormField label="Time *" id="time" hint="Prefilled from course schedule">
                 <TimeInput
                   name="time"
                   value={draft.time}
                   onChange={(e) => setDraft({ ...draft, time: e.target.value })}
                 />
-                <p className="mt-2 text-[0.875rem] text-(--text-secondary)">
-                  Prefilled from course schedule
-                </p>
-              </div>
+              </FormField>
             </div>
 
-            <div className={FORM_GROUP}>
-              <label htmlFor="topic" className={FORM_LABEL}>
-                Session Topic (Optional)
-              </label>
-              <input
+            <FormField label="Session topic (optional)" id="topic">
+              <Input
                 id="topic"
                 type="text"
                 value={draft.topic}
                 onChange={(e) => setDraft({ ...draft, topic: e.target.value })}
                 placeholder="e.g., Review scales and introduce new piece"
-                className={cn(AUTH_INPUT, "bg-white")}
+                className="h-10"
               />
-            </div>
+            </FormField>
 
-            <div className="mt-6 flex items-start gap-3 rounded-lg border-l-4 border-[#3b82f6] bg-[#dbeafe] px-5 py-4">
-              <span className="shrink-0 text-[1.25rem]">ℹ️</span>
-              <p className="m-0 text-[0.875rem] leading-[1.6] text-(--text-primary)">
-                This session will be visible to all enrolled students. Meeting link will use the
-                course default.
-              </p>
-            </div>
+            <InfoBanner icon>
+              This session will be visible to all enrolled students. Meeting link will use the
+              course default.
+            </InfoBanner>
           </div>
 
-          <ModalFooter>
-            <button type="button" onClick={() => setCreating(false)} className={BTN_SECONDARY}>
+          <DialogFooter className="max-sm:flex-col-reverse">
+            <Button type="button" onClick={() => setCreating(false)} variant="outline">
               Cancel
-            </button>
-            <button type="button" onClick={create} className={BTN_PRIMARY}>
-              Create Session
-            </button>
-          </ModalFooter>
-        </Modal>
+            </Button>
+            <Button type="button" onClick={create}>
+              Create session
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {deleting && (
+        <ConfirmDialog
+          title="Delete this session?"
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            remove(deleting);
+            setDeleting(null);
+          }}
+        >
+          <p>This can't be undone.</p>
+        </ConfirmDialog>
       )}
-    </div>
+    </PageContainer>
   );
 }

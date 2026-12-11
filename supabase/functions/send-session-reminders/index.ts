@@ -2,7 +2,7 @@
 // This function should be scheduled to run daily via cron job
 // IDEMPOTENCY: Uses session_reminder_log table to prevent duplicate emails
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { isService } from '../_shared/guard.ts'
+import { esc, isService, plain, safeUrl } from '../_shared/guard.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
@@ -371,13 +371,22 @@ function generateGoogleCalendarLink(data: SessionReminderData): string {
 }
 
 async function sendInstructorReminderEmail(data: SessionReminderData) {
-  const meetingLinkSection = data.meetingLink 
-    ? `<p><strong>Meeting Link:</strong> <a href="${data.meetingLink}" style="color: #4f46e5;">${data.meetingLink}</a></p>`
+  const h = {
+    instructorName: esc(data.instructorName),
+    sessionTitle: esc(data.sessionTitle),
+    courseTitle: esc(data.courseTitle),
+    meetingLink: esc(safeUrl(data.meetingLink)),
+  }
+  const meetingLinkSection = h.meetingLink
+    ? `<p><strong>Meeting Link:</strong> <a href="${h.meetingLink}" style="color: #4f46e5;">${h.meetingLink}</a></p>`
     : `<p><em>Note: Please share the meeting link with your students before the session.</em></p>`
 
   const dateOnly = formatDateOnly(data.sessionDate)
   const timezones = formatMultipleTimezones(data.sessionDate)
-  const calendarLink = generateGoogleCalendarLink(data)
+  const calendarLink = generateGoogleCalendarLink({
+    ...data,
+    meetingLink: safeUrl(data.meetingLink),
+  })
 
   const html = `
     <!DOCTYPE html>
@@ -400,13 +409,13 @@ async function sendInstructorReminderEmail(data: SessionReminderData) {
           <h1>⏰ Session Reminder - Tomorrow!</h1>
         </div>
         <div class="content">
-          <p>Hi ${data.instructorName},</p>
+          <p>Hi ${h.instructorName},</p>
           
           <p>This is a friendly reminder that you have a session scheduled for <strong>tomorrow</strong>:</p>
           
           <div class="session-details">
-            <h3 style="margin-top: 0;">${data.sessionTitle}</h3>
-            <p><strong>Course:</strong> ${data.courseTitle}</p>
+            <h3 style="margin-top: 0;">${h.sessionTitle}</h3>
+            <p><strong>Course:</strong> ${h.courseTitle}</p>
             <p><strong>Date:</strong> ${dateOnly}</p>
             <p><strong>Duration:</strong> ${data.duration} minutes</p>
             ${meetingLinkSection}
@@ -418,7 +427,7 @@ async function sendInstructorReminderEmail(data: SessionReminderData) {
           </div>
           
           <div style="text-align: center; margin: 20px 0;">
-            <a href="${calendarLink}" class="button" style="background: #059669; color: #ffffff !important; text-decoration: none;">📅 Add to Calendar</a>
+            <a href="${esc(calendarLink)}" class="button" style="background: #059669; color: #ffffff !important; text-decoration: none;">📅 Add to Calendar</a>
           </div>
           
           <p>Make sure you're prepared and ready to inspire your students! 🌟</p>
@@ -441,7 +450,7 @@ async function sendInstructorReminderEmail(data: SessionReminderData) {
 
   return await sendEmail({
     to: data.instructorEmail,
-    subject: `Reminder: ${data.sessionTitle} - Tomorrow`,
+    subject: plain(`Reminder: ${data.sessionTitle} - Tomorrow`),
     html,
   })
 }
@@ -451,13 +460,23 @@ async function sendStudentReminderEmail(
   studentName: string,
   studentEmail: string
 ) {
-  const meetingLinkSection = data.meetingLink 
-    ? `<p><strong>Meeting Link:</strong> <a href="${data.meetingLink}" style="color: #4f46e5;">${data.meetingLink}</a></p>`
+  const h = {
+    studentName: esc(studentName),
+    instructorName: esc(data.instructorName),
+    sessionTitle: esc(data.sessionTitle),
+    courseTitle: esc(data.courseTitle),
+    meetingLink: esc(safeUrl(data.meetingLink)),
+  }
+  const meetingLinkSection = h.meetingLink
+    ? `<p><strong>Meeting Link:</strong> <a href="${h.meetingLink}" style="color: #4f46e5;">${h.meetingLink}</a></p>`
     : `<p><em>Your instructor will share the meeting link before the session.</em></p>`
 
   const dateOnly = formatDateOnly(data.sessionDate)
   const timezones = formatMultipleTimezones(data.sessionDate)
-  const calendarLink = generateGoogleCalendarLink(data)
+  const calendarLink = generateGoogleCalendarLink({
+    ...data,
+    meetingLink: safeUrl(data.meetingLink),
+  })
 
   const html = `
     <!DOCTYPE html>
@@ -480,14 +499,14 @@ async function sendStudentReminderEmail(
           <h1>⏰ Class Reminder - Tomorrow!</h1>
         </div>
         <div class="content">
-          <p>Hi ${studentName},</p>
+          <p>Hi ${h.studentName},</p>
           
           <p>This is a friendly reminder that you have a class session scheduled for <strong>tomorrow</strong>:</p>
           
           <div class="session-details">
-            <h3 style="margin-top: 0;">${data.sessionTitle}</h3>
-            <p><strong>Course:</strong> ${data.courseTitle}</p>
-            <p><strong>Instructor:</strong> ${data.instructorName}</p>
+            <h3 style="margin-top: 0;">${h.sessionTitle}</h3>
+            <p><strong>Course:</strong> ${h.courseTitle}</p>
+            <p><strong>Instructor:</strong> ${h.instructorName}</p>
             <p><strong>Date:</strong> ${dateOnly}</p>
             <p><strong>Duration:</strong> ${data.duration} minutes</p>
             ${meetingLinkSection}
@@ -499,7 +518,7 @@ async function sendStudentReminderEmail(
           </div>
           
           <div style="text-align: center; margin: 20px 0;">
-            <a href="${calendarLink}" class="button" style="background: #7c3aed; color: #ffffff !important; text-decoration: none;">📅 Add to Calendar</a>
+            <a href="${esc(calendarLink)}" class="button" style="background: #7c3aed; color: #ffffff !important; text-decoration: none;">📅 Add to Calendar</a>
           </div>
           
           <p>We're excited to see you in class! Don't forget to:</p>
@@ -527,7 +546,7 @@ async function sendStudentReminderEmail(
 
   return await sendEmail({
     to: studentEmail,
-    subject: `Reminder: ${data.courseTitle} - Tomorrow`,
+    subject: plain(`Reminder: ${data.courseTitle} - Tomorrow`),
     html,
   })
 }

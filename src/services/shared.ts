@@ -2,8 +2,7 @@ import { supabase } from "@/lib/supabase";
 
 export function isValidUrl(url: string) {
   try {
-    new URL(url);
-    return true;
+    return ["http:", "https:"].includes(new URL(url).protocol);
   } catch {
     return false;
   }

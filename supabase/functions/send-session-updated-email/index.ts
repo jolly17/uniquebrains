@@ -42,7 +42,7 @@ serve(handle(async (req) => {
 
   const { data: session } = await db
     .from('sessions')
-    .select('id, title, meeting_link')
+    .select('id, title')
     .eq('id', body.sessionId)
     .eq('course_id', body.courseId)
     .maybeSingle()
@@ -55,7 +55,7 @@ serve(handle(async (req) => {
     courseId: body.courseId,
     courseTitle: course.title,
     instructorName: fullName(course.profiles as never),
-    meetingLink: session.meeting_link || course.meeting_link || null,
+    meetingLink: course.meeting_link || null,
     timezone: course.timezone || 'America/New_York',
     oldSessionDate: String(body.oldSessionDate ?? body.newSessionDate),
     newSessionDate: String(body.newSessionDate),

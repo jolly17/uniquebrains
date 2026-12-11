@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+
+import { Card } from "@/components/ui/card";
+import { CARD } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 
 type Metadata = {
@@ -47,9 +52,6 @@ const waitForSession = () =>
       }
     });
   });
-
-const CARD =
-  "max-w-[400px] rounded-xl bg-white p-10 text-center shadow-[0_10px_40px_rgba(0,0,0,0.1)] dark:bg-[#1f2937] dark:text-[#e0e0e0] [&_p]:mt-4 [&_p]:text-[16px] [&_p]:text-[#666] dark:[&_p]:text-[#b0b0b0]";
 
 export function AuthCallback() {
   const navigate = useNavigate();
@@ -168,20 +170,25 @@ export function AuthCallback() {
   }, [navigate, searchParams]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-linear-135 from-[#667eea] to-[#764ba2]">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
       {error ? (
-        <div className={CARD}>
-          <h2 className="mb-4 text-[24px] font-bold text-[#e53e3e] max-md:text-[1.35rem]!">
-            Authentication Error
-          </h2>
+        <Card
+          role="alert"
+          className={cn(CARD, "w-full max-w-md gap-4 p-6 text-center md:p-8")}
+        >
+          <h1 className="text-2xl font-bold text-destructive md:text-3xl">Authentication error</h1>
           <p>{error}</p>
-          <p>Redirecting to login...</p>
-        </div>
+          <p className="text-muted-foreground">Redirecting to login...</p>
+        </Card>
       ) : (
-        <div className={CARD}>
-          <div className="mx-auto size-12 animate-spin rounded-full border-4 border-[#f3f3f3] border-t-[#667eea] dark:border-[#444] dark:border-t-[#667eea]" />
+        <Card
+          role="status"
+          aria-live="polite"
+          className={cn(CARD, "w-full max-w-md items-center gap-5 p-8 text-center")}
+        >
+          <Loader2 aria-hidden="true" className="size-10 animate-spin motion-reduce:animate-none" />
           <p>Completing sign in...</p>
-        </div>
+        </Card>
       )}
     </div>
   );

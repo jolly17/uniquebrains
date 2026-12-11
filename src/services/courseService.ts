@@ -2,7 +2,7 @@ import * as Sentry from "@sentry/react";
 
 import { handleSupabaseError } from "@/lib/errorHandler";
 import { supabase } from "@/lib/supabase";
-import { callFunction, requireOwnCourse } from "@/services/shared";
+import { callFunction, isValidUrl, requireOwnCourse } from "@/services/shared";
 import { convertTo24HourFormat, convertTo24HourParts } from "@/utils/timezoneUtils";
 
 type Row = Record<string, unknown>;
@@ -107,6 +107,9 @@ export async function createCourse(input: CourseInput, user: { id: string } | nu
   if (!user) throw new Error("Authentication required to create a course");
   for (const field of ["title", "description", "category", "courseType"] as const) {
     if (!input[field]) throw new Error(`${field} is required`);
+  }
+  if (input.meetingLink && !isValidUrl(input.meetingLink)) {
+    throw new Error("Meeting link must be a valid HTTP or HTTPS URL");
   }
 
   const { data: course, error } = await supabase
@@ -362,6 +365,9 @@ type CurrentCourse = {
 
 export async function updateCourse(courseId: string, updates: CourseUpdates, instructorId: string) {
   if (!courseId || !instructorId) throw new Error("Course ID and instructor ID are required");
+  if (updates.meeting_link && !isValidUrl(updates.meeting_link)) {
+    throw new Error("Meeting link must be a valid HTTP or HTTPS URL");
+  }
   const course = (await requireOwnCourse(
     courseId,
     instructorId,
@@ -472,7 +478,7 @@ export async function deleteCourse(courseId: string, instructorId: string) {
     .eq("course_id", courseId)
     .neq("status", "dropped")
     .limit(1);
-  if (enrollmentError) console.error("Error checking enrollments:", enrollmentError);
+  if (enrollmentError) throw new Error(`Failed to check enrollments: ${enrollmentError.message}`);
   if (enrollments?.length) {
     throw new Error("Cannot delete course with active enrollments. Please contact students first.");
   }

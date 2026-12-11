@@ -68,4 +68,4 @@ export function subscribeToChat({
 }
 
 export const CHAT_SCROLLBAR =
-  "[&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb]:bg-[#cbd5e1] [&::-webkit-scrollbar-thumb:hover]:bg-[#94a3b8] [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-track]:bg-[#f1f1f1]";
+  "[&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb]:bg-[var(--muted-foreground)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--foreground)] [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-track]:bg-[var(--muted)]";

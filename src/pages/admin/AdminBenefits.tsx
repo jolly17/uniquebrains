@@ -1,24 +1,35 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 
-import { ERROR_SCOPED, ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
+import { ADMIN_CARD, ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
+import { FormField } from "@/components/common/FormField";
 import EditModal, { type Field } from "@/components/admin/EditModal";
 import type { Row } from "@/components/admin/DataTable";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   BENEFIT_CATEGORIES,
   BENEFIT_COUNTRIES,
   categoryLabel,
   formatChecked,
 } from "@/data/benefits";
-import {
-  BTN_PRIMARY,
-  BTN_PRIMARY_OFF,
-  CHIP,
-  CHIP_ON,
-  FIELD,
-  FORM_LABEL,
-  PANEL,
-} from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import {
   addSource,
@@ -78,11 +89,8 @@ const EDIT_FIELDS: Field[] = [
   },
 ];
 
-const ACTION =
-  "cursor-pointer rounded-md border-none px-4 py-2 text-[0.9rem] font-semibold whitespace-nowrap transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 max-md:flex-1";
-const LABEL = "m-0 text-[0.8rem] font-bold tracking-wide text-(--text-secondary) uppercase";
-const VALUE = "m-0 text-[0.95rem] leading-[1.6] text-(--text-primary) whitespace-pre-line";
-const INPUT = cn(FIELD, "px-4 py-3 text-[15px]");
+const LABEL = "text-sm font-semibold text-muted-foreground";
+const VALUE = "leading-relaxed whitespace-pre-line text-foreground";
 
 const show = (v: unknown) =>
   Array.isArray(v) ? v.join("\n") || "—" : v == null || v === "" ? "—" : String(v);
@@ -123,7 +131,8 @@ const fromForm = (f: Row) => ({
 });
 
 export default function AdminBenefits() {
-  const [tab, setTab] = useState<Tab>("pending");
+  const [params, setParams] = useSearchParams();
+  const tab = (TABS.find((t) => t.value === params.get("tab"))?.value ?? "pending") as Tab;
   const [benefits, setBenefits] = useState<Benefit[]>([]);
   const [sources, setSources] = useState<BenefitSource[]>([]);
   const [loading, setLoading] = useState(true);
@@ -157,7 +166,7 @@ export default function AdminBenefits() {
     if (t === tab) return;
     setLoading(true);
     setError("");
-    setTab(t);
+    setParams({ tab: t }, { replace: true });
   };
 
   const act = async (b: Benefit, run: () => Promise<unknown>, msg: string) => {
@@ -182,31 +191,26 @@ export default function AdminBenefits() {
   };
 
   return (
-    <div className="p-8">
+    <div className="mx-auto w-full max-w-page">
       <PageHeader
         title="Benefits"
         subtitle="Review scraped offers before they go public, and manage the pages we check"
       />
 
-      <div role="tablist" aria-label="Benefit status" className="mb-6 flex flex-wrap gap-3">
-        {TABS.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.value}
-            onClick={() => switchTab(t.value)}
-            className={cn(CHIP, tab === t.value && CHIP_ON)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs value={tab} onValueChange={(v) => switchTab(v as Tab)} className="mb-6">
+        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <TabsList>
+            {TABS.map((t) => (
+              <TabsTrigger key={t.value} value={t.value} className="px-4">
+                {t.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+      </Tabs>
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
-      {error && (
-        <ErrorBanner message={error} onDismiss={() => setError("")} className={ERROR_SCOPED} />
-      )}
+      {error && <ErrorBanner message={error} onDismiss={() => setError("")} />}
 
       {loading ? (
         <div className="flex flex-col gap-4">
@@ -214,7 +218,7 @@ export default function AdminBenefits() {
             Loading...
           </p>
           {[0, 1, 2].map((i) => (
-            <div key={i} aria-hidden="true" className={cn(PANEL, "flex flex-col gap-3")}>
+            <div key={i} aria-hidden="true" className={cn(ADMIN_CARD, "flex flex-col gap-3 p-4 sm:p-6")}>
               <Skeleton className="h-5 w-1/3" />
               <Skeleton className="h-4 w-2/3" />
               <Skeleton className="h-4 w-1/2" />
@@ -230,7 +234,7 @@ export default function AdminBenefits() {
           }}
         />
       ) : benefits.length === 0 ? (
-        <p className="p-12 text-center text-[1.05rem] text-(--text-secondary)">
+        <p className="p-12 text-center text-muted-foreground">
           Nothing here right now.
         </p>
       ) : (
@@ -277,102 +281,101 @@ function BenefitRow({
   const checked = formatChecked(b.verified_at);
 
   return (
-    <article className={cn(PANEL, "flex flex-col gap-4")}>
-      <div className="flex items-start justify-between gap-4 max-md:flex-col">
-        <div>
-          <p className="m-0 mb-1 text-[0.9rem] font-semibold text-(--text-secondary)">
-            {b.company} · {categoryLabel(b.category)} · {b.country}
-            {b.requires_membership && " · needs membership"}
+    <article className={cn(ADMIN_CARD, "flex flex-col gap-4 p-4 sm:p-6")}>
+      <div className="flex flex-col items-start justify-between gap-4 md:flex-row">
+        <div className="min-w-0">
+          <p className="mb-1 text-sm font-semibold break-words text-muted-foreground">
+            {[b.company, categoryLabel(b.category), b.country, b.requires_membership && "needs membership"]
+              .filter(Boolean)
+              .join(", ")}
           </p>
-          <h2 className="m-0 text-[1.25rem]! font-bold text-(--text-primary)">{b.title}</h2>
-          <p className="m-0 mt-1 text-[0.875rem] text-(--text-secondary)">
+          <h2 className="text-xl font-bold break-words text-foreground">{b.title}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
             <a
               href={b.source_url}
               target="_blank"
               rel="noopener"
-              className="break-all text-(--primary-color) underline underline-offset-2"
+              className="break-all text-primary underline underline-offset-2"
             >
               {b.source_url}
             </a>
-            {checked && <> · checked {checked}</>}
+            {checked && <>. Checked {checked}</>}
           </p>
         </div>
-        <div className="flex shrink-0 gap-2 max-md:w-full">
+        <div className="flex w-full shrink-0 flex-wrap gap-2 md:w-auto">
           {b.status !== "published" && (
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={onApprove}
-              className={cn(ACTION, "bg-[#15803d] text-white hover:bg-[#166534]")}
+              size="sm"
+              className="max-md:flex-1"
             >
               Approve
-            </button>
+            </Button>
           )}
           {b.status !== "rejected" && (
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={onReject}
-              className={cn(ACTION, "bg-[#fee2e2] text-[#991b1b] hover:bg-[#fecaca]")}
+              variant="destructive"
+              size="sm"
+              className="max-md:flex-1"
             >
               Reject
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
             disabled={busy}
             onClick={onEdit}
-            className={cn(
-              ACTION,
-              "bg-[light-dark(#e5e7eb,#374151)] text-(--text-primary) hover:bg-[light-dark(#d1d5db,#4b5563)]",
-            )}
+            variant="outline"
+            size="sm"
+            className="max-md:flex-1"
           >
             Edit
-          </button>
+          </Button>
         </div>
       </div>
 
       {review ? (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr>
-                <th className={cn(LABEL, "w-[140px] p-2")} />
-                <th className={cn(LABEL, "p-2")}>Live now</th>
-                <th className={cn(LABEL, "p-2")}>New scrape</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[{ key: "title" as const, label: "Title" }, ...OFFER_ROWS].map(({ key, label }) => {
-                const now = show(b[key]);
-                const next = show(b.extracted_json?.[key]);
-                return (
-                  <tr key={key} className="border-t border-(--border-color) align-top">
-                    <th scope="row" className={cn(LABEL, "p-2")}>
-                      {label}
-                    </th>
-                    <td className={cn(VALUE, "p-2")}>{now}</td>
-                    <td
-                      className={cn(
-                        VALUE,
-                        "p-2",
-                        now !== next && "bg-[light-dark(#fef3c7,rgb(251_191_36/0.14))] font-medium",
-                      )}
-                    >
-                      {next}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-36" />
+              <TableHead className={LABEL}>Live now</TableHead>
+              <TableHead className={LABEL}>New scrape</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {[{ key: "title" as const, label: "Title" }, ...OFFER_ROWS].map(({ key, label }) => {
+              const now = show(b[key]);
+              const next = show(b.extracted_json?.[key]);
+              return (
+                <TableRow key={key} className="align-top">
+                  <TableCell className={cn(LABEL, "whitespace-normal")}>{label}</TableCell>
+                  <TableCell className={cn(VALUE, "min-w-48 whitespace-pre-line")}>{now}</TableCell>
+                  <TableCell
+                    className={cn(
+                      VALUE,
+                      "min-w-48 whitespace-pre-line",
+                      now !== next && "bg-secondary font-medium",
+                    )}
+                  >
+                    {next}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       ) : (
-        <dl className="m-0 grid grid-cols-[140px_1fr] gap-x-4 gap-y-2 max-md:grid-cols-1">
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-[140px_1fr]">
           {OFFER_ROWS.map(({ key, label }) => (
             <div key={key} className="contents">
               <dt className={LABEL}>{label}</dt>
-              <dd className={cn(VALUE, "m-0 max-md:mb-2")}>{show(b[key])}</dd>
+              <dd className={cn(VALUE, "break-words max-md:mb-2")}>{show(b[key])}</dd>
             </div>
           ))}
         </dl>
@@ -415,123 +418,109 @@ function Sources({
 
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={submit} className={cn(PANEL, "flex flex-col gap-4")}>
-        <h2 className="m-0 text-[1.15rem]! font-bold text-(--text-primary)">Add source</h2>
-        <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-          <div>
-            <label htmlFor="src-company" className={FORM_LABEL}>
-              Company
-            </label>
-            <input
+      <form onSubmit={submit} className={cn(ADMIN_CARD, "flex flex-col gap-4 p-4 sm:p-6")}>
+        <h2 className="text-lg font-bold text-foreground">Add source</h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormField id="src-company" label="Company">
+            <Input
               id="src-company"
               required
               value={form.company}
               onChange={(e) => set("company", e.target.value)}
-              className={INPUT}
             />
-          </div>
-          <div>
-            <label htmlFor="src-url" className={FORM_LABEL}>
-              Page URL
-            </label>
-            <input
+          </FormField>
+          <FormField id="src-url" label="Page URL">
+            <Input
               id="src-url"
               type="url"
               required
               placeholder="https://"
               value={form.url}
               onChange={(e) => set("url", e.target.value)}
-              className={INPUT}
             />
-          </div>
-          <div>
-            <label htmlFor="src-category" className={FORM_LABEL}>
-              Category
-            </label>
-            <select
-              id="src-category"
-              value={form.category}
-              onChange={(e) => set("category", e.target.value)}
-              className={INPUT}
-            >
-              {CATEGORY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="src-country" className={FORM_LABEL}>
-              Country
-            </label>
-            <select
-              id="src-country"
-              value={form.country}
-              onChange={(e) => set("country", e.target.value)}
-              className={INPUT}
-            >
-              {COUNTRY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          </FormField>
+          <FormField id="src-category" label="Category">
+            <Select value={form.category} onValueChange={(v) => set("category", v)}>
+              <SelectTrigger id="src-category" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CATEGORY_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+          <FormField id="src-country" label="Country">
+            <Select value={form.country} onValueChange={(v) => set("country", v)}>
+              <SelectTrigger id="src-country" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {COUNTRY_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
         </div>
-        {formError && <p className="m-0 text-[0.95rem] text-[#b91c1c]">{formError}</p>}
+        {formError && <p className="text-sm text-destructive">{formError}</p>}
         <div>
-          <button type="submit" disabled={saving} className={cn(BTN_PRIMARY, BTN_PRIMARY_OFF)}>
+          <Button type="submit" disabled={saving} className="max-sm:w-full">
             {saving ? "Adding..." : "Add source"}
-          </button>
+          </Button>
         </div>
       </form>
 
       {sources.length === 0 ? (
-        <p className="p-12 text-center text-(--text-secondary)">No sources yet.</p>
+        <p className="p-12 text-center text-muted-foreground">No sources yet.</p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        <ul className="flex list-none flex-col gap-3 p-0">
           {sources.map((s) => {
             const failing = s.fail_count >= 3;
             return (
               <li
                 key={s.id}
                 className={cn(
-                  PANEL,
-                  "flex flex-col gap-1",
-                  failing && "border-2 border-[#dc2626] dark:border-[#f87171]",
+                  ADMIN_CARD,
+                  "flex flex-col gap-1 p-4",
+                  failing && "border-2 border-destructive",
                 )}
               >
-                <p className="m-0 font-bold text-(--text-primary)">
+                <p className="font-bold break-words text-foreground">
                   {s.company}
-                  <span className="font-normal text-(--text-secondary)">
+                  <span className="font-normal text-muted-foreground">
                     {" "}
-                    · {categoryLabel(s.category)} · {s.country}
-                    {!s.active && " · inactive"}
+                    ({categoryLabel(s.category)}, {s.country}
+                    {!s.active && ", inactive"})
                   </span>
                 </p>
                 <a
                   href={s.url}
                   target="_blank"
                   rel="noopener"
-                  className="text-[0.9rem] break-all text-(--primary-color) underline underline-offset-2"
+                  className="break-all text-sm text-primary underline underline-offset-2"
                 >
                   {s.url}
                 </a>
-                <p className="m-0 text-[0.9rem] text-(--text-secondary)">
+                <p className="text-sm text-muted-foreground">
                   Last checked: {formatChecked(s.last_checked_at) ?? "never"}
-                  {s.last_changed_at && <> · last changed {formatChecked(s.last_changed_at)}</>}
-                  {" · "}
+                  {s.last_changed_at && <>. Last changed {formatChecked(s.last_changed_at)}</>}
+                  {". "}
                   <span
                     className={cn(
-                      failing && "rounded-sm bg-[#fee2e2] px-1.5 font-bold text-[#991b1b]",
+                      failing && "rounded-sm bg-destructive/10 px-1.5 font-bold text-destructive",
                     )}
                   >
                     {s.fail_count} {s.fail_count === 1 ? "failure" : "failures"}
                   </span>
                 </p>
                 {s.last_error && (
-                  <p className="m-0 text-[0.9rem] text-[light-dark(#b91c1c,#fca5a5)]">
+                  <p className="text-sm break-words text-destructive">
                     Last error: {s.last_error}
                   </p>
                 )}

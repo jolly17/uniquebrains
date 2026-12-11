@@ -1,14 +1,27 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
 
-import { AUTH_FORM, AUTH_GROUP, AUTH_INPUT, AUTH_TEXT_INPUT } from "@/components/AuthShell";
-import { DayPicker, FormActions, Options } from "@/components/CourseForm";
+import { FormField } from "@/components/common/FormField";
+import {
+  CourseBasicsFields,
+  FIELD_GRID,
+  FormError,
+  DayPicker,
+  FormActions,
+  RadioField,
+  SelectField,
+  type Change,
+} from "@/components/CourseForm";
 import TimeInput from "@/components/TimeInput";
+import { PageContainer, PageHeader, PageTitle } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { AGE_GROUPS, CATEGORIES, TIMEZONES, toggle } from "@/lib/courseForm";
-import { BTN_SECONDARY } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { COURSE_TYPES, TIMEZONES } from "@/lib/courseForm";
 import { getCourseById, updateCourse } from "@/services/courseService";
 
 type Form = {
@@ -30,33 +43,11 @@ type Form = {
   hasEndDate: boolean;
 };
 
-const PAGE = "mx-auto max-w-[1200px] p-6";
-const INPUT = cn(AUTH_INPUT, "bg-white p-2");
-const TEXT = cn(AUTH_INPUT, AUTH_TEXT_INPUT, "p-2");
-const LABEL = "mb-1 text-[0.9rem] font-medium text-[#374151] dark:text-[#e5e7eb]";
-const NOTE = "mt-1 text-[0.75rem]";
-const ERROR = "mb-4 rounded-lg border border-[#fecaca] bg-[#fee2e2] p-3 text-[#dc2626]";
-
-function Group({
-  label,
-  htmlFor,
-  className,
-  children,
-}: {
-  label: string;
-  htmlFor?: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={cn(AUTH_GROUP, className)}>
-      <label htmlFor={htmlFor} className={LABEL}>
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
+const REPEAT_UNITS: [string, string][] = [
+  ["day", "Day(s)"],
+  ["week", "Week(s)"],
+  ["month", "Month(s)"],
+];
 
 function badLink(link: string) {
   if (!link.trim()) return "";
@@ -124,7 +115,7 @@ export default function EditCourse() {
 
   if (loading) {
     return (
-      <div className={PAGE}>
+      <PageContainer narrow>
         <p role="status" className="sr-only">
           Loading course data...
         </p>
@@ -133,34 +124,27 @@ export default function EditCourse() {
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="flex flex-col gap-2">
               <Skeleton className="h-4 w-32" />
-              <Skeleton className={i === 1 ? "h-28 w-full" : "h-11 w-full"} />
+              <Skeleton className={i === 1 ? "h-28 w-full" : "h-10 w-full"} />
             </div>
           ))}
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (!form) {
     if (!error) return null;
     return (
-      <div className={PAGE}>
-        <div className={ERROR}>{error}</div>
-        <button type="button" onClick={() => navigate(-1)} className={BTN_SECONDARY}>
-          Go Back
-        </button>
-      </div>
+      <PageContainer narrow>
+        <FormError>{error}</FormError>
+        <Button type="button" onClick={() => navigate(-1)} variant="outline">
+          Go back
+        </Button>
+      </PageContainer>
     );
   }
 
-  const change = (
-    e:
-      | ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-      | { target: { name: string; value: string } },
-  ) => {
-    const t = e.target as HTMLInputElement;
-    setForm({ ...form, [t.name]: t.type === "checkbox" ? t.checked : t.value });
-  };
+  const change: Change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -191,7 +175,7 @@ export default function EditCourse() {
         },
         user.id,
       );
-      alert("Course updated successfully!");
+      toast.success("Course updated successfully");
       navigate(`/courses/${courseId}`);
     } catch (err) {
       console.error("Error updating course:", err);
@@ -202,268 +186,161 @@ export default function EditCourse() {
   };
 
   return (
-    <div className={PAGE}>
-      <h1 className="mb-4 text-[1.75rem] font-bold text-(--text-primary)">Edit Course</h1>
-      {error && <div className={ERROR}>{error}</div>}
+    <PageContainer narrow>
+      <PageHeader>
+        <PageTitle>Edit course</PageTitle>
+      </PageHeader>
+      {error && <FormError>{error}</FormError>}
 
-      <form onSubmit={submit} className={AUTH_FORM}>
-        <div>
-          <div>
-            <Group label="Course Title *" htmlFor="title">
-              <input
-                id="title"
-                name="title"
-                type="text"
-                value={form.title}
-                onChange={change}
-                required
-                placeholder="e.g., Introduction to Positive Parenting"
-                className={TEXT}
-              />
-            </Group>
-            <Group label="Description *" htmlFor="description">
-              <textarea
-                id="description"
-                name="description"
-                value={form.description}
-                onChange={change}
-                required
-                rows={3}
-                placeholder="Describe what students will learn..."
-                className={cn(TEXT, "min-h-[200px]")}
-              />
-            </Group>
-            <div>
-              <Group label="Category *" htmlFor="category">
-                <select
-                  id="category"
-                  name="category"
-                  value={form.category}
-                  onChange={change}
-                  required
-                  className={INPUT}
-                >
-                  <Options list={CATEGORIES} />
-                </select>
-              </Group>
-              <Group label="Age Group *" htmlFor="ageGroup">
-                <select
-                  id="ageGroup"
-                  name="ageGroup"
-                  value={form.ageGroup}
-                  onChange={change}
-                  required
-                  className={INPUT}
-                >
-                  <Options list={AGE_GROUPS} />
-                </select>
-              </Group>
-            </div>
-            <div>
-              <Group label="Course Type *" htmlFor="courseType">
-                <select
-                  id="courseType"
-                  name="courseType"
-                  value={form.courseType}
-                  onChange={change}
-                  required
-                  className={INPUT}
-                >
-                  <option value="group">Group Class 👥</option>
-                  <option value="one-on-one">One-on-One 👤</option>
-                </select>
-              </Group>
-            </div>
-            <div>
-              <Group label="Price ($)" htmlFor="price">
-                <input
-                  id="price"
-                  name="price"
+      <form onSubmit={submit} className="flex flex-col gap-6">
+        <CourseBasicsFields form={form} change={change} />
+        <RadioField
+          name="courseType"
+          label="Course type *"
+          value={form.courseType}
+          options={COURSE_TYPES}
+          onChange={change}
+        />
+
+        {form.courseType === "one-on-one" && (
+          <p className="rounded-lg border border-border bg-muted p-3 text-sm">
+            Schedule individual sessions with each student after enrollment.
+          </p>
+        )}
+
+        {form.courseType === "group" && (
+          <>
+            <h2 className="text-xl font-bold">Schedule</h2>
+            <div className={FIELD_GRID}>
+              <FormField label="Duration (min) *" id="sessionDuration">
+                <Input
+                  id="sessionDuration"
+                  name="sessionDuration"
                   type="number"
-                  value="0.00"
-                  disabled
-                  placeholder="0.00"
-                  className={cn(INPUT, "cursor-not-allowed bg-[#f3f4f6] text-[#6b7280]")}
+                  value={form.sessionDuration}
+                  onChange={change}
+                  required
+                  min="15"
+                  step="15"
+                  placeholder="60"
+                  className="h-10"
                 />
-                <p className={cn(NOTE, "text-[#10b981]")}>✨ Free for all</p>
-              </Group>
-              <Group label="Max Students" htmlFor="enrollmentLimit">
-                <input
-                  id="enrollmentLimit"
-                  name="enrollmentLimit"
+              </FormField>
+              <FormField label="Time *" id="sessionTime">
+                <TimeInput
+                  name="sessionTime"
+                  value={form.sessionTime}
+                  onChange={change}
+                  required
+                />
+              </FormField>
+              <SelectField
+                name="timezone"
+                label="Timezone *"
+                value={form.timezone}
+                options={TIMEZONES}
+                onChange={change}
+                hint="Students will see times in their local timezone"
+                required
+              />
+              <FormField label="Start date *" id="startDate">
+                <Input
+                  id="startDate"
+                  name="startDate"
+                  type="date"
+                  value={form.startDate}
+                  onChange={change}
+                  required
+                  className="h-10"
+                />
+              </FormField>
+              {form.hasEndDate && (
+                <FormField label="End date *" id="endDate">
+                  <Input
+                    id="endDate"
+                    name="endDate"
+                    type="date"
+                    value={form.endDate}
+                    onChange={change}
+                    min={form.startDate}
+                    required
+                    className="h-10"
+                  />
+                </FormField>
+              )}
+            </div>
+
+            <FormField label="Repeat every *" id="repeatEvery">
+              <div className="flex gap-2">
+                <Input
+                  id="repeatEvery"
                   type="number"
-                  value={form.enrollmentLimit}
+                  name="repeatEvery"
+                  value={form.repeatEvery}
                   onChange={change}
                   min="1"
-                  placeholder="Unlimited"
-                  className={INPUT}
+                  max="52"
+                  required
+                  className="h-10 w-20 shrink-0"
                 />
-              </Group>
-            </div>
-          </div>
-
-          <div>
-            {form.courseType === "one-on-one" && (
-              <div className="mb-4 rounded-lg border-l-4 border-[#3b82f6] bg-[#dbeafe] p-3 text-[0.85rem]">
-                <p className="m-0 text-[#1e40af]">
-                  ℹ️ Schedule individual sessions with each student after enrollment.
-                </p>
+                <SelectField
+                  name="repeatUnit"
+                  label="Unit"
+                  value={form.repeatUnit}
+                  options={REPEAT_UNITS}
+                  onChange={change}
+                  required
+                  className="flex-1 [&>label]:sr-only"
+                />
               </div>
+            </FormField>
+
+            {form.repeatUnit === "week" && (
+              <FormField label="On these days *" id="days">
+                <DayPicker
+                  short
+                  selected={form.selectedDays}
+                  onChange={(selectedDays) => setForm({ ...form, selectedDays })}
+                />
+              </FormField>
             )}
 
-            {form.courseType === "group" && (
-              <>
-                <h3 className="mb-3 text-[1.1rem] font-bold text-[#374151] dark:text-[#e5e7eb]">
-                  Schedule
-                </h3>
-                <div>
-                  <Group label="Duration (min) *" htmlFor="sessionDuration">
-                    <input
-                      id="sessionDuration"
-                      name="sessionDuration"
-                      type="number"
-                      value={form.sessionDuration}
-                      onChange={change}
-                      required
-                      min="15"
-                      step="15"
-                      placeholder="60"
-                      className={INPUT}
-                    />
-                  </Group>
-                  <Group label="Time *" htmlFor="sessionTime">
-                    <TimeInput
-                      name="sessionTime"
-                      value={form.sessionTime}
-                      onChange={change}
-                      required
-                      boxed
-                    />
-                  </Group>
-                  <Group label="Timezone *" htmlFor="timezone">
-                    <select
-                      id="timezone"
-                      name="timezone"
-                      value={form.timezone}
-                      onChange={change}
-                      required
-                      className={INPUT}
-                    >
-                      <Options list={TIMEZONES} />
-                    </select>
-                    <p className={cn(NOTE, "text-[#666]")}>
-                      Students will see times in their local timezone
-                    </p>
-                  </Group>
-                </div>
-
-                <div>
-                  <Group label="Start Date *" htmlFor="startDate">
-                    <input
-                      id="startDate"
-                      name="startDate"
-                      type="date"
-                      value={form.startDate}
-                      onChange={change}
-                      required
-                      className={INPUT}
-                    />
-                  </Group>
-                  {form.hasEndDate && (
-                    <Group label="End Date *" htmlFor="endDate">
-                      <input
-                        id="endDate"
-                        name="endDate"
-                        type="date"
-                        value={form.endDate}
-                        onChange={change}
-                        min={form.startDate}
-                        required
-                        className={INPUT}
-                      />
-                    </Group>
-                  )}
-                </div>
-
-                <Group label="Repeat Every *" className="mb-4">
-                  <div className="flex gap-2">
-                    <input
-                      type="number"
-                      name="repeatEvery"
-                      value={form.repeatEvery}
-                      onChange={change}
-                      min="1"
-                      max="52"
-                      required
-                      className={cn(INPUT, "w-[80px]")}
-                    />
-                    <select
-                      name="repeatUnit"
-                      value={form.repeatUnit}
-                      onChange={change}
-                      required
-                      className={cn(INPUT, "flex-1")}
-                    >
-                      <option value="day">Day(s)</option>
-                      <option value="week">Week(s)</option>
-                      <option value="month">Month(s)</option>
-                    </select>
-                  </div>
-                </Group>
-
-                {form.repeatUnit === "week" && (
-                  <div className={cn(AUTH_GROUP, "mb-4")}>
-                    <label className={cn(LABEL, "mb-2")}>On These Days *</label>
-                    <DayPicker
-                      short
-                      selected={form.selectedDays}
-                      onToggle={(day) =>
-                        setForm({ ...form, selectedDays: toggle(form.selectedDays, day) })
-                      }
-                    />
-                  </div>
-                )}
-
-                <div className={AUTH_GROUP}>
-                  {/* the old form css stretched this checkbox across the row, so the text wraps */}
-                  <label className="mb-2 flex items-center text-[0.9rem] font-medium text-[#374151] dark:text-[#e5e7eb]">
-                    <input
-                      type="checkbox"
-                      name="hasEndDate"
-                      checked={form.hasEndDate}
-                      onChange={change}
-                      className="mr-2 w-full bg-white text-[1rem]"
-                    />
-                    Set an end date
-                  </label>
-                </div>
-              </>
-            )}
-
-            <Group label="Meeting Link (Optional)" htmlFor="meetingLink" className="mt-4">
-              <input
-                id="meetingLink"
-                name="meetingLink"
-                type="url"
-                value={form.meetingLink}
-                onChange={change}
-                placeholder="https://zoom.us/j/... or https://meet.google.com/..."
-                className={TEXT}
+            <div className="flex items-center gap-3">
+              <Checkbox
+                id="hasEndDate"
+                checked={form.hasEndDate}
+                onCheckedChange={(v) => setForm({ ...form, hasEndDate: v === true })}
               />
-              <p className={cn(NOTE, "text-[#6b7280]")}>
-                💡 This link will be used for all sessions. You can add or update it later.
-              </p>
-            </Group>
-          </div>
-        </div>
+              <Label htmlFor="hasEndDate" className="font-normal">
+                Set an end date
+              </Label>
+            </div>
+          </>
+        )}
+
+        <FormField
+          label="Meeting link (optional)"
+          id="meetingLink"
+          hint="This link will be used for all sessions. You can add or update it later."
+        >
+          <Input
+            id="meetingLink"
+            name="meetingLink"
+            type="url"
+            value={form.meetingLink}
+            onChange={change}
+            placeholder="https://zoom.us/j/... or https://meet.google.com/..."
+            className="h-10"
+          />
+        </FormField>
 
         <FormActions
           onCancel={() => navigate(-1)}
           busy={saving}
-          label="Update Course"
+          label="Update course"
           busyLabel="Updating..."
         />
       </form>
-    </div>
+    </PageContainer>
   );
 }

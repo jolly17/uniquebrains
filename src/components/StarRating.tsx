@@ -3,9 +3,9 @@ import { cn } from "@/lib/utils";
 const SIZES = { small: "text-[1rem]", medium: "text-[1.25rem]", large: "text-[2rem]" };
 
 const FILL = {
-  full: "text-[#fbbf24]",
-  half: "bg-[linear-gradient(90deg,#fbbf24_50%,#ddd_50%)] bg-clip-text text-transparent dark:bg-[linear-gradient(90deg,#fbbf24_50%,#4b5563_50%)]",
-  empty: "text-[#d1d5db] dark:text-[#4b5563]",
+  full: "text-primary",
+  half: "bg-[linear-gradient(90deg,var(--color-primary)_50%,var(--color-muted)_50%)] bg-clip-text text-transparent",
+  empty: "text-muted-foreground/40",
 };
 
 type Props = {

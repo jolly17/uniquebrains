@@ -1,15 +1,19 @@
 import { useEffect, useState, type DragEvent } from "react";
 
+import { ChevronDown, ChevronUp, GripVertical, ArrowUpDown, Check } from "lucide-react";
+
 import {
-  ConfirmDialog,
+  ADMIN_CARD,
   ErrorBanner,
   PageHeader,
   SuccessBanner,
   WARNING_TEXT,
 } from "@/components/admin/AdminUI";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { StatusBadge } from "@/components/common/StatusBadge";
 import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import EditModal, { type Field } from "@/components/admin/EditModal";
-import { BTN_SECONDARY } from "@/lib/styles";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   deleteCourse,
@@ -30,9 +34,7 @@ type Course = Row & {
 const options = (values: (string | undefined)[]) =>
   [...new Set(values.filter(Boolean) as string[])].sort().map((v) => ({ value: v, label: v }));
 
-const STATUS_BADGE = "inline-block rounded-full px-3 py-1 text-[12px] font-semibold capitalize";
-const published = (on: boolean) =>
-  on ? "bg-[#d1fae5] text-[#065f46]" : "bg-[#fef3c7] text-[#92400e]";
+const published = (on: boolean) => (on ? "good" : "neutral");
 
 const COLUMNS: Column<Course>[] = [
   { key: "title", label: "Title" },
@@ -42,7 +44,7 @@ const COLUMNS: Column<Course>[] = [
     key: "is_published",
     label: "Status",
     render: (v) => (
-      <span className={cn(STATUS_BADGE, published(v))}>{v ? "Published" : "Draft"}</span>
+      <StatusBadge tone={published(v)}>{v ? "Published" : "Draft"}</StatusBadge>
     ),
   },
   { key: "enrollment_count", label: "Enrollments" },
@@ -205,16 +207,18 @@ export default function AdminCourses() {
   };
 
   return (
-    <div className="p-8 max-md:p-4">
-      <PageHeader title="Courses Management" subtitle="Manage all courses on the platform" leaked>
+    <div className="mx-auto w-full max-w-page">
+      <PageHeader title="Courses management" subtitle="Manage all courses on the platform">
         {!order && !loading && courses.length > 1 && (
-          <button
+          <Button
             type="button"
             onClick={() => setOrder([...courses])}
-            className="cursor-pointer rounded-lg border-2 border-[#6366f1] bg-white px-4 py-2 text-[0.875rem] font-semibold whitespace-nowrap text-[#6366f1] transition-all duration-200 hover:bg-[#6366f1] hover:text-white"
+            variant="outline"
+            size="sm"
           >
-            ↕ Reorder Courses
-          </button>
+            <ArrowUpDown aria-hidden="true" />
+            Reorder courses
+          </Button>
         )}
       </PageHeader>
 
@@ -222,37 +226,37 @@ export default function AdminCourses() {
       {error && <ErrorBanner message={error} onDismiss={() => setError("")} />}
 
       {order ? (
-        <div className="overflow-hidden rounded-xl border-2 border-[#e0e7ff] bg-white dark:border-[#374151] dark:bg-[#1f2937]">
-          <div className="flex items-center justify-between gap-4 border-b-2 border-[#e0e7ff] bg-[#eef2ff] px-6 py-5 max-md:flex-col max-md:items-start dark:border-[#374151] dark:bg-[#111827]">
+        <div className={cn(ADMIN_CARD, "overflow-hidden")}>
+          <div className="flex flex-col items-start justify-between gap-4 border-b border-border bg-muted px-4 py-4 sm:flex-row sm:items-center sm:px-6 sm:py-5">
             <div>
-              <h2 className="m-0 mb-1 text-[1.125rem] text-[#4338ca] dark:text-[#a5b4fc]">
-                ↕ Reorder Courses
-              </h2>
-              <p className="m-0 text-[0.8125rem] leading-[1.8] text-[#6366f1]">
+              <h2 className="m-0 mb-1 text-lg font-semibold text-foreground">Reorder courses</h2>
+              <p className="m-0 text-sm leading-relaxed text-muted-foreground">
                 Drag and drop courses or use the arrow buttons to rearrange their display order.
                 This order will be used on the public courses page.
               </p>
             </div>
-            <div className="flex shrink-0 gap-3 max-md:w-full">
-              <button
+            <div className="flex w-full shrink-0 gap-3 sm:w-auto">
+              <Button
                 type="button"
-                className={cn(BTN_SECONDARY, "max-md:flex-1")}
+                variant="outline"
                 onClick={() => {
                   setOrder(null);
                   setDragged(null);
                 }}
                 disabled={savingOrder}
+                className="flex-1 sm:flex-none"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={saveOrder}
                 disabled={savingOrder}
-                className="cursor-pointer rounded-md border-none bg-[#6366f1] px-5 py-2 text-[0.875rem] font-semibold text-white transition-[background] duration-200 hover:bg-[#4f46e5] disabled:cursor-not-allowed disabled:bg-[#a5b4fc] max-md:flex-1"
+                className="flex-1 sm:flex-none"
               >
-                {savingOrder ? "Saving..." : "✓ Save Order"}
-              </button>
+                <Check aria-hidden="true" />
+                {savingOrder ? "Saving..." : "Save order"}
+              </Button>
             </div>
           </div>
 
@@ -269,54 +273,45 @@ export default function AdminCourses() {
                 onDragEnter={(e) => dragEnter(e, i)}
                 onDragEnd={() => setDragged(null)}
                 className={cn(
-                  "my-1 flex cursor-grab items-center gap-3 rounded-lg border border-[#e5e7eb] bg-white px-4 py-3.5 transition-all duration-150 ease-in-out select-none hover:border-[#c7d2fe] hover:bg-[#fafafe] hover:shadow-[0_1px_3px_rgba(99,102,241,0.1)] dark:border-[#374151] dark:bg-[#1f2937] dark:hover:bg-[#111827]",
+                  "my-1 flex cursor-grab items-center gap-2 rounded-xl border border-border bg-card px-3 py-3 transition-colors select-none hover:border-primary/50 hover:bg-muted sm:gap-3 sm:px-4",
                   dragged === i &&
-                    "border-[#6366f1] bg-[#eef2ff] opacity-50 shadow-[0_4px_12px_rgba(99,102,241,0.2)] hover:border-[#6366f1] hover:bg-[#eef2ff]",
+                    "border-primary bg-primary/10 opacity-50",
                 )}
               >
-                <div
-                  className="flex w-6 shrink-0 cursor-grab items-center justify-center text-[#9ca3af]"
-                  title="Drag to reorder"
-                >
-                  <span className="text-[1.25rem] leading-none tracking-[2px]">⠿</span>
-                </div>
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-[#f3f4f6] text-[0.8125rem] font-bold text-[#6b7280]">
+                <GripVertical
+                  aria-hidden="true"
+                  className="hidden size-5 shrink-0 text-muted-foreground sm:block"
+                />
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-semibold text-muted-foreground">
                   {i + 1}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[0.9375rem] font-semibold text-[light-dark(#1f2937,#f9fafb)] max-md:text-[0.875rem]">
-                    {c.title}
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-[#6b7280] max-md:text-[0.75rem]">
+                  <div className="truncate text-sm font-semibold text-foreground">{c.title}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span>{c.instructor_name}</span>
-                    <span className="text-[#d1d5db]">•</span>
                     <span>{c.category}</span>
-                    <span className="text-[#d1d5db]">•</span>
-                    <span
-                      className={cn(
-                        "rounded-xl px-2 py-0.5 text-[0.75rem] font-medium",
-                        published(c.is_published),
-                      )}
-                    >
+                    <StatusBadge tone={published(c.is_published)}>
                       {c.is_published ? "Published" : "Draft"}
-                    </span>
+                    </StatusBadge>
                   </div>
                 </div>
-                <div className="flex shrink-0 flex-col gap-1">
+                <div className="flex shrink-0 gap-1">
                   {[
-                    { to: i - 1, label: "▲", title: "Move up", off: i === 0 },
-                    { to: i + 1, label: "▼", title: "Move down", off: i === order.length - 1 },
+                    { to: i - 1, icon: ChevronUp, title: "Move up", off: i === 0 },
+                    { to: i + 1, icon: ChevronDown, title: "Move down", off: i === order.length - 1 },
                   ].map((b) => (
-                    <button
+                    <Button
                       key={b.title}
                       type="button"
                       title={b.title}
+                      aria-label={b.title}
                       disabled={b.off}
                       onClick={() => move(i, b.to)}
-                      className="flex size-7 cursor-pointer items-center justify-center rounded-sm border border-[#d1d5db] bg-white text-[0.625rem] text-[#6b7280] transition-all duration-150 enabled:hover:border-[#6366f1] enabled:hover:bg-[#eef2ff] enabled:hover:text-[#6366f1] disabled:cursor-not-allowed disabled:opacity-30"
+                      variant="outline"
+                      size="icon"
                     >
-                      {b.label}
-                    </button>
+                      <b.icon aria-hidden="true" />
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -343,7 +338,7 @@ export default function AdminCourses() {
           isOpen
           onClose={() => setEditing(null)}
           onSave={save}
-          title="Edit Course"
+          title="Edit course"
           fields={FIELDS}
           initialData={editing}
         />
@@ -351,7 +346,7 @@ export default function AdminCourses() {
 
       {toDelete && (
         <ConfirmDialog
-          title="Confirm Delete"
+          title="Delete course?"
           busy={deleting}
           onCancel={() => setToDelete(null)}
           onConfirm={confirmDelete}
@@ -361,7 +356,7 @@ export default function AdminCourses() {
           </p>
           {(toDelete.enrollment_count ?? 0) > 0 && (
             <p className={WARNING_TEXT}>
-              ⚠️ This course has {toDelete.enrollment_count} enrollment(s). Deleting may fail if
+              This course has {toDelete.enrollment_count} enrollment(s). Deleting may fail if
               there are active enrollments or sessions.
             </p>
           )}

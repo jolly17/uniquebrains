@@ -14,6 +14,7 @@
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"*.{ts,js}\" src/app.css",
     "test": "vitest",
     "test:ui": "vitest --ui",
+    "check-schema": "python3 scripts/check-schema.py",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "generate-sitemap": "node scripts/generate-sitemap.js",

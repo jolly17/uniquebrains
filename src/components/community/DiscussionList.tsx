@@ -88,7 +88,7 @@ export function DiscussionList({
         </ToggleGroup>
       </div>
 
-      <ul className="mt-5 divide-y divide-border border-y border-border">
+      <ul className="mt-5 list-none divide-y divide-border border-y border-border">
         {loading && !rows.length
           ? Array.from({ length: 6 }, (_, i) => (
               <li key={i} className="py-4">
@@ -100,7 +100,7 @@ export function DiscussionList({
               <li key={q.id}>
                 <Link
                   to={`/community/${q.topics?.slug}/question/${q.id}`}
-                  className="flex items-start justify-between gap-6 px-1 py-4 hover:bg-muted"
+                  className="flex flex-col gap-2 px-1 py-4 hover:bg-muted sm:flex-row sm:items-start sm:justify-between sm:gap-6"
                 >
                   <span className="min-w-0">
                     <span className="block text-lg leading-snug font-bold">
@@ -114,10 +114,10 @@ export function DiscussionList({
                       )}
                     </span>
                   </span>
-                  <span className="shrink-0 text-right text-base text-muted-foreground">
-                    <strong className="block text-lg text-foreground">
+                  <span className="shrink-0 text-base text-muted-foreground sm:text-right">
+                    <strong className="text-lg text-foreground sm:block">
                       {q.answer_count} {q.answer_count === 1 ? "reply" : "replies"}
-                    </strong>
+                    </strong>{" "}
                     {timeAgo(q.created_at)}
                   </span>
                 </Link>
@@ -132,7 +132,7 @@ export function DiscussionList({
             Showing {first} to {Math.min(page * PAGE_SIZE, total)} of {total}
           </span>
           <Pagination className="mx-0 w-auto">
-            <PaginationContent>
+            <PaginationContent className="list-none">
               <PaginationItem>
                 <PaginationPrevious
                   href={pageHref(page - 1)}

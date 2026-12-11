@@ -1,24 +1,25 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
+import { toast } from "sonner";
 
-import { AUTH_GROUP, AUTH_INPUT, AUTH_TEXT_INPUT } from "@/components/AuthShell";
+import { CheckboxGrid } from "@/components/common/CheckboxGrid";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { FormField } from "@/components/common/FormField";
+import { PageContainer, PageDescription, PageHeader, PageTitle } from "@/components/page";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
 import { updatePassword } from "@/lib/auth";
-import {
-  BTN_DANGER,
-  BTN_PRIMARY,
-  BTN_SECONDARY,
-  FORM_HINT,
-  FORM_LABEL,
-  SECTION_NOTE,
-} from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
-import { cn } from "@/lib/utils";
 
 const NEURODIVERSITY = [
-  { value: "none", label: "None / Neurotypical" },
-  { value: "autism", label: "Autism Spectrum" },
+  { value: "none", label: "None / neurotypical" },
+  { value: "autism", label: "Autism spectrum" },
   { value: "adhd", label: "ADHD" },
   { value: "dyslexia", label: "Dyslexia" },
   { value: "dysgraphia", label: "Dysgraphia" },
@@ -27,27 +28,22 @@ const NEURODIVERSITY = [
 ];
 
 const INTERESTS = [
-  { value: "art", label: "Art & Drawing" },
+  { value: "art", label: "Art & drawing" },
   { value: "music", label: "Music" },
   { value: "science", label: "Science" },
   { value: "math", label: "Mathematics" },
-  { value: "reading", label: "Reading & Literature" },
-  { value: "coding", label: "Coding & Technology" },
-  { value: "sports", label: "Sports & Physical Activity" },
-  { value: "nature", label: "Nature & Animals" },
+  { value: "reading", label: "Reading & literature" },
+  { value: "coding", label: "Coding & technology" },
+  { value: "sports", label: "Sports & physical activity" },
+  { value: "nature", label: "Nature & animals" },
   { value: "history", label: "History" },
   { value: "languages", label: "Languages" },
   { value: "gaming", label: "Gaming" },
-  { value: "cooking", label: "Cooking & Baking" },
+  { value: "cooking", label: "Cooking & baking" },
   { value: "other", label: "Other" },
 ];
 
-const ROLE_LABEL = "Student's/Instructor's";
-
-const SECTION = "rounded-xl border border-(--border-color) bg-(--background-light) p-8";
-const SECTION_TITLE = "mb-4 text-[1.5rem] font-bold text-(--text-primary) max-md:text-[1.35rem]!";
-const TEXT = cn(AUTH_INPUT, AUTH_TEXT_INPUT);
-const TEXTAREA = cn(TEXT, "min-h-[200px] resize-y");
+const ROLE_LABEL = "Student's/instructor's";
 
 type ListKey = "expertise" | "neurodiversityProfile" | "interests";
 type Form = {
@@ -70,40 +66,10 @@ const swapOther = (list: string[], other: string) =>
 
 const sameList = (a: string[], b: string[]) => JSON.stringify(a) === JSON.stringify(b);
 
-function CheckGrid({
-  options,
-  selected,
-  onToggle,
-}: {
-  options: { value: string; label: string }[];
-  selected: string[];
-  onToggle: (value: string) => void;
-}) {
-  return (
-    <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3 max-md:grid-cols-1">
-      {options.map((o) => (
-        <label
-          key={o.value}
-          className="mb-2 block cursor-pointer rounded-lg border border-(--border-color) bg-white p-3 text-[15.2px] leading-[1.6] font-medium text-[#374151] transition-all duration-200 hover:border-(--primary-color) hover:bg-[#f9fafb] dark:bg-[#1f2937] dark:text-[#e5e7eb] dark:hover:bg-[#374151]"
-        >
-          <input
-            type="checkbox"
-            checked={selected.includes(o.value)}
-            onChange={() => onToggle(o.value)}
-            className="mr-2 size-5 cursor-pointer"
-          />
-          <span className="text-[15px] font-medium text-(--text-primary)">{o.label}</span>
-        </label>
-      ))}
-    </div>
-  );
-}
-
-function ChangePasswordSection({ user }: { user: User | null }) {
+function ChangePasswordCard({ user }: { user: User | null }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -124,7 +90,6 @@ function ChangePasswordSection({ user }: { user: User | null }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
-    setSuccess("");
     if (password !== confirm) return setError("Passwords do not match.");
     if (password.length < 8) return setError("Password must be at least 8 characters long.");
 
@@ -132,11 +97,8 @@ function ChangePasswordSection({ user }: { user: User | null }) {
     try {
       const { error } = await updatePassword(password);
       if (error) return setError(error.message || "Failed to update password. Please try again.");
-      setSuccess("Password updated successfully!");
-      setPassword("");
-      setConfirm("");
-      setOpen(false);
-      setTimeout(() => setSuccess(""), 5000);
+      toast.success("Password updated");
+      close();
     } catch {
       setError("An unexpected error occurred. Please try again.");
     } finally {
@@ -145,78 +107,102 @@ function ChangePasswordSection({ user }: { user: User | null }) {
   };
 
   return (
-    <div className={SECTION}>
-      <h2 className={SECTION_TITLE}>🔒 Password & Security</h2>
-      <p className={SECTION_NOTE}>
-        {googleOnly
-          ? "You signed in with Google. You can set a password below to also be able to sign in with your email and password."
-          : "Change your account password. Your new password must be at least 8 characters long."}
-      </p>
-
-      {success && (
-        <div className="mb-4 rounded-lg border-l-4 border-[#22c55e] bg-[#dcfce7] px-4 py-3 text-[0.875rem] text-[#166534]">
-          ✅ {success}
-        </div>
-      )}
-
-      {open ? (
-        <form onSubmit={submit} className="flex max-w-[400px] flex-col gap-5">
-          {error && (
-            <div className="rounded-lg border-l-4 border-[#ef4444] bg-[#fee2e2] px-4 py-3 text-[0.875rem] text-[#991b1b]">
-              {error}
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-xl">Password and security</CardTitle>
+        <CardDescription className="text-base">
+          {googleOnly
+            ? "You signed in with Google. You can set a password below to also be able to sign in with your email and password."
+            : "Change your account password. Your new password must be at least 8 characters long."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {open ? (
+          <form onSubmit={submit} className="flex max-w-md flex-col gap-5">
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive bg-destructive/10 px-4 py-3 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            )}
+            <FormField id="newPassword" label="New password">
+              <Input
+                id="newPassword"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+                placeholder="At least 8 characters"
+              />
+            </FormField>
+            <FormField id="confirmPassword" label="Confirm new password">
+              <Input
+                id="confirmPassword"
+                type="password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                required
+                minLength={8}
+                placeholder="Repeat the password"
+              />
+            </FormField>
+            <div className="flex flex-wrap gap-3">
+              <Button type="button" variant="outline" onClick={close}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={loading}>
+                {loading ? "Updating..." : googleOnly ? "Set password" : "Update password"}
+              </Button>
             </div>
-          )}
-          <div className={cn(AUTH_GROUP, "mb-0")}>
-            <label htmlFor="newPassword" className={FORM_LABEL}>
-              New Password
-            </label>
-            <input
-              id="newPassword"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-              placeholder="Enter new password (min 8 characters)"
-              className={AUTH_INPUT}
-            />
-          </div>
-          <div className={cn(AUTH_GROUP, "mb-0")}>
-            <label htmlFor="confirmPassword" className={FORM_LABEL}>
-              Confirm New Password
-            </label>
-            <input
-              id="confirmPassword"
-              type="password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              required
-              minLength={8}
-              placeholder="Confirm new password"
-              className={AUTH_INPUT}
-            />
-          </div>
-          <div className="mt-2 flex gap-4">
-            <button type="button" onClick={close} className={BTN_SECONDARY}>
-              Cancel
-            </button>
-            <button type="submit" disabled={loading} className={BTN_PRIMARY}>
-              {loading ? "Updating..." : googleOnly ? "Set Password" : "Update Password"}
-            </button>
-          </div>
-        </form>
-      ) : (
-        <button type="button" onClick={() => setOpen(true)} className={BTN_SECONDARY}>
-          {googleOnly ? "🔑 Set Password" : "🔑 Change Password"}
-        </button>
+          </form>
+        ) : (
+          <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+            {googleOnly ? "Set password" : "Change password"}
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function DeleteAccountCard() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Card className="border-destructive/60">
+      <CardHeader>
+        <CardTitle className="text-xl">Delete account</CardTitle>
+        <CardDescription className="text-base">
+          Permanently delete your account and all associated data. This action cannot be undone.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button type="button" variant="destructive" onClick={() => setOpen(true)}>
+          Delete account
+        </Button>
+      </CardContent>
+      {open && (
+        <ConfirmDialog
+          title="Delete your account?"
+          confirmLabel="Delete account"
+          onCancel={() => setOpen(false)}
+          onConfirm={() => {
+            setOpen(false);
+            toast.info("Account deletion will be implemented soon.");
+          }}
+        >
+          <p>This action cannot be undone and all your data will be permanently deleted.</p>
+        </ConfirmDialog>
       )}
-    </div>
+    </Card>
   );
 }
 
 export default function StudentProfile() {
   const { user, profile } = useAuth();
-  const navigate = useNavigate();
 
   const fromProfile = useMemo<Form>(
     () => ({
@@ -260,7 +246,7 @@ export default function StudentProfile() {
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    if (!user) return alert("You must be logged in to update your profile");
+    if (!user) return toast.error("You must be logged in to update your profile");
     try {
       const { error } = await supabase
         .from("profiles")
@@ -277,246 +263,220 @@ export default function StudentProfile() {
         .eq("id", user.id);
       if (error) {
         console.error("Error updating profile:", error);
-        return alert("Failed to update profile. Please try again.");
+        return toast.error("Failed to update profile. Please try again.");
       }
-      alert("Profile updated successfully!");
+      toast.success("Profile updated");
       setSaved(form);
       setDraft(null);
     } catch (err) {
       console.error("Error updating profile:", err);
-      alert("An error occurred. Please try again.");
+      toast.error("An error occurred. Please try again.");
     }
   };
 
   const isInstructor = profile?.role === "instructor";
+  const fullName = `${original.firstName} ${original.lastName}`.trim();
+  const initials = (original.firstName[0] || original.email[0] || "?").toUpperCase();
 
   return (
-    <div className="mx-auto flex max-w-[800px] flex-wrap gap-2">
-      <div className="mb-8 flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-4">
-        <div>
-          <h1 className="mb-2 text-[2rem] font-bold text-(--text-primary)">My Profile</h1>
-          <p className="text-[1rem] text-(--text-secondary)">
-            {isInstructor
-              ? "Manage your personal information and teaching profile"
-              : "Manage your personal information and learning preferences"}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate("/courses/my-courses")}
-          className={cn(BTN_PRIMARY, "whitespace-nowrap")}
-        >
-          📚 My Courses
-        </button>
-      </div>
-
-      <form onSubmit={save} className="flex flex-col gap-8">
-        <div className={SECTION}>
-          <h2 className={SECTION_TITLE}>Personal Information</h2>
-          <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-            {(["firstName", "lastName"] as const).map((key) => (
-              <div key={key} className={AUTH_GROUP}>
-                <label htmlFor={key} className={FORM_LABEL}>
-                  {ROLE_LABEL} {key === "firstName" ? "First" : "Last"} Name
-                </label>
-                <input
-                  id={key}
-                  name={key}
-                  type="text"
-                  value={form[key]}
-                  onChange={onInput}
-                  required
-                  className={TEXT}
-                />
-              </div>
-            ))}
+    <PageContainer narrow>
+      <PageHeader>
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar className="size-16 text-xl">
+            <AvatarFallback className="bg-primary font-bold text-primary-foreground">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <PageTitle>{fullName || "My profile"}</PageTitle>
+            <PageDescription className="mt-1">
+              {isInstructor
+                ? "Manage your personal information and teaching profile"
+                : "Manage your personal information and learning preferences"}
+            </PageDescription>
           </div>
-          <div className={AUTH_GROUP}>
-            <label htmlFor="email" className={FORM_LABEL}>
-              Email Address
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              value={form.email}
-              onChange={onInput}
-              required
-              className={AUTH_INPUT}
-            />
-          </div>
-          {!isInstructor && (
-            <div className={AUTH_GROUP}>
-              <label htmlFor="age" className={FORM_LABEL}>
-                {ROLE_LABEL} Age
-              </label>
-              <input
-                id="age"
-                name="age"
-                type="number"
-                min="3"
-                max="100"
-                value={form.age}
-                onChange={onInput}
-                placeholder="Enter age"
-                className={AUTH_INPUT}
-              />
-            </div>
-          )}
         </div>
+        <Button asChild variant="outline" className="self-start">
+          <Link to="/courses/my-courses">My courses</Link>
+        </Button>
+      </PageHeader>
 
-        {isInstructor ? (
-          <div className={SECTION}>
-            <h2 className={SECTION_TITLE}>About You</h2>
-            <p className={SECTION_NOTE}>
-              Tell families about your teaching experience, approach, and any additional information
-              that helps them understand your expertise.
-            </p>
-            <div className={AUTH_GROUP}>
-              <textarea
-                id="bio"
-                name="bio"
-                value={form.bio}
-                onChange={onInput}
-                rows={6}
-                placeholder="e.g., I'm a certified special education teacher with 10 years of experience working with neurodivergent children. I specialize in creating inclusive learning environments and adapting teaching methods to each student's unique needs..."
-                className={TEXTAREA}
-              />
-            </div>
-            <div className={AUTH_GROUP}>
-              <label className={FORM_LABEL}>Your Teaching Specializations</label>
-              <p className={FORM_HINT}>
-                What neurodiversity areas do you specialize in or have experience teaching?
-              </p>
-              <CheckGrid
-                options={NEURODIVERSITY}
-                selected={form.expertise}
-                onToggle={toggle("expertise")}
-              />
-            </div>
-            {form.expertise.includes("other") && (
-              <div className={AUTH_GROUP}>
-                <label htmlFor="otherExpertise" className={FORM_LABEL}>
-                  Please specify other expertise:
-                </label>
-                <input
-                  type="text"
-                  id="otherExpertise"
-                  name="otherExpertise"
-                  value={form.otherExpertise}
-                  onChange={onInput}
-                  placeholder="e.g., Sensory Processing Disorder"
-                  className={TEXT}
+      <Tabs defaultValue="profile">
+        <TabsList className="h-auto w-full justify-start sm:w-fit">
+          <TabsTrigger value="profile" className="h-10 flex-1 px-4 text-base sm:flex-none">
+            Profile
+          </TabsTrigger>
+          <TabsTrigger value="account" className="h-10 flex-1 px-4 text-base sm:flex-none">
+            Account
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="profile" className="mt-4">
+          <form onSubmit={save} className="flex flex-col gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-xl">Personal information</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-5">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  {(["firstName", "lastName"] as const).map((key) => (
+                    <FormField
+                      key={key}
+                      id={key}
+                      label={`${ROLE_LABEL} ${key === "firstName" ? "first" : "last"} name`}
+                    >
+                      <Input id={key} name={key} value={form[key]} onChange={onInput} required />
+                    </FormField>
+                  ))}
+                </div>
+                <FormField id="email" label="Email address">
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    value={form.email}
+                    onChange={onInput}
+                    required
+                  />
+                </FormField>
+                {!isInstructor && (
+                  <FormField id="age" label={`${ROLE_LABEL} age`}>
+                    <Input
+                      id="age"
+                      name="age"
+                      type="number"
+                      min="3"
+                      max="100"
+                      value={form.age}
+                      onChange={onInput}
+                      placeholder="Enter age"
+                      className="sm:max-w-40"
+                    />
+                  </FormField>
+                )}
+              </CardContent>
+            </Card>
+
+            {isInstructor ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-xl">About you</CardTitle>
+                  <CardDescription className="text-base">
+                    Tell families about your teaching experience, approach, and any additional
+                    information that helps them understand your expertise.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-5">
+                  <Textarea
+                    id="bio"
+                    name="bio"
+                    aria-label="About you"
+                    value={form.bio}
+                    onChange={onInput}
+                    rows={6}
+                    placeholder="e.g., I'm a certified special education teacher with 10 years of experience working with neurodivergent children. I specialize in creating inclusive learning environments and adapting teaching methods to each student's unique needs..."
+                    className="min-h-40"
+                  />
+                  <CheckboxGrid
+                    name="expertise"
+                    legend="Your teaching specializations"
+                    hint="What neurodiversity areas do you specialize in or have experience teaching?"
+                    options={NEURODIVERSITY}
+                    selected={form.expertise}
+                    onToggle={toggle("expertise")}
+                  />
+                  {form.expertise.includes("other") && (
+                    <FormField id="otherExpertise" label="Please specify other expertise">
+                      <Input
+                        id="otherExpertise"
+                        name="otherExpertise"
+                        value={form.otherExpertise}
+                        onChange={onInput}
+                        placeholder="e.g., Sensory processing disorder"
+                      />
+                    </FormField>
+                  )}
+                </CardContent>
+              </Card>
+            ) : (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-xl">About the student/instructor</CardTitle>
+                  <CardDescription className="text-base">
+                    Tell us about the student/instructor, their learning goals, and any additional
+                    information that helps support them better.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-5">
+                  <Textarea
+                    id="bio"
+                    name="bio"
+                    aria-label="About the student/instructor"
+                    value={form.bio}
+                    onChange={onInput}
+                    rows={4}
+                    placeholder="e.g., I love art and music, and I'm excited to learn new things. I learn best with visual aids and hands-on activities..."
+                    className="min-h-32"
+                  />
+                  <CheckboxGrid
+                    name="interests"
+                    legend={`${ROLE_LABEL} interests`}
+                    hint="What topics or activities does the student/instructor enjoy?"
+                    options={INTERESTS}
+                    selected={form.interests}
+                    onToggle={toggle("interests")}
+                  />
+                  {form.interests.includes("other") && (
+                    <FormField id="otherInterest" label="Please specify other interest">
+                      <Input
+                        id="otherInterest"
+                        name="otherInterest"
+                        value={form.otherInterest}
+                        onChange={onInput}
+                        placeholder="e.g., Robotics, photography"
+                      />
+                    </FormField>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-xl">{ROLE_LABEL} unique mind</CardTitle>
+                <CardDescription className="text-base">
+                  {isInstructor
+                    ? "Share what makes your mind unique to help students understand your teaching approach and create a more inclusive learning environment. This information is visible to enrolled students."
+                    : "Help us understand what makes the student's/instructor's mind unique so we can provide the best support. This information is private and only shared with enrolled course members."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <CheckboxGrid
+                  name="neurodiversity"
+                  legend="What's unique about the student's/instructor's mind? (select all that apply)"
+                  options={NEURODIVERSITY}
+                  selected={form.neurodiversityProfile}
+                  onToggle={toggle("neurodiversityProfile")}
                 />
+              </CardContent>
+            </Card>
+
+            {hasChanges && (
+              <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-border bg-background px-4 py-3 sm:static sm:mx-0 sm:flex-row sm:justify-end sm:border-0 sm:px-0">
+                <Button type="button" variant="outline" onClick={() => setDraft(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit">Save changes</Button>
               </div>
             )}
-          </div>
-        ) : (
-          <div className={SECTION}>
-            <h2 className={SECTION_TITLE}>About the Student/Instructor</h2>
-            <p className={SECTION_NOTE}>
-              Tell us about the student/instructor, their learning goals, and any additional
-              information that helps support them better.
-            </p>
-            <div className={AUTH_GROUP}>
-              <textarea
-                id="bio"
-                name="bio"
-                value={form.bio}
-                onChange={onInput}
-                rows={4}
-                placeholder="e.g., I love art and music, and I'm excited to learn new things. I learn best with visual aids and hands-on activities..."
-                className={TEXTAREA}
-              />
-            </div>
-            <div className={AUTH_GROUP}>
-              <label className={FORM_LABEL}>{ROLE_LABEL} Interests</label>
-              <p className={FORM_HINT}>
-                What topics or activities does the student/instructor enjoy?
-              </p>
-              <CheckGrid
-                options={INTERESTS}
-                selected={form.interests}
-                onToggle={toggle("interests")}
-              />
-            </div>
-            {form.interests.includes("other") && (
-              <div className={AUTH_GROUP}>
-                <label htmlFor="otherInterest" className={FORM_LABEL}>
-                  Please specify other interest:
-                </label>
-                <input
-                  type="text"
-                  id="otherInterest"
-                  name="otherInterest"
-                  value={form.otherInterest}
-                  onChange={onInput}
-                  placeholder="e.g., Robotics, Photography"
-                  className={TEXT}
-                />
-              </div>
-            )}
-          </div>
-        )}
+          </form>
+        </TabsContent>
 
-        <div className={SECTION}>
-          <h2 className={SECTION_TITLE}>Student's/Instructor's Unique Mind</h2>
-          <p className={SECTION_NOTE}>
-            {isInstructor
-              ? "Share what makes your mind unique to help students understand your teaching approach and create a more inclusive learning environment. This information is visible to enrolled students."
-              : "Help us understand what makes the student's/instructor's mind unique so we can provide the best support. This information is private and only shared with enrolled course members."}
-          </p>
-          <div className={AUTH_GROUP}>
-            <label className={FORM_LABEL}>
-              What's unique about the student's/instructor's mind? (Select all that apply)
-            </label>
-            <CheckGrid
-              options={NEURODIVERSITY}
-              selected={form.neurodiversityProfile}
-              onToggle={toggle("neurodiversityProfile")}
-            />
-          </div>
-        </div>
-
-        {hasChanges && (
-          <div className="flex justify-end gap-4 pt-4 max-md:flex-col">
-            <button type="button" onClick={() => setDraft(null)} className={BTN_SECONDARY}>
-              Cancel
-            </button>
-            <button type="submit" className={BTN_PRIMARY}>
-              Save Changes
-            </button>
-          </div>
-        )}
-      </form>
-
-      <ChangePasswordSection user={user} />
-
-      <div
-        className={cn(
-          SECTION,
-          "border-[#fecaca] bg-[#fef2f2] dark:border-[#7f1d1d] dark:bg-[rgba(239,68,68,0.1)]",
-        )}
-      >
-        <h2 className={SECTION_TITLE}>Account Management</h2>
-        <p className={SECTION_NOTE}>
-          Permanently delete your account and all associated data. This action cannot be undone.
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            if (
-              window.confirm(
-                "Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently deleted.",
-              )
-            )
-              alert("Account deletion will be implemented soon.");
-          }}
-          className={BTN_DANGER}
-        >
-          Delete Account
-        </button>
-      </div>
-    </div>
+        <TabsContent value="account" className="mt-4 flex flex-col gap-6">
+          <ChangePasswordCard user={user} />
+          <DeleteAccountCard />
+        </TabsContent>
+      </Tabs>
+    </PageContainer>
   );
 }

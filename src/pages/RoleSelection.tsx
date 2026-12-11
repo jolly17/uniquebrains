@@ -55,21 +55,21 @@ export default function RoleSelection() {
 
       <div className="mb-8 grid gap-4 sm:grid-cols-2">
         {ROLES.map((r) => (
-          <button
+          <Button
             key={r.id}
-            type="button"
             aria-pressed={role === r.id}
             onClick={() => setRole(r.id)}
+            variant="outline"
             className={cn(
               CARD,
-              "flex cursor-pointer flex-col items-center gap-2 p-6 text-center",
+              "flex h-auto min-h-40 flex-col items-center gap-2 p-6 text-center whitespace-normal",
               role === r.id && "bg-primary text-primary-foreground",
             )}
           >
             <Emoji icon={r.icon} size={56} />
             <span className="text-xl font-bold">{r.title}</span>
             <span>{r.blurb}</span>
-          </button>
+          </Button>
         ))}
       </div>
 

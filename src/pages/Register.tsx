@@ -5,7 +5,7 @@ import { AuthError, AuthField, AuthNote, AuthShell, Divider } from "@/components
 import { Button } from "@/components/ui/button";
 import { OAuthButton } from "@/components/OAuthButton";
 import { useAuth } from "@/context/AuthContext";
-import { PILL, TEXT_LINK } from "@/lib/styles";
+import { PILL } from "@/lib/styles";
 
 export default function Register() {
   const [form, setForm] = useState({
@@ -63,9 +63,9 @@ export default function Register() {
         </Button>
         <p className="mt-6">
           Didn't receive the email? Check your spam folder or{" "}
-          <button type="button" onClick={() => setSuccess(false)} className={TEXT_LINK}>
+          <Button type="button" variant="link" onClick={() => setSuccess(false)}>
             try again
-          </button>
+          </Button>
         </p>
       </AuthShell>
     );
