@@ -43,9 +43,13 @@ function formatDate(date) {
   return date.toISOString().split('T')[0]
 }
 
+const escapeXml = value => String(value).replace(/[<>&"']/g, char => ({
+  '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;'
+})[char])
+
 function generateUrlEntry(url, lastmod, changefreq, priority) {
   return `  <url>
-    <loc>${BASE_URL}${url}</loc>
+    <loc>${escapeXml(`${BASE_URL}${url}`)}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
@@ -53,64 +57,42 @@ function generateUrlEntry(url, lastmod, changefreq, priority) {
 }
 
 async function fetchCourses() {
-  try {
-    const { data, error } = await supabase
-      .from('courses')
-      .select('id, updated_at')
-      .order('updated_at', { ascending: false })
-
-    if (error) throw error
-    return data || []
-  } catch (error) {
-    console.error('Error fetching courses:', error)
-    return []
-  }
+  const { data, error } = await supabase
+    .from('courses')
+    .select('id, updated_at')
+    .eq('status', 'published')
+    .eq('is_published', true)
+    .order('updated_at', { ascending: false })
+  if (error) throw error
+  return data || []
 }
 
 async function fetchInstructors() {
-  try {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, updated_at')
-      .eq('role', 'instructor')
-      .order('updated_at', { ascending: false })
-
-    if (error) throw error
-    return data || []
-  } catch (error) {
-    console.error('Error fetching instructors:', error)
-    return []
-  }
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, updated_at')
+    .eq('role', 'instructor')
+    .order('updated_at', { ascending: false })
+  if (error) throw error
+  return data || []
 }
 
 async function fetchTopics() {
-  try {
-    const { data, error } = await supabase
-      .from('topics')
-      .select('slug, updated_at')
-      .order('updated_at', { ascending: false })
-
-    if (error) throw error
-    return data || []
-  } catch (error) {
-    console.error('Error fetching topics:', error)
-    return []
-  }
+  const { data, error } = await supabase
+    .from('topics')
+    .select('slug, updated_at')
+    .order('updated_at', { ascending: false })
+  if (error) throw error
+  return data || []
 }
 
 async function fetchQuestions() {
-  try {
-    const { data, error } = await supabase
-      .from('questions')
-      .select('id, topic_id, updated_at, topics!inner(slug)')
-      .order('updated_at', { ascending: false })
-
-    if (error) throw error
-    return data || []
-  } catch (error) {
-    console.error('Error fetching questions:', error)
-    return []
-  }
+  const { data, error } = await supabase
+    .from('questions')
+    .select('id, topic_id, updated_at, topics!inner(slug)')
+    .order('updated_at', { ascending: false })
+  if (error) throw error
+  return data || []
 }
 
 async function generateSitemap() {

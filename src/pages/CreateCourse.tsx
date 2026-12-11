@@ -1,50 +1,44 @@
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 import BackButton from "@/components/BackButton";
-import { DayPicker, FormActions, Options } from "@/components/CourseForm";
+import { FormField } from "@/components/common/FormField";
+import {
+  CourseBasicsFields,
+  FIELD_GRID,
+  FormError,
+  DayPicker,
+  FormActions,
+  RadioField,
+  SelectField,
+  type Change,
+} from "@/components/CourseForm";
 import TimeInput from "@/components/TimeInput";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { PageContainer, PageDescription, PageHeader, PageTitle } from "@/components/page";
 import { useAuth } from "@/context/AuthContext";
-import { AGE_GROUPS, CATEGORIES, TIMEZONES, toggle } from "@/lib/courseForm";
-import { BTN_PRIMARY, BTN_SECONDARY } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { DURATIONS, FREQUENCIES, TIMEZONES } from "@/lib/courseForm";
 import { createCourse } from "@/services/courseService";
 
-const INPUT =
-  "w-full rounded-md border border-[#e5e7eb] bg-white p-3 text-[1rem] font-[inherit] focus:border-[#3b82f6] focus:shadow-[0_0_0_3px_rgba(59,130,246,0.1)] focus:outline-none";
-const ROW = "grid grid-cols-[1fr_1fr] gap-4 max-md:grid-cols-1";
-const HINT = "mt-2 text-[0.875rem] text-(--text-secondary)";
-
-function Field({
-  label,
-  htmlFor,
-  children,
-}: {
-  label: string;
-  htmlFor?: string;
-  children: ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-5">
-      <label
-        htmlFor={htmlFor}
-        className="text-[0.9rem] font-semibold text-[#374151] dark:text-[#e5e7eb]"
-      >
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
-
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="rounded-lg bg-white p-8 shadow-[0_1px_3px_rgba(0,0,0,0.1)] max-md:p-6 dark:bg-[#1f2937]">
-      <h2 className="m-0 mb-6 border-b-2 border-[#e5e7eb] pb-4 text-[1.5rem] font-bold text-[#111827] dark:border-[#374151] dark:text-[#f9fafb]">
-        {title}
-      </h2>
-      <div className="flex flex-col gap-6">{children}</div>
-    </div>
+    <Card>
+      <CardHeader className="border-b">
+        <CardTitle className="text-xl">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-6">{children}</CardContent>
+    </Card>
   );
 }
 
@@ -71,11 +65,7 @@ export default function CreateCourse() {
     endDate: "",
   });
 
-  const change = (
-    e:
-      | ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-      | { target: { name: string; value: string } },
-  ) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  const change: Change = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -97,7 +87,7 @@ export default function CreateCourse() {
       if (!profile?.expertise?.length) {
         setAskProfile(true);
       } else {
-        alert(result.message);
+        toast.success(result.message);
         navigate("/teach/dashboard");
       }
     } catch (err) {
@@ -109,234 +99,124 @@ export default function CreateCourse() {
   };
 
   return (
-    <div className="mx-auto max-w-[1200px] p-8 max-md:p-4">
-      <div className="mb-8">
-        <BackButton label="Back" />
-        <h1 className="mb-2 text-[2rem] font-bold text-(--text-primary)">Create New Course</h1>
-        <p className="text-(--text-secondary)">Set up your course details and schedule</p>
-      </div>
-
-      {error && (
-        <div className="mb-6 rounded-lg border border-[#fecaca] bg-[#fee2e2] p-4 text-[#dc2626]">
-          {error}
+    <PageContainer narrow>
+      <BackButton label="Back" />
+      <PageHeader>
+        <div>
+          <PageTitle>Create a course</PageTitle>
+          <PageDescription>Set up your course details and schedule.</PageDescription>
         </div>
-      )}
+      </PageHeader>
+
+      {error && <FormError>{error}</FormError>}
 
       <form onSubmit={submit} className="flex flex-col gap-6">
-        <Card title="Course Information">
-          <Field label="Course Title *" htmlFor="title">
-            <input
-              id="title"
-              name="title"
-              type="text"
-              value={form.title}
-              onChange={change}
-              required
-              placeholder="e.g., Introduction to Positive Parenting"
-              className={INPUT}
-            />
-          </Field>
-          <Field label="Description *" htmlFor="description">
-            <textarea
-              id="description"
-              name="description"
-              value={form.description}
-              onChange={change}
-              required
-              rows={4}
-              placeholder="Describe what students will learn..."
-              className={cn(INPUT, "min-h-[100px] resize-y")}
-            />
-          </Field>
-          <div className={ROW}>
-            <Field label="Category *" htmlFor="category">
-              <select
-                id="category"
-                name="category"
-                value={form.category}
-                onChange={change}
-                required
-                className={INPUT}
-              >
-                <Options list={CATEGORIES} />
-              </select>
-            </Field>
-            <Field label="Age Group *" htmlFor="ageGroup">
-              <select
-                id="ageGroup"
-                name="ageGroup"
-                value={form.ageGroup}
-                onChange={change}
-                required
-                className={INPUT}
-              >
-                <Options list={AGE_GROUPS} />
-              </select>
-            </Field>
-            <Field label="Max Students" htmlFor="enrollmentLimit">
-              <input
-                id="enrollmentLimit"
-                name="enrollmentLimit"
-                type="number"
-                value={form.enrollmentLimit}
-                onChange={change}
-                min="1"
-                placeholder="Unlimited"
-                className={INPUT}
-              />
-              <p className={HINT}>💡 Set to 1 for one-on-one classes</p>
-            </Field>
-            <Field label="Price ($)" htmlFor="price">
-              <input
-                id="price"
-                name="price"
-                type="number"
-                value="0.00"
-                disabled
-                placeholder="0.00"
-                className={cn(INPUT, "cursor-not-allowed bg-[#f3f4f6] text-[#6b7280]")}
-              />
-              <p className={cn(HINT, "text-[#10b981]")}>✨ Free for all</p>
-            </Field>
-          </div>
-        </Card>
+        <Section title="Course information">
+          <CourseBasicsFields form={form} change={change} />
+        </Section>
 
-        <Card title="Schedule">
-          <div className={ROW}>
-            <Field label="Session Time *" htmlFor="sessionTime">
+        <Section title="Schedule">
+          <div className={FIELD_GRID}>
+            <FormField label="Session time *" id="sessionTime">
               <TimeInput name="sessionTime" value={form.sessionTime} onChange={change} required />
-            </Field>
-            <Field label="Duration (minutes) *" htmlFor="sessionDuration">
-              <select
-                id="sessionDuration"
-                name="sessionDuration"
-                value={form.sessionDuration}
-                onChange={change}
-                required
-                className={INPUT}
-              >
-                <option value="">Select duration</option>
-                {[15, 30, 45, 60].map((m) => (
-                  <option key={m} value={m}>
-                    {`${m} minutes`}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Timezone *" htmlFor="timezone">
-              <select
-                id="timezone"
-                name="timezone"
-                value={form.timezone}
-                onChange={change}
-                required
-                className={INPUT}
-              >
-                <Options list={TIMEZONES} />
-              </select>
-              <p className={HINT}>Students will see times in their local timezone</p>
-            </Field>
+            </FormField>
+            <SelectField
+              name="sessionDuration"
+              label="Duration *"
+              value={form.sessionDuration}
+              options={DURATIONS}
+              onChange={change}
+              placeholder="Select duration"
+              required
+            />
+            <SelectField
+              name="timezone"
+              label="Timezone *"
+              value={form.timezone}
+              options={TIMEZONES}
+              onChange={change}
+              hint="Students will see times in their local timezone"
+              required
+            />
           </div>
 
-          <Field label="Days *">
+          <FormField label="Days *" id="days">
             <DayPicker
               selected={form.selectedDays}
-              onToggle={(day) =>
-                setForm((f) => ({ ...f, selectedDays: toggle(f.selectedDays, day) }))
-              }
+              onChange={(selectedDays) => setForm((f) => ({ ...f, selectedDays }))}
             />
-          </Field>
+          </FormField>
 
-          <Field label="Repeat Every *" htmlFor="frequency">
-            <select
-              id="frequency"
-              name="frequency"
-              value={form.frequency}
-              onChange={change}
-              required
-              className={INPUT}
-            >
-              <option value="weekly">Weekly</option>
-              <option value="biweekly">Bi-weekly (Every 2 weeks)</option>
-              <option value="never">Never (One-time event)</option>
-            </select>
-            <p className={HINT}>
-              {form.frequency === "never"
-                ? "💡 One session will be created for each selected day above"
-                : '💡 Choose "Never" for single-session workshops'}
-            </p>
-          </Field>
+          <RadioField
+            name="frequency"
+            label="Repeat every *"
+            value={form.frequency}
+            options={FREQUENCIES}
+            onChange={change}
+            hint={
+              form.frequency === "never"
+                ? "One session will be created for each selected day above."
+                : 'Choose "Never" for single-session workshops.'
+            }
+          />
 
-          <div className={ROW}>
-            <Field label="Start Date *" htmlFor="startDate">
-              <input
+          <div className={FIELD_GRID}>
+            <FormField label="Start date *" id="startDate">
+              <Input
                 id="startDate"
                 name="startDate"
                 type="date"
                 value={form.startDate}
                 onChange={change}
                 required
-                className={INPUT}
+                className="h-10"
               />
-            </Field>
-            <Field label="End Date (Optional)" htmlFor="endDate">
-              <input
+            </FormField>
+            <FormField
+              label="End date (optional)"
+              id="endDate"
+              hint="Leave empty for an ongoing course."
+            >
+              <Input
                 id="endDate"
                 name="endDate"
                 type="date"
                 value={form.endDate}
                 onChange={change}
                 min={form.startDate}
-                className={INPUT}
+                className="h-10"
               />
-              <p className={HINT}>💡 Leave empty for ongoing course</p>
-            </Field>
+            </FormField>
           </div>
-        </Card>
+        </Section>
 
         <FormActions
           onCancel={() => navigate(-1)}
           busy={loading}
-          label="Create Course"
+          label="Create course"
           busyLabel="Creating..."
         />
       </form>
 
-      {askProfile && (
-        <div
-          onClick={() => setAskProfile(false)}
-          className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-[500px] overflow-y-auto rounded-xl bg-white p-8 dark:bg-[#1f2937]"
-          >
-            <h2 className="mb-6 text-[1.5rem] text-(--text-primary)">
-              🎉 Course Created Successfully!
-            </h2>
-            <p className="mt-4 mb-6">
+      <Dialog open={askProfile} onOpenChange={setAskProfile}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Course created successfully</DialogTitle>
+            <DialogDescription>
               Help students learn more about you by completing your instructor profile with your
               teaching specializations.
-            </p>
-            <div className="flex justify-end gap-4">
-              <button
-                type="button"
-                onClick={() => navigate("/teach/dashboard")}
-                className={BTN_SECONDARY}
-              >
-                Later
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/profile?section=instructor")}
-                className={BTN_PRIMARY}
-              >
-                Complete Profile
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="max-sm:flex-col-reverse">
+            <Button type="button" variant="outline" onClick={() => navigate("/teach/dashboard")}>
+              Later
+            </Button>
+            <Button type="button" onClick={() => navigate("/profile?section=instructor")}>
+              Complete profile
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </PageContainer>
   );
 }

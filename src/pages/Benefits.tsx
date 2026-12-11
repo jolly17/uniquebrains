@@ -82,7 +82,12 @@ export default function Benefits() {
 
       <div className={cn("bg-benefits/30 transition-colors duration-500")}>
         <div className="mx-auto grid max-w-page items-start gap-10 px-6 py-12 md:px-12 lg:grid-cols-[22rem_minmax(0,1fr)] lg:py-16">
-          <aside className={cn(CARD, "flex flex-col gap-6 p-6 lg:sticky lg:top-6")}>
+          <aside
+            className={cn(
+              CARD,
+              "flex flex-col gap-6 p-6 lg:sticky lg:top-[var(--site-header-clearance)]",
+            )}
+          >
             <div className="flex flex-col gap-2">
               <Label htmlFor="benefit-search" className="text-lg font-bold">
                 Search offers

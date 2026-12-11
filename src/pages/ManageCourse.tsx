@@ -1,16 +1,28 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 
 import BackButton from "@/components/BackButton";
-import { Options } from "@/components/CourseForm";
-import { StatGrid } from "@/components/Dashboard";
-import TimeInput from "@/components/TimeInput";
-import { Skeleton } from "@/components/ui/skeleton";
 import ComingSoonBanner from "@/components/ComingSoonBanner";
+import { FormField } from "@/components/common/FormField";
 import CourseTabs from "@/components/CourseTabs";
+import { DayPicker, FIELD_GRID, SelectField } from "@/components/CourseForm";
+import { StatGrid } from "@/components/Dashboard";
+import { PageContainer, PageDescription, PageHeader, PageTitle } from "@/components/page";
+import TimeInput from "@/components/TimeInput";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { AGE_GROUPS, CATEGORIES, TIMEZONES, WEEKDAYS, toggle } from "@/lib/courseForm";
-import { BTN_PRIMARY, BTN_SECONDARY } from "@/lib/styles";
+import {
+  AGE_GROUPS,
+  CATEGORIES,
+  DURATIONS,
+  FREQUENCIES,
+  TIMEZONES,
+} from "@/lib/courseForm";
+import { CARD, HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getCourseById, updateCourse } from "@/services/courseService";
 import { getCourseSessions } from "@/services/sessionService";
@@ -38,25 +50,13 @@ type Course = {
 };
 
 const TABS = [
-  ["details", "📋 Course Details"],
+  ["details", "📋 Course details"],
   ["sessions", "📅 Sessions"],
   ["students", "👥 Students"],
   ["homework", "📝 Homework"],
   ["resources", "📚 Resources"],
   ["chat", "💬 Chat"],
 ] as const;
-
-const FREQUENCIES: [string, string][] = [
-  ["weekly", "Weekly"],
-  ["biweekly", "Bi-weekly (Every 2 weeks)"],
-  ["never", "Never (One-time event)"],
-];
-
-const PAGE = "mx-auto max-w-[1200px] p-8 max-md:p-4";
-const INPUT =
-  "rounded-lg border border-[#d1d5db] p-3 text-[1rem] font-[inherit] focus:border-[#3b82f6] focus:shadow-[0_0_0_3px_rgba(59,130,246,0.1)] focus:outline-none dark:border-[#374151] dark:bg-[#1f2937] dark:text-[#f9fafb]";
-const ROW = "grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-6 max-md:grid-cols-1";
-const HINT = "mt-1 text-[0.875rem] text-[#6b7280]";
 
 const toDraft = (c: Course) => ({
   title: c.title || "",
@@ -74,19 +74,8 @@ const toDraft = (c: Course) => ({
 });
 type Draft = ReturnType<typeof toDraft>;
 
-function Detail({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <label className="text-[0.9rem] font-semibold text-[#374151] dark:text-[#e5e7eb]">
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
-
 const Value = ({ children }: { children: ReactNode }) => (
-  <p className="m-0 text-[1rem] text-[#6b7280]">{children}</p>
+  <p className="break-words text-base text-muted-foreground">{children}</p>
 );
 
 function DetailsTab({
@@ -100,10 +89,13 @@ function DetailsTab({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Draft>(() => toDraft(course));
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  // select fields report { name, value }, the draft is keyed the same way
+  const change = (e: { target: { name: string; value: string } }) =>
+    set({ [e.target.name]: e.target.value });
 
   const save = async () => {
     if (!user) return;
-    if (!draft.title || !draft.description) return alert("Please fill in title and description");
+    if (!draft.title || !draft.description) return toast.error("Please fill in title and description");
     try {
       const scheduleChanged =
         draft.sessionTime !== course.session_time ||
@@ -138,14 +130,14 @@ function DetailsTab({
         scheduleChanged,
       );
       setEditing(false);
-      alert(
+      toast.success(
         scheduleChanged
-          ? "Course details updated successfully! All future sessions have been updated to match the new schedule."
-          : "Course details updated successfully!",
+          ? "Course details updated. All future sessions now match the new schedule."
+          : "Course details updated",
       );
     } catch (err) {
       console.error("Error updating course details:", err);
-      alert("Failed to update course details");
+      toast.error("Failed to update course details");
     }
   };
 
@@ -156,102 +148,102 @@ function DetailsTab({
 
   const frequencyLabel = FREQUENCIES.find(([v]) => v === (course.frequency || "weekly"))?.[1];
 
+  // one row: the form field while editing, the saved value otherwise
+  const row = (
+    name: keyof Draft & string,
+    label: string,
+    options: [string, string][] | null,
+    shown: ReactNode,
+    hint?: ReactNode,
+  ) =>
+    editing && options ? (
+      <SelectField
+        name={name}
+        label={label}
+        value={draft[name] as string}
+        options={options}
+        onChange={change}
+        placeholder="Select"
+        hint={hint}
+      />
+    ) : (
+      <FormField label={label} id={name}>
+        <Value>{shown}</Value>
+      </FormField>
+    );
+
   return (
-    <div className="rounded-lg bg-white p-8 shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:bg-[#1f2937]">
-      <div className="mb-8 flex items-center justify-between border-b-2 border-[#e5e7eb] pb-4 max-md:flex-col max-md:gap-4 dark:border-[#374151]">
-        <h2 className="m-0 text-[1.5rem] font-bold text-[#111827] dark:text-[#f9fafb]">
-          Course Information
-        </h2>
+    <div className={cn(CARD, "p-4 sm:p-6 md:p-8")}>
+      <div className="mb-8 flex flex-col gap-4 border-b-2 border-edge pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className={cn(HEADING, "text-2xl")}>Course information</h2>
         {editing ? (
           <div className="flex gap-2">
-            <button type="button" onClick={save} className={BTN_PRIMARY}>
-              Save Changes
-            </button>
-            <button type="button" onClick={cancel} className={BTN_SECONDARY}>
+            <Button type="button" onClick={save} className="flex-1 sm:flex-none">
+              Save changes
+            </Button>
+            <Button type="button" onClick={cancel} variant="outline" className="flex-1 sm:flex-none">
               Cancel
-            </button>
+            </Button>
           </div>
         ) : (
-          <button type="button" onClick={() => setEditing(true)} className={BTN_PRIMARY}>
-            Edit Details
-          </button>
+          <Button type="button" onClick={() => setEditing(true)}>
+            Edit details
+          </Button>
         )}
       </div>
 
       <div className="flex flex-col gap-6">
-        <Detail label="Course Title">
+        <FormField label="Course title" id="title">
           {editing ? (
-            <input
-              type="text"
+            <Input
+              id="title"
               value={draft.title}
               onChange={(e) => set({ title: e.target.value })}
-              className={INPUT}
+              className="h-10"
             />
           ) : (
             <Value>{course.title}</Value>
           )}
-        </Detail>
+        </FormField>
 
-        <Detail label="Description">
+        <FormField label="Description" id="description">
           {editing ? (
-            <textarea
+            <Textarea
+              id="description"
               value={draft.description}
               onChange={(e) => set({ description: e.target.value })}
               rows={4}
-              className={cn(INPUT, "min-h-[100px] resize-y")}
+              className="min-h-28 resize-y"
             />
           ) : (
             <Value>{course.description}</Value>
           )}
-        </Detail>
+        </FormField>
 
-        <div className={ROW}>
-          <Detail label="Category">
+        <div className={cn(FIELD_GRID, "lg:grid-cols-3")}>
+          {row("category", "Category", CATEGORIES, course.category)}
+          {row("ageGroup", "Age group", AGE_GROUPS, course.age_group)}
+          <FormField label="Max students" id="enrollmentLimit">
             {editing ? (
-              <select
-                value={draft.category}
-                onChange={(e) => set({ category: e.target.value })}
-                className={INPUT}
-              >
-                <Options list={CATEGORIES} />
-              </select>
-            ) : (
-              <Value>{course.category}</Value>
-            )}
-          </Detail>
-          <Detail label="Age Group">
-            {editing ? (
-              <select
-                value={draft.ageGroup}
-                onChange={(e) => set({ ageGroup: e.target.value })}
-                className={INPUT}
-              >
-                <Options list={AGE_GROUPS} />
-              </select>
-            ) : (
-              <Value>{course.age_group}</Value>
-            )}
-          </Detail>
-          <Detail label="Max Students">
-            {editing ? (
-              <input
+              <Input
+                id="enrollmentLimit"
                 type="number"
                 value={draft.enrollmentLimit}
                 onChange={(e) => set({ enrollmentLimit: e.target.value })}
                 min="1"
                 placeholder="Unlimited"
-                className={INPUT}
+                className="h-10"
               />
             ) : (
               <Value>{course.enrollment_limit || "Unlimited"}</Value>
             )}
-          </Detail>
+          </FormField>
         </div>
 
-        <h3 className="mt-8 mb-4 text-[1.17em] font-bold text-(--text-primary)">Schedule</h3>
+        <h3 className="mt-4 text-xl font-bold">Schedule</h3>
 
-        <div className={ROW}>
-          <Detail label="Session Time">
+        <div className={cn(FIELD_GRID, "lg:grid-cols-3")}>
+          <FormField label="Session time" id="sessionTime">
             {editing ? (
               <TimeInput
                 name="sessionTime"
@@ -261,117 +253,71 @@ function DetailsTab({
             ) : (
               <Value>{course.session_time || "Not set"}</Value>
             )}
-          </Detail>
-          <Detail label="Duration (minutes)">
-            {editing ? (
-              <select
-                value={draft.sessionDuration}
-                onChange={(e) => set({ sessionDuration: e.target.value })}
-                className={INPUT}
-              >
-                <option value="">Select duration</option>
-                {[15, 30, 45, 60].map((m) => (
-                  <option key={m} value={m}>{`${m} minutes`}</option>
-                ))}
-              </select>
-            ) : (
-              <Value>{`${course.session_duration} minutes`}</Value>
-            )}
-          </Detail>
-          <Detail label="Timezone">
-            {editing ? (
-              <select
-                value={draft.timezone}
-                onChange={(e) => set({ timezone: e.target.value })}
-                className={INPUT}
-              >
-                <Options list={TIMEZONES} />
-              </select>
-            ) : (
-              <Value>{course.timezone || "Not set"}</Value>
-            )}
-          </Detail>
+          </FormField>
+          {row(
+            "sessionDuration",
+            "Duration",
+            DURATIONS,
+            course.session_duration ? `${course.session_duration} minutes` : "Not set",
+          )}
+          {row("timezone", "Timezone", TIMEZONES, course.timezone || "Not set")}
         </div>
 
-        <Detail label="Days">
+        <FormField label="Days" id="days">
           {editing ? (
-            <div className="flex flex-wrap gap-2">
-              {WEEKDAYS.map((day) => {
-                const on = draft.selectedDays.includes(day);
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    onClick={() => set({ selectedDays: toggle(draft.selectedDays, day) })}
-                    className={cn(
-                      "cursor-pointer rounded-lg border-2 px-4 py-2 text-[0.9rem] font-medium",
-                      on
-                        ? "border-[#3b82f6] bg-[#3b82f6] text-white"
-                        : "border-[#d1d5db] bg-white text-[#374151]",
-                    )}
-                  >
-                    {day.slice(0, 3)}
-                  </button>
-                );
-              })}
-            </div>
+            <DayPicker
+              selected={draft.selectedDays}
+              onChange={(selectedDays) => set({ selectedDays })}
+            />
           ) : (
             <Value>{course.selected_days?.join(", ") || "Not set"}</Value>
           )}
-        </Detail>
+        </FormField>
 
-        <Detail label="Repeat Every">
-          {editing ? (
-            <>
-              <select
-                value={draft.frequency}
-                onChange={(e) => set({ frequency: e.target.value })}
-                className={INPUT}
-              >
-                <Options list={FREQUENCIES} />
-              </select>
-              <p className={HINT}>
-                {draft.frequency === "never"
-                  ? "💡 One session will be created for each selected day above"
-                  : '💡 Choose "Never" for single-session workshops'}
-              </p>
-            </>
-          ) : (
-            <Value>{frequencyLabel}</Value>
-          )}
-        </Detail>
+        {row(
+          "frequency",
+          "Repeat every",
+          FREQUENCIES,
+          frequencyLabel,
+          draft.frequency === "never"
+            ? "One session will be created for each selected day above"
+            : 'Choose "Never" for single-session workshops',
+        )}
 
-        <Detail label="End Date (Optional)">
+        <FormField
+          label="End date (optional)"
+          id="endDate"
+          hint={editing ? "Leave empty for an ongoing course" : undefined}
+        >
           {editing ? (
-            <>
-              <input
-                type="date"
-                value={draft.endDate}
-                onChange={(e) => set({ endDate: e.target.value })}
-                className={INPUT}
-              />
-              <p className={HINT}>💡 Leave empty for ongoing course</p>
-            </>
+            <Input
+              id="endDate"
+              type="date"
+              value={draft.endDate}
+              onChange={(e) => set({ endDate: e.target.value })}
+              className="h-10"
+            />
           ) : (
             <Value>
               {course.end_date ? new Date(course.end_date).toLocaleDateString("en-US") : "Ongoing"}
             </Value>
           )}
-        </Detail>
+        </FormField>
 
-        <Detail label="Meeting Link">
+        <FormField label="Meeting link" id="meetingLink">
           {editing ? (
-            <input
+            <Input
+              id="meetingLink"
               type="url"
               value={draft.meetingLink}
               onChange={(e) => set({ meetingLink: e.target.value })}
               placeholder="https://zoom.us/j/... or https://meet.google.com/..."
-              className={INPUT}
+              className="h-10"
             />
           ) : (
             <Value>{course.meeting_link || "Not set"}</Value>
           )}
-        </Detail>
+        </FormField>
       </div>
     </div>
   );
@@ -421,7 +367,7 @@ export default function ManageCourse() {
 
   if (loading) {
     return (
-      <div className={PAGE}>
+      <PageContainer>
         <p role="status" className="sr-only">
           Loading course...
         </p>
@@ -431,12 +377,12 @@ export default function ManageCourse() {
             <Skeleton className="h-10 w-2/3" />
             <Skeleton className="h-5 w-72" />
           </div>
-          <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-6 max-md:grid-cols-1 max-md:gap-4">
+          <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} className="h-20 rounded-xl" />
             ))}
           </div>
-          <div className="mb-8 flex gap-2">
+          <div className="mb-8 flex gap-2 overflow-hidden">
             {[0, 1, 2, 3].map((i) => (
               <Skeleton key={i} className="h-11 w-28" />
             ))}
@@ -447,24 +393,20 @@ export default function ManageCourse() {
             ))}
           </div>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (error || !course) {
     return (
-      <div className={PAGE}>
+      <PageContainer>
         <div className="flex flex-col items-center gap-4 p-12 text-center">
           <p>{error || "Course not found"}</p>
-          <button
-            type="button"
-            onClick={() => navigate("/instructor/dashboard")}
-            className={BTN_PRIMARY}
-          >
-            Back to Dashboard
-          </button>
+          <Button type="button" onClick={() => navigate("/instructor/dashboard")}>
+            Back to dashboard
+          </Button>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -472,21 +414,21 @@ export default function ManageCourse() {
   const now = new Date();
 
   return (
-    <div className={PAGE}>
-      <div className="mb-8">
-        <BackButton to="/instructor/dashboard" label="Back to Dashboard" />
-        <h1 className="mb-2 text-[2rem] font-bold text-(--text-primary)">{course.title}</h1>
-        <p className="text-[1rem] text-(--text-secondary) max-md:text-[0.875rem]">
-          Manage your course content and students
-        </p>
-      </div>
+    <PageContainer>
+      <BackButton to="/instructor/dashboard" label="Back to dashboard" />
+      <PageHeader>
+        <div className="min-w-0">
+          <PageTitle>{course.title}</PageTitle>
+          <PageDescription>Manage your course content and students</PageDescription>
+        </div>
+      </PageHeader>
 
       <StatGrid
-        className="mb-8 grid-cols-[repeat(auto-fit,minmax(200px,1fr))] text-[0.875rem] text-(--text-secondary)"
+        className="mb-8"
         stats={[
-          [enrolled.length, "Enrolled Students"],
-          [limit > 0 ? Math.max(0, limit - enrolled.length) : "∞", "Spots Remaining"],
-          [sessions.filter((s) => new Date(s.session_date) > now).length, "Upcoming Sessions"],
+          [enrolled.length, "Enrolled students"],
+          [limit > 0 ? Math.max(0, limit - enrolled.length) : "∞", "Spots remaining"],
+          [sessions.filter((s) => new Date(s.session_date) > now).length, "Upcoming sessions"],
         ]}
       />
 
@@ -516,6 +458,6 @@ export default function ManageCourse() {
         )}
         {tab === "chat" && <CourseChat course={course} />}
       </div>
-    </div>
+    </PageContainer>
   );
 }

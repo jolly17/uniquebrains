@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { DashboardEmpty } from "@/components/Dashboard";
 import InfoBanner from "@/components/InfoBanner";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/lib/styles";
+import { CARD } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getCourseEnrollments, withdrawStudent } from "@/services/enrollmentService";
 
@@ -36,6 +40,7 @@ export default function CourseStudents({
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [removing, setRemoving] = useState<Student | null>(null);
   const group = course?.course_type === "group";
 
   const load = useCallback(async () => {
@@ -72,19 +77,13 @@ export default function CourseStudents({
 
   const remove = async (s: Student) => {
     const name = `${s.first_name} ${s.last_name}`;
-    if (
-      !confirm(
-        `Are you sure you want to remove ${name} from this course? This action cannot be undone.`,
-      )
-    )
-      return;
     try {
       await withdrawStudent(courseId, s.id);
       setStudents((all) => all.filter((x) => x.id !== s.id));
-      alert(`${name} has been removed from the course.`);
+      toast.success(`${name} has been removed from the course`);
     } catch (err) {
       console.error("Error removing student:", err);
-      alert("Failed to remove student. Please try again.");
+      toast.error("Failed to remove student. Please try again.");
     }
   };
 
@@ -95,15 +94,15 @@ export default function CourseStudents({
           Loading students...
         </p>
         <div aria-hidden="true" className="mt-8">
-          <div className="mb-6 flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-4">
+          <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <Skeleton className="h-8 w-56" />
-            <Skeleton className="h-10 w-80 max-md:w-full" />
+            <Skeleton className="h-10 w-full md:w-80" />
           </div>
           <div className="flex flex-col gap-4">
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="flex items-center justify-between gap-6 rounded-xl border border-(--border-color) bg-white p-6 max-md:flex-col max-md:items-start dark:bg-[#1f2937]"
+                className={cn(CARD, "flex flex-col gap-4 p-4 shadow-none sm:flex-row sm:items-center sm:justify-between sm:p-6")}
               >
                 <div className="flex flex-1 flex-col gap-2">
                   <Skeleton className="h-6 w-48" />
@@ -121,11 +120,11 @@ export default function CourseStudents({
   if (error) {
     return (
       <div className="py-4">
-        <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 p-8 text-center text-[#ef4444]">
-          <p className="text-[18px] text-[#dc2626]">{error}</p>
-          <button type="button" onClick={load} className={cn(BTN_PRIMARY, "mt-4")}>
-            Try Again
-          </button>
+        <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 p-8 text-center text-destructive">
+          <p className="text-lg">{error}</p>
+          <Button type="button" onClick={load} className="mt-4">
+            Try again
+          </Button>
         </div>
       </div>
     );
@@ -133,71 +132,78 @@ export default function CourseStudents({
 
   return (
     <div className="py-4">
-      <div className="mt-8">
-        <div className="mb-6 flex items-center justify-between max-md:flex-col max-md:items-start max-md:gap-4">
-          <h2 className="mb-4 text-[1.5rem] font-bold text-(--text-primary)">
-            {group ? "👥 Enrolled Students" : "👤 Individual Students"}
-          </h2>
-          <InfoBanner>
-            ℹ️{" "}
-            {group
-              ? "All students attend the same group sessions together"
-              : "Each student has their own schedule and individual sessions"}
-          </InfoBanner>
-        </div>
+      <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <h2 className="text-2xl font-bold">
+          {group ? "👥 Enrolled students" : "👤 Individual students"}
+        </h2>
+        <InfoBanner>
+          {group
+            ? "All students attend the same group sessions together"
+            : "Each student has their own schedule and individual sessions"}
+        </InfoBanner>
+      </div>
 
-        {students.length > 0 ? (
-          <div className="flex flex-col gap-4">
-            {students.map((s) => (
-              <div
-                key={s.id}
-                className="flex items-center justify-between gap-6 rounded-xl border border-(--border-color) bg-white p-6 hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)] max-md:flex-col max-md:items-start dark:bg-[#1f2937]"
-              >
-                <div className="mb-6 flex flex-1 gap-4">
-                  <div className="mb-2 text-[1.125rem] font-semibold text-(--text-primary)">
-                    👤 {s.first_name} {s.last_name}
-                  </div>
-                  {s.neurodiversity_profile.length > 0 && (
-                    // the leaked centring rule puts the badges mid-row on wide screens
-                    <div className="mx-auto mb-0 flex max-w-[800px] flex-wrap gap-2">
-                      {s.neurodiversity_profile.map((need) => (
-                        <span
-                          key={need}
-                          className="inline-block rounded-2xl bg-[#dbeafe] px-3 py-1 text-[0.875rem] font-medium text-[#1e40af] uppercase"
-                        >
-                          🧩 {need}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <div className="mt-2 text-[0.875rem] text-(--text-secondary)">
-                    <span className="italic">
-                      Enrolled:{" "}
-                      {new Date(s.enrolledAt).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
-                    </span>
-                  </div>
+      {students.length > 0 ? (
+        <div className="flex flex-col gap-4">
+          {students.map((s) => (
+            <div
+              key={s.id}
+              className={cn(
+                CARD,
+                "flex flex-col gap-4 p-4 shadow-none sm:flex-row sm:items-center sm:justify-between sm:p-6",
+              )}
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="text-lg font-semibold break-words">
+                  👤 {s.first_name} {s.last_name}
                 </div>
-
-                <div className="flex flex-wrap gap-2 max-md:w-full max-md:flex-col">
-                  <button
-                    type="button"
-                    onClick={() => remove(s)}
-                    className={cn(BTN_SECONDARY, BTN_SM, "max-md:flex-1")}
-                  >
-                    Remove from Course
-                  </button>
+                {s.neurodiversity_profile.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {s.neurodiversity_profile.map((need) => (
+                      <Badge key={need} variant="secondary">
+                        🧩 {need}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+                <div className="text-sm text-muted-foreground italic">
+                  Enrolled:{" "}
+                  {new Date(s.enrolledAt).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
                 </div>
               </div>
-            ))}
-          </div>
-        ) : (
-          <DashboardEmpty text="No students enrolled yet. Share your course link to get students!" />
-        )}
-      </div>
+
+              <Button
+                type="button"
+                onClick={() => setRemoving(s)}
+                variant="outline"
+                className="sm:shrink-0"
+              >
+                Remove from course
+              </Button>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <DashboardEmpty text="No students enrolled yet. Share your course link to get students!" />
+      )}
+
+      {removing && (
+        <ConfirmDialog
+          title={`Remove ${removing.first_name} ${removing.last_name} from this course?`}
+          confirmLabel="Remove"
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => {
+            remove(removing);
+            setRemoving(null);
+          }}
+        >
+          <p>This can't be undone.</p>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

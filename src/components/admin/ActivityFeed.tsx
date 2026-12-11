@@ -1,4 +1,16 @@
 import { useEffect, useState } from "react";
+import {
+  BookOpen,
+  CalendarDays,
+  CircleCheck,
+  CircleHelp,
+  ClipboardList,
+  MessageSquareText,
+  Pencil,
+  Star,
+  UserPlus,
+  type LucideIcon,
+} from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchRecentActivities } from "@/services/adminService";
@@ -11,16 +23,16 @@ type Activity = {
   timestamp: string;
 };
 
-const ICONS: Record<string, string> = {
-  course_created: "📚",
-  enrollment: "📝",
-  session_scheduled: "📅",
-  user_registered: "👤",
-  course_updated: "✏️",
-  session_completed: "✅",
-  question_posted: "❓",
-  answer_posted: "💬",
-  review_submitted: "⭐",
+const ICONS: Record<string, LucideIcon> = {
+  course_created: BookOpen,
+  enrollment: ClipboardList,
+  session_scheduled: CalendarDays,
+  user_registered: UserPlus,
+  course_updated: Pencil,
+  session_completed: CircleCheck,
+  question_posted: CircleHelp,
+  answer_posted: MessageSquareText,
+  review_submitted: Star,
 };
 
 function ago(ts: string) {
@@ -65,7 +77,7 @@ export default function ActivityFeed() {
   }, []);
 
   return (
-    <div className="min-h-[200px] overflow-hidden rounded-lg border border-[#e5e7eb] bg-white dark:border-[#374151] dark:bg-[#1f2937]">
+    <div className="min-h-[200px] overflow-hidden rounded-xl border border-border bg-background">
       {loading ? (
         <div className="flex flex-col gap-4 p-4">
           <p role="status" className="sr-only">
@@ -84,34 +96,38 @@ export default function ActivityFeed() {
           </div>
         </div>
       ) : error ? (
-        <div className="p-6 text-center text-[14px] text-[#dc2626]">{error}</div>
+        <div role="alert" className="p-6 text-center text-sm text-destructive">
+          {error}
+        </div>
       ) : activities.length === 0 ? (
-        <div className="flex flex-col items-center justify-center px-6 py-12 text-[#6b7280]">
-          <span className="mb-3 text-[48px] opacity-50">📭</span>
-          <p className="m-0 text-[14px]">No recent activity</p>
+        <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-muted-foreground">
+          <MessageSquareText aria-hidden="true" className="size-8 opacity-50" />
+          <p className="text-sm">No recent activity</p>
         </div>
       ) : (
-        <div className="max-h-[500px] overflow-x-hidden overflow-y-auto rounded-xl bg-(--background-light) shadow-(--shadow) max-md:max-h-[400px] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb]:bg-[#d1d5db] [&::-webkit-scrollbar-thumb:hover]:bg-[#9ca3af] [&::-webkit-scrollbar-track]:bg-[#f3f4f6]">
-          {activities.map((a) => (
-            <div
-              key={a.id}
-              className="flex cursor-pointer items-center gap-3 border-b border-[#f3f4f6] p-4 transition-colors duration-200 last:border-b-0 hover:bg-[#f9fafb] max-md:gap-2.5 max-md:p-3 dark:border-[#374151] dark:hover:bg-[#374151]"
-            >
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#f3f4f6] text-[24px] max-md:size-9 max-md:text-[20px] dark:bg-[#374151]">
-                {ICONS[a.type] || "•"}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="mb-1 text-[14px] leading-[1.5] text-[light-dark(#1f2937,#f9fafb)] max-md:text-[13px]">
-                  {a.description}
+        <div className="max-h-[500px] [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] divide-y divide-border overflow-y-auto max-md:max-h-[400px]">
+          {activities.map((a) => {
+            const Icon = ICONS[a.type] ?? MessageSquareText;
+            return (
+              <div
+                key={a.id}
+                className="flex items-center gap-3 p-4 transition-colors hover:bg-muted max-md:p-3"
+              >
+                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-muted-foreground max-md:size-9">
+                  <Icon aria-hidden="true" className="size-5" />
                 </div>
-                <div className="flex items-center gap-1.5 text-[12px] text-[#6b7280] max-md:text-[11px]">
-                  <span className="font-medium text-[#4f46e5]">{a.user_name}</span>
-                  <span className="text-[#d1d5db]">•</span>
-                  <span className="mt-1 text-[0.875rem] text-[#9ca3af]">{ago(a.timestamp)}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 text-sm leading-relaxed break-words text-foreground">
+                    {a.description}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">{a.user_name}</span>
+                    <span>{ago(a.timestamp)}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

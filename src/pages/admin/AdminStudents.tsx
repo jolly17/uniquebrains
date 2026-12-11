@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { ERROR_SCOPED, ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
+import { ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import EditModal, { type Field } from "@/components/admin/EditModal";
 import { fetchAllStudents, updateStudent } from "@/services/adminService";
@@ -24,8 +24,8 @@ const COLUMNS: Column[] = [
 ];
 
 const FIELDS: Field[] = [
-  { key: "first_name", label: "First Name", type: "text", required: true },
-  { key: "last_name", label: "Last Name", type: "text", required: true },
+  { key: "first_name", label: "First name", type: "text", required: true },
+  { key: "last_name", label: "Last name", type: "text", required: true },
   { key: "email", label: "Email", type: "email", required: true, disabled: true },
 ];
 
@@ -72,13 +72,11 @@ export default function AdminStudents() {
   };
 
   return (
-    <div className="p-8 max-md:p-4">
-      <PageHeader title="Students Management" subtitle="Manage student accounts and profiles" />
+    <div className="mx-auto w-full max-w-page">
+      <PageHeader title="Students management" subtitle="Manage student accounts and profiles" />
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
-      {error && (
-        <ErrorBanner message={error} onDismiss={() => setError("")} className={ERROR_SCOPED} />
-      )}
+      {error && <ErrorBanner message={error} onDismiss={() => setError("")} />}
 
       <DataTable
         columns={COLUMNS}
@@ -93,7 +91,7 @@ export default function AdminStudents() {
           isOpen
           onClose={() => setEditing(null)}
           onSave={save}
-          title="Edit Student"
+          title="Edit student"
           fields={FIELDS}
           initialData={editing}
         />

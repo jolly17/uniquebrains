@@ -2,6 +2,7 @@ import type { IconifyIcon } from "@iconify/react";
 import { useState } from "react";
 
 import ResourceCard, { type Resource } from "@/components/ResourceCard";
+import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   Select,
@@ -69,8 +70,8 @@ export default function ResourceListings({
   const filtering = !!searchQuery || selectedTags.length > 0 || selectedConditions.length > 0;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between gap-4">
+    <div className="flex min-w-0 flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className="text-base text-muted-foreground">
           {loading ? "Loading..." : `${sorted.length} resource${sorted.length === 1 ? "" : "s"}`}
         </p>
@@ -81,7 +82,7 @@ export default function ResourceListings({
           <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortBy)}>
             <SelectTrigger
               aria-labelledby="sort-label"
-              className="h-auto w-36 border-2 border-edge bg-card py-2 text-base"
+              className="h-auto w-32 border-2 border-edge bg-card py-2 text-base"
             >
               <SelectValue />
             </SelectTrigger>
@@ -115,9 +116,9 @@ export default function ResourceListings({
             </EmptyDescription>
           </EmptyHeader>
           {filtering && (
-            <button type="button" onClick={onClearFilters} className={TEXT_LINK}>
+            <Button type="button" onClick={onClearFilters} variant="link" className={TEXT_LINK}>
               Clear filters
-            </button>
+            </Button>
           )}
         </Empty>
       )}

@@ -9,13 +9,7 @@ import { cn } from "@/lib/utils";
 import { BrandLink } from "@/partials/SiteHeader";
 import { TEXT_LINK } from "@/lib/styles";
 
-// legacy form bits, other pages still import these
-export const AUTH_FORM = "flex flex-col gap-5";
-export const AUTH_GROUP = "relative mb-4 flex flex-col gap-3 last:mb-0";
-export const AUTH_INPUT =
-  "w-full rounded-lg border border-(--border-color) px-4 py-3 text-[1rem] font-[inherit] transition-[border-color] duration-200 focus:border-[#667eea] focus:shadow-[0_0_0_3px_rgba(99,102,241,0.1)] focus:outline-none";
-// text inputs got a heavier border from the old ask-question css
-export const AUTH_TEXT_INPUT = "border-2 border-[#e0e0e0] text-[15px]";
+const AUTH_INPUT = "h-12 rounded-xl border-2 border-edge bg-background px-4 text-base";
 
 const SIGN_IN = { text: "Already have an account?", label: "Sign in", to: "/login" };
 const SIGNUP_STEPS = ["Account", "Role", "Profile"];
@@ -135,7 +129,7 @@ export function AuthField({
       <Input
         id={id}
         name={id}
-        className="h-12 rounded-xl border-2 border-edge px-4 text-base"
+        className={AUTH_INPUT}
         {...props}
       />
     </div>

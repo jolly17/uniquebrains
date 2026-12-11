@@ -13,6 +13,7 @@ import {
 import { type CourseSummary } from "@/components/CourseCard";
 import CourseCarousel from "@/components/CourseCarousel";
 import CourseReviews from "@/components/CourseReviews";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import ErrorState from "@/components/ErrorState";
 import { PageField } from "@/components/page/PageField";
 import PageErrorBoundary from "@/components/PageErrorBoundary";
@@ -97,6 +98,7 @@ function CourseDetailContent() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [showSuccess, setShowSuccess] = useState(false);
+  const [confirming, setConfirming] = useState<"unenroll" | "delete" | null>(null);
 
   const studentId = activeStudent?.id ?? user?.id;
   const { data, isLoading, error, refetch } = useCourse(courseId);
@@ -169,9 +171,9 @@ function CourseDetailContent() {
   };
 
   const onUnenroll = () => {
-    if (!window.confirm(`Are you sure you want to unenroll from "${course.title}"?`)) return;
     withdraw.mutate(studentId!, {
       onSuccess: () => {
+        setConfirming(null);
         setShowSuccess(false);
         toast.success("Successfully unenrolled from the course");
       },
@@ -180,13 +182,7 @@ function CourseDetailContent() {
   };
 
   const onDelete = () => {
-    if (
-      !user ||
-      !window.confirm(
-        `Are you sure you want to delete "${course.title}"? This action cannot be undone.`,
-      )
-    )
-      return;
+    if (!user) return;
     remove.mutate(user.id, {
       onSuccess: () => {
         toast.success("Course deleted successfully");
@@ -204,12 +200,40 @@ function CourseDetailContent() {
 
   return (
     <>
+      {confirming === "unenroll" && (
+        <ConfirmDialog
+          title="Leave this course?"
+          confirmLabel="Unenroll"
+          busyLabel="Unenrolling..."
+          busy={withdraw.isPending}
+          onCancel={() => setConfirming(null)}
+          onConfirm={onUnenroll}
+        >
+          You'll stop getting session updates for "{course.title}". You can enrol again later.
+        </ConfirmDialog>
+      )}
+      {confirming === "delete" && (
+        <ConfirmDialog
+          title="Delete this course?"
+          busy={remove.isPending}
+          onCancel={() => setConfirming(null)}
+          onConfirm={onDelete}
+        >
+          "{course.title}" and its sessions will be removed for everyone. This can't be undone.
+        </ConfirmDialog>
+      )}
       <PageField
         sectionId="courses"
         title={course.title}
         description={<span className="line-clamp-3">{course.description}</span>}
         breadcrumbs={[{ label: "Courses", path: "/courses" }, { label: course.title }]}
-        emojis={[{ icon: section("courses").emoji, size: 300, className: "-right-16 -top-10" }]}
+        emojis={[
+          {
+            icon: section("courses").emoji,
+            size: 300,
+            className: "-right-16 -top-10 max-sm:opacity-25",
+          },
+        ]}
       >
         <Badge className="border-2 border-edge bg-card px-3 py-0.5 text-base font-bold text-foreground">
           {getCategoryLabel(course.category)}
@@ -221,18 +245,18 @@ function CourseDetailContent() {
         )}
       </PageField>
 
-      <div className="mx-auto grid max-w-page items-start gap-12 px-6 py-14 md:px-12 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mx-auto grid max-w-page items-start gap-8 px-6 py-10 md:px-12 md:py-14 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Tabs
           value={tab}
           onValueChange={(v) => setParams(v === "about" ? {} : { tab: v }, { replace: true })}
           className="min-w-0 gap-7"
         >
-          <TabsList className="h-auto max-w-full self-start overflow-x-auto rounded-full p-1">
+          <TabsList className="h-auto max-w-full justify-start self-start overflow-x-auto rounded-full p-1">
             {TABS.map(([key, label]) => (
               <TabsTrigger
                 key={key}
                 value={key}
-                className="rounded-full px-5 py-2 text-base font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                className="rounded-full px-3 py-2 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground sm:px-5 sm:text-base"
               >
                 {label}
               </TabsTrigger>
@@ -321,7 +345,12 @@ function CourseDetailContent() {
           ))}
         </Tabs>
 
-        <aside className={cn(CARD, "flex flex-col gap-5 p-7 lg:sticky lg:top-24")}>
+        <aside
+          className={cn(
+            CARD,
+            "flex flex-col gap-5 p-5 sm:p-7 lg:sticky lg:top-[var(--site-header-clearance)]",
+          )}
+        >
           <div className="text-4xl font-extrabold tracking-tight">
             {course.price === 0 ? "Free" : `$${course.price}`}
           </div>
@@ -343,9 +372,9 @@ function CourseDetailContent() {
               <Button asChild className={PILL}>
                 <Link to={`/teach/course/${courseId}/manage`}>Manage course</Link>
               </Button>
-              <button type="button" onClick={onDelete} className={TEXT_LINK}>
+              <Button type="button" variant="link" onClick={() => setConfirming("delete")}>
                 Delete course
-              </button>
+              </Button>
             </div>
           ) : enrolled ? (
             <div className="flex flex-col items-start gap-3">
@@ -353,7 +382,7 @@ function CourseDetailContent() {
               <Button
                 variant="outline"
                 className={cn(PILL, "border-2 border-edge")}
-                onClick={onUnenroll}
+                onClick={() => setConfirming("unenroll")}
                 disabled={withdraw.isPending}
               >
                 {withdraw.isPending ? "Unenrolling..." : "Unenroll"}
@@ -380,14 +409,14 @@ function CourseDetailContent() {
                 <Button asChild className={PILL}>
                   <Link to="/courses/my-courses">View my courses</Link>
                 </Button>
-                <button type="button" onClick={() => setShowSuccess(false)} className={TEXT_LINK}>
+                <Button type="button" variant="link" onClick={() => setShowSuccess(false)}>
                   Continue browsing
-                </button>
+                </Button>
               </div>
             </div>
           )}
 
-          <ul className="flex flex-col gap-2 border-t border-border pt-5 text-lg text-muted-foreground">
+          <ul className="flex list-none flex-col gap-2 border-t border-border pt-5 pl-0 text-lg text-muted-foreground">
             {PERKS.map((p) => (
               <li key={p}>{p}</li>
             ))}

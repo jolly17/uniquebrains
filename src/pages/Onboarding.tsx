@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -73,7 +74,7 @@ export default function Onboarding() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setNameError("");
-    if (!userId) return alert("User ID not found. Please try logging in again.");
+    if (!userId) return void toast.error("We couldn't find your account. Sign in again.");
     if (!form.firstName.trim()) return setNameError("First name is required");
     if (!form.lastName.trim()) return setNameError("Last name is required");
 
@@ -94,13 +95,13 @@ export default function Onboarding() {
         .eq("id", userId);
       if (error) {
         console.error("Error updating profile:", error);
-        alert("Failed to save profile. Please try again.");
+        toast.error("Your profile didn't save. Try again.");
         return setSubmitting(false);
       }
       navigate("/courses/my-courses");
     } catch (err) {
       console.error("Onboarding error:", err);
-      alert("An error occurred. Please try again.");
+      toast.error("Something went wrong saving your profile. Try again.");
       setSubmitting(false);
     }
   };

@@ -5,8 +5,12 @@ import { type CourseSummary } from "@/components/CourseCard";
 import CourseCarousel from "@/components/CourseCarousel";
 import ErrorState from "@/components/ErrorState";
 import PageErrorBoundary from "@/components/PageErrorBoundary";
+import { PageContainer } from "@/components/page";
 import StarRating from "@/components/StarRating";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CARD, HEADING } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { supabase } from "@/lib/supabase";
 import { getProfileById } from "@/services/profileService";
@@ -31,23 +35,18 @@ type Review = {
   courses: { title: string } | null;
 };
 
-const PAGE = "mx-auto max-w-[1200px] px-4 py-8 max-sm:px-2 max-sm:py-4";
-const CARD =
-  "rounded-2xl bg-white p-8 shadow-[0_4px_20px_rgba(0,0,0,0.08)] dark:bg-[#1f2937] max-sm:p-6";
-const H2 = "text-[1.75rem] font-bold text-(--text-primary)";
-
 function Stat({ value, label }: { value: ReactNode; label: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 text-white">
+    <div className="flex flex-col items-center gap-2 text-primary-foreground">
       {value}
-      <span className="mt-1 text-[14px] font-medium tracking-[0.5px] lowercase opacity-90">
+      <span className="mt-1 text-sm font-medium lowercase opacity-90">
         {label}
       </span>
     </div>
   );
 }
 
-const statValue = (n: number) => <span className="mb-1 text-[2rem] font-bold text-white">{n}</span>;
+const statValue = (n: number) => <span className="mb-1 text-3xl font-bold">{n}</span>;
 
 function InstructorProfileContent() {
   const { instructorId = "" } = useParams();
@@ -107,12 +106,12 @@ function InstructorProfileContent() {
 
   if (loading) {
     return (
-      <div className={PAGE}>
+      <PageContainer>
         <p role="status" className="sr-only">
           Loading instructor profile...
         </p>
         <div aria-hidden="true">
-          <div className="mb-12 rounded-2xl bg-linear-135 from-[#667eea] to-[#764ba2] p-12 max-tablet:p-8 max-sm:p-6">
+          <div className={cn(CARD, "mb-12 bg-primary p-6 text-primary-foreground md:p-10")}>
             <div className="flex items-center gap-8 max-tablet:flex-col">
               <Skeleton className="size-[150px] shrink-0 rounded-full max-sm:size-[120px]" />
               <div className="flex w-full flex-1 flex-col gap-4 max-tablet:items-center">
@@ -126,25 +125,25 @@ function InstructorProfileContent() {
               </div>
             </div>
           </div>
-          <div className={`${CARD} mb-12 flex flex-col gap-3`}>
+          <div className={cn(CARD, "mb-12 flex flex-col gap-3 p-6 md:p-8")}>
             <Skeleton className="mb-2 h-8 w-1/3" />
             <Skeleton className="h-5 w-full" />
             <Skeleton className="h-5 w-full" />
             <Skeleton className="h-5 w-2/3" />
           </div>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (error || !instructor) {
     return (
-      <div className={PAGE}>
+      <PageContainer>
         <ErrorState
           message={error || "Instructor not found"}
           onRetry={() => setRetry((n) => n + 1)}
         />
-      </div>
+      </PageContainer>
     );
   }
 
@@ -154,63 +153,63 @@ function InstructorProfileContent() {
     : 0;
 
   return (
-    <div className={PAGE}>
-      <div className="mb-12 rounded-2xl bg-linear-135 from-[#667eea] to-[#764ba2] p-12 text-white max-tablet:p-8 max-sm:p-6">
+    <PageContainer>
+      <div className={cn(CARD, "mb-12 bg-primary p-6 text-primary-foreground md:p-10")}>
         <div className="flex items-center gap-8 max-tablet:flex-col max-tablet:text-center">
-          <div className="size-[150px] shrink-0 overflow-hidden rounded-full border-4 border-white shadow-[0_8px_24px_rgba(0,0,0,0.2)] max-sm:size-[120px]">
+          <div className="size-32 shrink-0 overflow-hidden rounded-full border-4 border-primary-foreground/30 md:size-36">
             {instructor.avatar_url ? (
               <img src={instructor.avatar_url} alt={name} className="size-full object-cover" />
             ) : (
-              <div className="flex size-full items-center justify-center bg-white/25 text-[3rem] font-bold text-white">
+              <div className="flex size-full items-center justify-center bg-primary-foreground/15 text-4xl font-bold">
                 {instructor.first_name[0]}
                 {instructor.last_name[0]}
               </div>
             )}
           </div>
-          <div className="flex-1">
-            <h1 className="mb-4 text-[2.5rem] font-bold text-white max-tablet:text-[2rem] max-sm:text-[1.75rem]">
+          <div className="min-w-0 flex-1">
+            <h1 className="mb-4 text-3xl font-bold break-words md:text-4xl">
               {name}
             </h1>
             <div className="mb-6 flex flex-wrap items-center gap-4 max-tablet:justify-center">
-              <span className="rounded-[2rem] bg-white/20 px-4 py-2 text-[0.875rem] font-semibold backdrop-blur-[10px]">
+              <Badge variant="outline" className="border-primary-foreground/40 text-primary-foreground">
                 👨‍🏫 Instructor
-              </span>
+              </Badge>
               {!!instructor.expertise?.length && (
-                <span className="flex items-center gap-2 text-[0.95rem] text-white opacity-95">
+                <span className="flex items-center gap-2 opacity-95">
                   🎯 {instructor.expertise.join(", ")}
                 </span>
               )}
             </div>
-            <div className="mt-8 flex gap-12 max-tablet:justify-center max-tablet:gap-8 max-sm:gap-6">
-              <Stat value={statValue(courses.length)} label="Courses" />
-              <Stat value={statValue(reviews.length)} label="Reviews" />
-              <Stat value={<StarRating rating={rating} />} label={`${rating.toFixed(1)} Rating`} />
+            <div className="mt-8 flex flex-wrap gap-6 max-tablet:justify-center sm:gap-8 md:gap-12">
+              <Stat value={statValue(courses.length)} label="courses" />
+              <Stat value={statValue(reviews.length)} label="reviews" />
+              <Stat value={<StarRating rating={rating} />} label={`${rating.toFixed(1)} rating`} />
             </div>
           </div>
         </div>
       </div>
 
-      <div className={`${CARD} mb-12`}>
-        <h2 className={`${H2} mb-4`}>About {instructor.first_name}</h2>
-        <p className="text-[1.125rem] leading-[1.8] whitespace-pre-wrap text-(--text-secondary)">
+      <div className={cn(CARD, "mb-12 p-6 md:p-8")}>
+        <h2 className={cn(HEADING, "mb-4")}>About {instructor.first_name}</h2>
+        <p className="text-lg leading-relaxed whitespace-pre-wrap text-muted-foreground">
           {instructor.bio || "This instructor hasn't added a bio yet."}
         </p>
       </div>
 
       {courses.length > 0 && (
         <div className="mb-12">
-          <h2 className={`${H2} mb-8`}>Courses by {instructor.first_name}</h2>
+          <h2 className={cn(HEADING, "mb-8")}>Courses by {instructor.first_name}</h2>
           <CourseCarousel courses={courses} />
         </div>
       )}
 
-      <div className={CARD}>
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 max-sm:flex-col max-sm:items-start">
-          <h2 className={`${H2} m-0`}>Student Reviews</h2>
+      <div className={cn(CARD, "p-6 md:p-8")}>
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className={cn(HEADING, "m-0")}>Student reviews</h2>
           {reviews.length > 0 && (
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <StarRating rating={rating} size="large" />
-              <span className="text-[16px] font-medium text-(--text-secondary)">
+              <span className="font-medium text-muted-foreground">
                 {rating.toFixed(1)} out of 5 ({reviews.length}{" "}
                 {reviews.length === 1 ? "review" : "reviews"})
               </span>
@@ -219,7 +218,7 @@ function InstructorProfileContent() {
         </div>
 
         {reviews.length === 0 ? (
-          <div className="p-12 text-center text-(--text-secondary)">
+          <div className="p-6 text-center text-muted-foreground sm:p-12">
             <p className="m-0 text-[1.125rem]">
               No reviews yet. Be the first to review a course by this instructor!
             </p>
@@ -229,23 +228,23 @@ function InstructorProfileContent() {
             {reviews.map((r) => (
               <div
                 key={r.id}
-                className="rounded-xl border border-[#e5e7eb] bg-[#f9fafb] p-6 transition-all duration-200 hover:border-[#d1d5db] hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] dark:border-[#374151] dark:bg-[#1f2937]"
+                className={cn(CARD, "p-6 shadow-none")}
               >
-                <div className="mb-4 flex items-start justify-between">
-                  <div>
-                    <div className="mb-1 text-[16px] font-semibold text-(--text-primary)">
+                <div className="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="mb-1 text-base font-semibold text-foreground">
                       {r.profiles?.first_name} {r.profiles?.last_name}
                     </div>
-                    <div className="mb-1 text-[0.875rem] text-(--text-secondary)">
+                    <div className="mb-1 text-[0.875rem] text-muted-foreground">
                       Course:{" "}
                       <Link
                         to={`/courses/${r.course_id}`}
-                        className="font-medium text-(--primary-color) no-underline hover:underline"
+                        className="font-medium text-primary underline underline-offset-4"
                       >
                         {r.courses?.title || "Unknown Course"}
                       </Link>
                     </div>
-                    <div className="mt-1 text-[0.875rem] text-(--text-secondary)">
+                    <div className="mt-1 text-[0.875rem] text-muted-foreground">
                       {new Date(r.created_at).toLocaleDateString("en-US", {
                         year: "numeric",
                         month: "long",
@@ -255,13 +254,13 @@ function InstructorProfileContent() {
                   </div>
                   <StarRating rating={r.rating} />
                 </div>
-                <p className="m-0 leading-[1.6] text-(--text-secondary)">{r.comment}</p>
+                <p className="m-0 leading-[1.6] text-muted-foreground">{r.comment}</p>
               </div>
             ))}
           </div>
         )}
       </div>
-    </div>
+    </PageContainer>
   );
 }
 

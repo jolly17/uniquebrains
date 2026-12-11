@@ -1,21 +1,18 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import CommunityForm from "@/components/CommunityForm";
+import { toast } from "sonner";
+
+import { FormField } from "@/components/common/FormField";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
-import {
-  BTN_SECONDARY,
-  CHAR_COUNT,
-  CHECK_LABEL,
-  CHECK_TEXT,
-  ERROR_BOX,
-  FIELD,
-  FORM_GROUP,
-  FORM_HINT,
-  FORM_LABEL,
-} from "@/lib/styles";
+import { CARD } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { createQuestion, getTopicBySlug } from "@/services/communityService";
 
@@ -30,7 +27,7 @@ const PLACEHOLDERS: Record<string, string> = {
   "sensory-needs": "e.g., My son has this rash on his skin, what could it be?",
 };
 
-const PAGE = "min-h-screen bg-[#f8f9fa] px-5 py-10 dark:bg-[#111827] max-md:px-4 max-md:py-5";
+const PAGE = "mx-auto min-h-screen max-w-page px-4 py-8 sm:px-6 md:px-12";
 
 export default function AskQuestion() {
   const { slug = "" } = useParams();
@@ -45,6 +42,7 @@ export default function AskQuestion() {
   const [anonymous, setAnonymous] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -68,8 +66,8 @@ export default function AskQuestion() {
   const pickImage = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) return alert("Please select an image file");
-    if (file.size > 5 * 1024 * 1024) return alert("Image size must be less than 5MB");
+    if (!file.type.startsWith("image/")) return void toast.error("Please select an image file");
+    if (file.size > 5 * 1024 * 1024) return void toast.error("Image size must be less than 5MB");
     setImageFile(file);
     const reader = new FileReader();
     reader.onloadend = () => setPreview(reader.result as string);
@@ -127,7 +125,7 @@ export default function AskQuestion() {
         <div aria-hidden="true" className="mx-auto max-w-[800px]">
           <Skeleton className="mb-3 h-9 w-64" />
           <Skeleton className="mb-8 h-5 w-96 max-w-full" />
-          <div className="space-y-4 rounded-2xl bg-white p-10 shadow-[0_4px_20px_rgba(0,0,0,0.08)] max-md:p-6 dark:bg-[#1f2937]">
+          <div className={cn(CARD, "space-y-4 p-6 md:p-10")}>
             <Skeleton className="h-5 w-32" />
             <Skeleton className="h-11 w-full" />
             <Skeleton className="h-5 w-32" />
@@ -142,10 +140,14 @@ export default function AskQuestion() {
   if (error && !topic) {
     return (
       <div className={PAGE}>
-        <div className={ERROR_BOX}>{error}</div>
-        <Link to="/community" className={BTN_SECONDARY}>
-          Back to Community
-        </Link>
+        <div className={cn(CARD, "mx-auto flex max-w-2xl flex-col items-start gap-4 p-6")}>
+          <p role="alert" className="text-destructive">
+            {error}
+          </p>
+          <Button asChild variant="outline">
+            <Link to="/community">Back to Community</Link>
+          </Button>
+        </div>
       </div>
     );
   }
@@ -153,20 +155,20 @@ export default function AskQuestion() {
   return (
     <CommunityForm
       back={{ to: `/community/${slug}`, label: `Back to ${topic?.name}` }}
-      title="Ask a Question"
+      title="Ask a question"
       subtitle={`Share your question with the ${topic?.name} community`}
       error={error}
       onSubmit={submit}
       cancelTo={`/community/${slug}`}
-      submitLabel={uploading ? "Uploading Image..." : submitting ? "Posting..." : "Post Question"}
+      submitLabel={uploading ? "Uploading image..." : submitting ? "Posting..." : "Post question"}
       submitDisabled={submitting || uploading}
     >
-      <div className={FORM_GROUP}>
-        <label htmlFor="title" className={FORM_LABEL}>
-          Your Question *
-        </label>
-        <input
-          type="text"
+      <FormField
+        id="title"
+        label="Your question *"
+        hint={`${title.length}/300. Ask your question in one clear sentence`}
+      >
+        <Input
           id="title"
           name="title"
           value={title}
@@ -178,56 +180,55 @@ export default function AskQuestion() {
           }
           maxLength={300}
           required
-          className={cn(FIELD, "px-4 py-3 text-[15px]")}
+          className="h-12"
         />
-        <span className={CHAR_COUNT}>{title.length}/300</span>
-        <span className={FORM_HINT}>Ask your question in one clear sentence</span>
-      </div>
+      </FormField>
 
-      <div className={FORM_GROUP}>
-        <label className={CHECK_LABEL}>
-          <input
-            type="checkbox"
-            name="isAnonymous"
-            checked={anonymous}
-            onChange={(e) => setAnonymous(e.target.checked)}
-            className="mr-2 size-5 cursor-pointer"
-          />
-          <span className={CHECK_TEXT}>
-            Post anonymously (your name will not be shown publicly)
-          </span>
-        </label>
-      </div>
+      <Label
+        htmlFor="anonymous"
+        className="mt-5 cursor-pointer rounded-xl border border-border p-3"
+      >
+        <Checkbox
+          id="anonymous"
+          checked={anonymous}
+          onCheckedChange={(v) => setAnonymous(v === true)}
+        />
+        Post anonymously (your name will not be shown publicly)
+      </Label>
 
-      <div className={FORM_GROUP}>
-        <label htmlFor="image" className={FORM_LABEL}>
-          Add Image (optional)
-        </label>
-        <input type="file" id="image" accept="image/*" onChange={pickImage} hidden />
-        <label
-          htmlFor="image"
-          className="my-2 block cursor-pointer rounded-lg border-2 border-dashed border-[#ccc] bg-[#f0f0f0] px-5 py-2.5 text-[15.2px] leading-[1.6] font-medium text-[#374151] transition-all duration-200 hover:border-[#667eea] hover:bg-[#e8e8e8] hover:text-[#667eea] dark:border-[#4b5563] dark:bg-[#374151] dark:text-[#e5e7eb] dark:hover:bg-[#4b5563]"
-        >
-          📷 Choose Image
-        </label>
-        <span className={FORM_HINT}>
+      <div className="mt-5 flex flex-col items-start gap-2">
+        <Label htmlFor="image">Add image (optional)</Label>
+        <input
+          ref={imageInput}
+          type="file"
+          id="image"
+          accept="image/*"
+          onChange={pickImage}
+          hidden
+        />
+        <Button type="button" variant="outline" onClick={() => imageInput.current?.click()}>
+          📷 Choose image
+        </Button>
+        <p className="text-sm text-muted-foreground">
           Upload an image to help illustrate your question (max 5MB)
-        </span>
+        </p>
 
         {preview && (
-          <div className="relative my-6">
+          <div className="relative my-4 w-full">
             <img
               src={preview}
               alt="Preview"
-              className="max-h-[300px] w-full max-w-full rounded-lg border border-[#e5e7eb] object-cover shadow-[0_4px_12px_rgba(0,0,0,0.1)] dark:border-[#374151]"
+              className="max-h-[300px] w-full max-w-full rounded-2xl border border-border object-cover"
             />
-            <button
+            <Button
               type="button"
               onClick={removeImage}
-              className="absolute top-2 right-2 rounded-md bg-white/95 px-3 py-1.5 text-[12px] font-semibold text-[#e74c3c] shadow-[0_2px_8px_rgba(0,0,0,0.2)] transition-all duration-200 hover:bg-[#e74c3c] hover:text-white"
+              variant="destructive"
+              size="sm"
+              className="absolute top-2 right-2"
             >
-              ✕ Remove
-            </button>
+              Remove image
+            </Button>
           </div>
         )}
       </div>

@@ -1,6 +1,25 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Search } from "lucide-react";
 
+import { ADMIN_CARD } from "@/components/admin/AdminUI";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -13,6 +32,7 @@ export type Column<R extends Row = Row> = {
 export type Filter = { key: string; label: string; options: { value: string; label: string }[] };
 
 const PER_PAGE = 20;
+const ALL = "__all__";
 
 function exportCsv(columns: Column[], data: Row[], filename: string) {
   const cell = (v: unknown) => {
@@ -55,14 +75,7 @@ function compare(a: unknown, b: unknown, key: string, dir: 1 | -1) {
   return sa < sb ? -dir : sa > sb ? dir : 0;
 }
 
-const CONTROL_BTN =
-  "flex cursor-pointer items-center gap-1.5 rounded-lg border border-(--border-color) bg-white px-4 py-2 text-[0.875rem] font-medium whitespace-nowrap text-(--text-primary) transition-all duration-200";
-const PAGE_BTN =
-  "cursor-pointer rounded-md border border-(--border-color) bg-white px-4 py-2 font-medium transition-all duration-200 enabled:hover:border-(--primary-color) enabled:hover:bg-(--primary-color) enabled:hover:text-white disabled:cursor-not-allowed disabled:opacity-50";
-// the topics page restyled every edit/delete button, this one included
-const ACTION_BTN =
-  "cursor-pointer rounded-md border-none px-4 py-2 text-[0.875rem] font-medium whitespace-nowrap text-white transition-all duration-200 max-md:w-full";
-
+// one table for every admin list: search, filters, sort, paging, csv. scrolls sideways on phones
 export default function DataTable<R extends Row>({
   columns,
   data,
@@ -100,7 +113,8 @@ export default function DataTable<R extends Row>({
   }, [data, search, active, sort, columns]);
 
   const pages = Math.ceil(rows.length / PER_PAGE);
-  const start = (page - 1) * PER_PAGE;
+  const currentPage = Math.min(page, Math.max(1, pages));
+  const start = (currentPage - 1) * PER_PAGE;
   const shown = rows.slice(start, start + PER_PAGE);
   const actions = Boolean(onEdit || onDelete);
 
@@ -114,7 +128,7 @@ export default function DataTable<R extends Row>({
 
   if (loading) {
     return (
-      <div className="overflow-hidden rounded-xl border border-(--border-color) bg-white p-6 dark:bg-[#1f2937]">
+      <div className={cn(ADMIN_CARD, "p-4 sm:p-6")}>
         <p role="status" className="sr-only">
           Loading data...
         </p>
@@ -128,175 +142,164 @@ export default function DataTable<R extends Row>({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-(--border-color) bg-white dark:bg-[#1f2937]">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-(--border-color) p-6 max-md:flex-col max-md:items-stretch">
-        <div className="flex flex-1 flex-wrap items-center gap-4 max-md:flex-col">
-          <input
-            type="text"
-            placeholder="Search..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            className="max-w-[400px] min-w-[200px] flex-1 rounded-lg border border-(--border-color) bg-white px-4 py-3 text-[0.95rem] focus:border-(--primary-color) focus:outline-none max-md:max-w-full"
-          />
-          {filters.length > 0 && (
-            <div className="flex flex-wrap items-center gap-4">
-              {filters.map((f) => (
-                <div key={f.key} className="flex items-center gap-2">
-                  <label
-                    htmlFor={`filter-${f.key}`}
-                    className="text-[0.875rem] font-medium whitespace-nowrap text-(--text-primary)"
-                  >
-                    {f.label}:
-                  </label>
-                  <select
-                    id={`filter-${f.key}`}
-                    value={active[f.key] || ""}
-                    onChange={(e) => {
-                      setActive((a) => ({ ...a, [f.key]: e.target.value }));
-                      setPage(1);
-                    }}
-                    className="min-w-[150px] cursor-pointer rounded-md border border-(--border-color) bg-white px-3 py-2 text-[0.875rem] focus:border-(--primary-color) focus:outline-none"
-                  >
-                    <option value="">All</option>
-                    {f.options.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
-            </div>
-          )}
+    <div className={cn(ADMIN_CARD, "overflow-hidden")}>
+      <div className="flex flex-col gap-4 border-b border-border p-4 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="relative w-full sm:max-w-sm sm:flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              aria-label="Search table"
+              placeholder="Search..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              className="w-full pl-9"
+            />
+          </div>
+          {filters.map((f) => (
+            <Select
+              key={f.key}
+              value={active[f.key] || ALL}
+              onValueChange={(v) => {
+                setActive((a) => ({ ...a, [f.key]: v === ALL ? "" : v }));
+                setPage(1);
+              }}
+            >
+              <SelectTrigger aria-label={f.label} className="w-full sm:w-44">
+                <SelectValue placeholder={f.label} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>Any {f.label.toLowerCase()}</SelectItem>
+                {f.options.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ))}
         </div>
 
-        <div className="flex shrink-0 items-center gap-4 max-md:justify-between">
-          <button
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Showing {rows.length === 0 ? 0 : start + 1}-{Math.min(start + PER_PAGE, rows.length)} of{" "}
+            {rows.length}
+          </p>
+          <Button
             type="button"
             title="Export filtered data to CSV"
             disabled={rows.length === 0}
             onClick={() => exportCsv(columns as Column[], rows, exportFilename)}
-            className={cn(
-              CONTROL_BTN,
-              "enabled:hover:border-[#16a34a] enabled:hover:bg-[#f0fdf4] enabled:hover:text-[#16a34a] disabled:cursor-not-allowed disabled:opacity-50",
-            )}
+            variant="outline"
+            size="sm"
           >
-            📥 Export CSV
-          </button>
-          <div className="text-[0.875rem] whitespace-nowrap text-(--text-secondary)">
-            Showing {rows.length === 0 ? 0 : start + 1}-{Math.min(start + PER_PAGE, rows.length)} of{" "}
-            {rows.length}
-          </div>
+            <Download aria-hidden="true" />
+            Export CSV
+          </Button>
         </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse [&_td]:border-t [&_td]:border-(--border-color) [&_td]:px-6 [&_td]:py-4 [&_td]:text-(--text-primary) max-md:[&_td]:px-4 max-md:[&_td]:py-3 max-md:[&_td]:text-[0.875rem] [&_th]:px-6 [&_th]:py-4 [&_th]:text-left [&_th]:text-[0.875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:text-(--text-primary) [&_th]:uppercase max-md:[&_th]:px-4 max-md:[&_th]:py-3">
-          <thead className="bg-[#f9fafb] dark:bg-[#111827] dark:[&_th]:bg-[#111827] dark:[&_th]:text-[#e5e7eb]">
-            <tr>
-              {columns.map((c) => {
-                const on = sort.key === c.key;
-                return (
-                  <th
-                    key={c.key}
-                    title={`Sort by ${c.label}`}
-                    onClick={() => toggleSort(c.key)}
-                    className={cn(
-                      "group cursor-pointer transition-[background] duration-150 select-none hover:bg-[#f3f4f6] dark:hover:bg-[#374151]",
-                      on && "bg-[#eef2ff] text-[#4f46e5]! hover:bg-[#eef2ff]",
-                    )}
-                  >
-                    {/* the old site header's .header-content padding and width leaked in here */}
-                    <span className="mx-auto flex max-w-[1200px] items-center justify-between gap-1 px-8 py-4 max-md:px-4 max-md:py-3">
-                      {c.label}
-                      <span
-                        className={cn(
-                          "text-[0.75rem] opacity-40 transition-opacity duration-150 group-hover:opacity-100 max-md:hidden",
-                          on && "text-[#4f46e5] opacity-100",
-                        )}
-                      >
-                        {!on ? " ↕" : sort.dir === 1 ? " ↑" : " ↓"}
-                      </span>
-                    </span>
-                  </th>
-                );
-              })}
-              {actions && <th>Actions</th>}
-            </tr>
-          </thead>
-          <tbody className="[&>tr:hover]:bg-[#f9fafb] dark:[&>tr:hover]:bg-[#374151]">
-            {shown.length === 0 ? (
-              <tr>
-                {/* display:flex from the analytics empty box leaked onto this cell, so colSpan never took */}
-                <td
-                  colSpan={columns.length + (actions ? 1 : 0)}
-                  className="flex h-[250px] items-center justify-center rounded-lg bg-[#f9fafb] p-12! text-center italic dark:bg-[#111827]"
+      <Table>
+        <TableHeader className="bg-muted">
+          <TableRow>
+            {columns.map((c) => {
+              const on = sort.key === c.key;
+              const Icon = !on ? ArrowUpDown : sort.dir === 1 ? ArrowUp : ArrowDown;
+              return (
+                <TableHead
+                  key={c.key}
+                  aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
+                  className="h-auto p-0"
                 >
-                  No data found
-                </td>
-              </tr>
-            ) : (
-              shown.map((row, i) => (
-                <tr key={row.id || i}>
-                  {columns.map((c) => (
-                    <td key={c.key}>{c.render ? c.render(row[c.key], row) : row[c.key]}</td>
-                  ))}
-                  {actions && (
-                    <td className="flex gap-2 max-md:flex-col">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11 w-full justify-between rounded-none px-4 font-semibold"
+                    onClick={() => toggleSort(c.key)}
+                  >
+                    {c.label}
+                    <Icon aria-hidden="true" className="size-3.5" />
+                  </Button>
+                </TableHead>
+              );
+            })}
+            {actions && <TableHead className="h-11 px-4 font-semibold">Actions</TableHead>}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {shown.length === 0 ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell
+                colSpan={columns.length + (actions ? 1 : 0)}
+                className="h-48 text-center text-muted-foreground"
+              >
+                No data found
+              </TableCell>
+            </TableRow>
+          ) : (
+            shown.map((row, i) => (
+              <TableRow key={row.id || i}>
+                {columns.map((c) => (
+                  <TableCell key={c.key} className="px-4 py-3 whitespace-normal">
+                    {c.render ? c.render(row[c.key], row) : row[c.key]}
+                  </TableCell>
+                ))}
+                {actions && (
+                  <TableCell className="px-4 py-3">
+                    <div className="flex gap-2">
                       {onEdit && (
-                        <button
-                          type="button"
-                          onClick={() => onEdit(row)}
-                          className={cn(
-                            ACTION_BTN,
-                            "bg-[#4f46e5] hover:bg-[#4338ca] max-md:flex-1",
-                          )}
-                        >
+                        <Button type="button" onClick={() => onEdit(row)} variant="outline" size="sm">
                           Edit
-                        </button>
+                        </Button>
                       )}
                       {onDelete && (
-                        <button
+                        <Button
                           type="button"
                           onClick={() => onDelete(row)}
-                          className={cn(ACTION_BTN, "bg-[#ef4444] hover:bg-[#dc2626]")}
+                          variant="destructive"
+                          size="sm"
                         >
                           Delete
-                        </button>
+                        </Button>
                       )}
-                    </td>
-                  )}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                    </div>
+                  </TableCell>
+                )}
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
 
       {pages > 1 && (
-        <div className="flex items-center justify-center gap-4 border-t border-(--border-color) p-6">
-          <button
+        <div className="flex items-center justify-between gap-3 border-t border-border p-4">
+          <Button
             type="button"
-            className={PAGE_BTN}
-            disabled={page === 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            variant="outline"
+            size="sm"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
           >
             Previous
-          </button>
-          <span className="text-[0.875rem] text-(--text-secondary)">
-            Page {page} of {pages}
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {currentPage} of {pages}
           </span>
-          <button
+          <Button
             type="button"
-            className={PAGE_BTN}
-            disabled={page === pages}
-            onClick={() => setPage((p) => Math.min(pages, p + 1))}
+            variant="outline"
+            size="sm"
+            disabled={currentPage === pages}
+            onClick={() => setPage(currentPage + 1)}
           >
             Next
-          </button>
+          </Button>
         </div>
       )}
     </div>

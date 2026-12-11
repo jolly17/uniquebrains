@@ -113,22 +113,6 @@ export const updateEnrollmentStatus = (id: string, status: string) =>
   patch("enrollments", id, { status }, "enrollment");
 
 export async function deleteCourse(courseId: string) {
-  // enrollments and sessions have to go first, the rest is best effort
-  for (const [table, what, required] of [
-    ["enrollments", "course enrollments", true],
-    ["sessions", "course sessions", true],
-    ["homework", "homework", false],
-    ["resources", "resources", false],
-    ["messages", "messages", false],
-    ["reviews", "reviews", false],
-  ] as const) {
-    const { error } = await supabase.from(table).delete().eq("course_id", courseId);
-    if (error) {
-      console.error(`Error deleting ${table}:`, error);
-      if (required) throw new Error(`Failed to delete ${what}: ${error.message}`);
-    }
-  }
-
   const { data: exists } = await supabase.from("courses").select("id").eq("id", courseId).single();
   if (!exists) throw new Error("Course not found or already deleted.");
 

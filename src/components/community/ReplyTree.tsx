@@ -92,7 +92,7 @@ function ReplyNode({
       open={open}
       onOpenChange={setOpen}
       id={`reply-${node.id}`}
-      className="scroll-mt-24"
+      className="scroll-mt-[var(--site-header-clearance)]"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
         <CollapsibleTrigger asChild>
@@ -117,13 +117,14 @@ function ReplyNode({
 
       <CollapsibleContent className="flex">
         <CollapsibleTrigger asChild>
-          <button
+          <Button
             type="button"
             aria-label="Collapse this branch"
-            className="group w-7 shrink-0 cursor-pointer py-1"
+            variant="ghost"
+            className="group h-full w-7 shrink-0 rounded-none px-0 py-1 focus-visible:ring-2"
           >
             <span className="mx-auto block h-full w-0.5 rounded-full bg-border group-hover:bg-foreground" />
-          </button>
+          </Button>
         </CollapsibleTrigger>
 
         <div className="min-w-0 flex-1 space-y-3 pt-1 pb-1">

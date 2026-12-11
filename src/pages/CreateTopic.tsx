@@ -2,9 +2,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
 import CommunityForm from "@/components/CommunityForm";
+import { FormField } from "@/components/common/FormField";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { CHAR_COUNT, FIELD, FORM_GROUP, FORM_LABEL } from "@/lib/styles";
-import { cn } from "@/lib/utils";
 import { createTopic } from "@/services/communityService";
 
 const DEFAULT_COVER_IMAGE = "https://uniquebrains.org/uniquebrains-logo.png.png";
@@ -64,20 +65,16 @@ export default function CreateTopic() {
   return (
     <CommunityForm
       back={{ to: "/community", label: "Back to Community" }}
-      title="Create New Topic"
+      title="Create a new topic"
       subtitle="Start a new conversation topic for the community"
       error={error}
       onSubmit={submit}
       cancelTo="/community"
-      submitLabel={submitting ? "Creating..." : "Create Topic"}
+      submitLabel={submitting ? "Creating..." : "Create topic"}
       submitDisabled={submitting}
     >
-      <div className={FORM_GROUP}>
-        <label htmlFor="name" className={FORM_LABEL}>
-          Topic Name *
-        </label>
-        <input
-          type="text"
+      <FormField id="name" label="Topic name *" hint={`${name.length}/100`}>
+        <Input
           id="name"
           name="name"
           value={name}
@@ -85,16 +82,11 @@ export default function CreateTopic() {
           placeholder="e.g., Sensory-Friendly Activities"
           maxLength={100}
           required
-          className={cn(FIELD, "px-4 py-3 text-[15px]")}
         />
-        <span className={CHAR_COUNT}>{name.length}/100</span>
-      </div>
+      </FormField>
 
-      <div className={FORM_GROUP}>
-        <label htmlFor="description" className={FORM_LABEL}>
-          Description *
-        </label>
-        <textarea
+      <FormField id="description" label="Description *" className="mt-5">
+        <Textarea
           id="description"
           name="description"
           value={description}
@@ -102,9 +94,9 @@ export default function CreateTopic() {
           placeholder="Describe what this topic is about and what kind of questions or discussions it should include."
           rows={6}
           required
-          className={cn(FIELD, "min-h-[200px] resize-y px-4 py-3 text-[15px]")}
+          className="min-h-48"
         />
-      </div>
+      </FormField>
     </CommunityForm>
   );
 }

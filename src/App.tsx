@@ -130,8 +130,7 @@ export default function App() {
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/role-selection" element={<RoleSelection />} />
 
-          {/* redesigned pages, full-bleed bands */}
-          <Route element={<Layout wide />}>
+          <Route element={<Layout />}>
             <Route index element={<LandingPage />} />
             <Route path="courses" element={<Courses />} />
             <Route path="courses/:courseId" element={<CourseDetail />} />
@@ -145,9 +144,7 @@ export default function App() {
             <Route path="care" element={<CareTimeline />} />
             <Route path="care/:milestone" element={<MilestonePage />} />
             <Route path="benefits" element={guard(<Benefits />)} />
-          </Route>
 
-          <Route element={<Layout />}>
             <Route path="instructor/:instructorId" element={<InstructorProfile />} />
             <Route path="courses/:courseId/edit" element={guard(<EditCourse />)} />
             <Route path="courses/my-courses" element={guard(<MyCoursesUnified />)} />
@@ -167,7 +164,6 @@ export default function App() {
                 </Suspense>
               }
             />
-
 
             <Route path="teach">
               <Route path="dashboard" element={to("/courses/my-courses?tab=teach")} />

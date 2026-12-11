@@ -41,7 +41,7 @@ export default function CareTimeline() {
         <div
           className={cn(
             CARD,
-            "mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-5 p-5",
+            "mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4 p-4 sm:gap-5 sm:p-5",
           )}
         >
           <p className="max-w-md text-lg font-bold">
@@ -53,7 +53,7 @@ export default function CareTimeline() {
               value={country}
               onValueChange={(v) => setParams({ country: v }, { replace: true })}
             >
-              <SelectTrigger className="h-auto min-w-52 border-2 border-edge bg-card py-2 text-base">
+              <SelectTrigger className="h-auto min-w-52 w-full border-2 border-edge bg-card py-2 text-base">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -102,7 +102,7 @@ export default function CareTimeline() {
           </svg>
           <span
             aria-hidden="true"
-            className="absolute top-0 bottom-0 left-7 w-1 bg-edge lg:hidden calm:w-0.5 calm:bg-border"
+            className="absolute top-0 bottom-0 left-5 w-1 bg-edge lg:hidden calm:w-0.5 calm:bg-border"
           />
 
           <span
@@ -114,7 +114,7 @@ export default function CareTimeline() {
             Start here
           </span>
 
-          <ol className="flex flex-col gap-8 lg:block">
+          <ol className="flex list-none flex-col gap-6 pl-0 lg:block">
             {MILESTONES.map((m, i) => {
               const on = i === here;
               return (
@@ -126,7 +126,7 @@ export default function CareTimeline() {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "absolute top-6 left-0 z-10 grid size-14 place-items-center rounded-full border-2 border-edge text-2xl font-extrabold lg:top-0 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2",
+                      "absolute top-5 left-0 z-10 grid size-10 text-lg lg:size-14 lg:text-2xl place-items-center rounded-full border-2 border-edge font-extrabold lg:top-0 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2",
                       on ? "bg-foreground text-background" : "bg-card",
                     )}
                   >
@@ -139,14 +139,14 @@ export default function CareTimeline() {
                     onFocus={() => setHere(i)}
                     className={cn(
                       CARD,
-                      "relative z-10 ml-20 flex items-start gap-4 p-5 lg:absolute lg:-top-24 lg:ml-0 lg:w-[min(480px,42%)]",
+                      "relative z-10 ml-14 flex flex-col items-start gap-3 p-4 sm:ml-20 sm:flex-row sm:gap-4 sm:p-5 lg:absolute lg:-top-24 lg:ml-0 lg:w-[min(480px,42%)]",
                       i % 2 === 0 ? "lg:left-0" : "lg:right-0",
                       on && "bg-care",
                     )}
                   >
                     <Emoji icon={m.icon} />
-                    <span className="flex flex-col gap-1.5">
-                      <strong className="text-2xl leading-tight">{m.title}</strong>
+                    <span className="flex min-w-0 flex-col gap-1.5 break-words">
+                      <strong className="text-xl leading-tight sm:text-2xl">{m.title}</strong>
                       <span className="text-base leading-relaxed">{m.description}</span>
                       <span className={cn(TEXT_LINK, "mt-1 text-base")}>
                         Find {m.noun} services

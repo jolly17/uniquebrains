@@ -1,7 +1,9 @@
 import type { IconifyIcon } from "@iconify/react";
+import { CalendarDays, Star } from "lucide-react";
 
 import Emoji from "@/components/Emoji";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { CARD } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -47,22 +49,23 @@ export default function ResourceCard({
       onMouseLeave={onHoverEnd}
       className={cn(
         CARD,
-        "relative flex items-start gap-4 rounded-2xl p-5 transition-colors focus-within:bg-care calm:transition-none",
+        "relative flex items-start gap-3 rounded-2xl p-4 transition-colors focus-within:bg-care sm:gap-4 sm:p-5 calm:transition-none",
         isHovered && "bg-care",
       )}
     >
       {icon && <Emoji icon={icon} size={40} />}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start justify-between gap-3">
           {/* the after layer stretches the button over the whole card */}
-          <button
+          <Button
             type="button"
             onClick={() => onClick?.(resource.id)}
             aria-label={`View details for ${resource.name}`}
-            className="cursor-pointer text-left text-xl leading-tight font-bold after:absolute after:inset-0 after:content-['']"
+            variant="link"
+            className="h-auto min-w-0 shrink justify-start p-0 text-left text-xl leading-tight font-bold break-words whitespace-normal after:absolute after:inset-0 after:content-['']"
           >
             {resource.name}
-          </button>
+          </Button>
           {resource.verified && (
             <Badge aria-label="Verified resource" className="shrink-0">
               ✓ Verified
@@ -75,7 +78,8 @@ export default function ResourceCard({
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
           <span aria-label={`Rating: ${resource.rating} out of 5 stars`} className="font-bold">
-            ⭐ {resource.rating}
+            <Star className="inline size-4 fill-current text-amber-500" aria-hidden="true" />{" "}
+            {resource.rating}
           </span>
           <span aria-label={`${reviews} reviews`} className="text-muted-foreground">
             ({reviews} reviews)
@@ -85,7 +89,8 @@ export default function ResourceCard({
               aria-label={`${resource.experienceYears} years of experience`}
               className="text-muted-foreground"
             >
-              📅 {resource.experienceYears} years experience
+              <CalendarDays className="mr-1 inline size-4" aria-hidden="true" />
+              {resource.experienceYears} years experience
             </span>
           )}
         </div>

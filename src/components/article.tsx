@@ -100,11 +100,11 @@ export function SharePanel({
       .catch(() => toast.error("Couldn't copy the link"));
 
   return (
-    <Collapsible className={cn(CARD, "p-6 text-lg", className)}>
-      <div className="flex items-center gap-5">
+    <Collapsible className={cn(CARD, "p-5 text-lg sm:p-6", className)}>
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
         <Emoji icon={raisingHands} size={48} />
-        <div className="flex-1">
-          <strong className="block text-2xl">Share this with family or teachers</strong>
+        <div className="min-w-0 flex-1">
+          <strong className="block text-xl sm:text-2xl">Share this with family or teachers</strong>
           <span className="text-muted-foreground">
             So they can understand without you having to explain it again.
           </span>
@@ -114,9 +114,9 @@ export function SharePanel({
         </CollapsibleTrigger>
       </div>
       <CollapsibleContent className="mt-5 flex flex-wrap items-center gap-7 border-t border-border pt-4">
-        <button type="button" onClick={copy} className={TEXT_LINK}>
+        <Button type="button" onClick={copy} variant="link" className={cn(TEXT_LINK, "h-auto p-0")}>
           Copy link
-        </button>
+        </Button>
         <a
           href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}
           className={TEXT_LINK}

@@ -190,7 +190,7 @@ export default function PrivacyPolicy() {
         <h2>11. Changes to This Privacy Policy</h2>
         <p>
           We may update this Privacy Policy from time to time. We will notify you of significant
-          changes by posting the new policy on this page and updating the "Last Updated" date. Your
+          changes by posting the new policy on this page and updating the "last updated" date. Your
           continued use of our platform after changes constitutes acceptance of the updated policy.
         </p>
       </section>

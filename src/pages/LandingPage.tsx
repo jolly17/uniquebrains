@@ -98,7 +98,7 @@ export default function LandingPage() {
             <FloatingEmoji
               icon={s.emoji}
               size={280}
-              className={cn("-top-10", right ? "-right-16" : "-left-16")}
+              className={cn("-top-10 max-sm:opacity-20", right ? "-right-16" : "-left-16")}
             />
             <FloatingEmoji
               icon={ACCENT[s.id]}
@@ -161,7 +161,7 @@ export default function LandingPage() {
       </section>
 
       <section className="relative overflow-hidden bg-foreground text-background">
-        <FloatingEmoji icon={hands} size={260} className="-right-10 -bottom-14" />
+        <FloatingEmoji icon={hands} size={260} className="-right-10 -bottom-14 max-sm:opacity-20" />
         <div className="relative mx-auto grid max-w-page gap-12 px-6 py-20 md:grid-cols-2 md:gap-16 md:px-12 md:py-24">
           <div className="flex flex-col gap-5">
             <h2 className={cn(HEADING, "md:text-6xl")}>Help us keep UniqueBrains free</h2>
@@ -195,8 +195,8 @@ export default function LandingPage() {
       </section>
 
       <section className="relative overflow-hidden bg-join transition-colors duration-500">
-        <FloatingEmoji icon={puzzle} size={230} className="top-10 right-16" />
-        <FloatingEmoji icon={sparkles} size={160} seed={1} className="-right-8 -bottom-8" />
+        <FloatingEmoji icon={puzzle} size={230} className="top-10 right-16 max-sm:opacity-20" />
+        <FloatingEmoji icon={sparkles} size={160} seed={1} className="-right-8 -bottom-8 max-sm:opacity-20" />
         <div className="relative mx-auto max-w-page px-6 py-20 md:px-12 md:py-24">
           <div className="flex max-w-xl flex-col gap-5">
             <h2 className={cn(DISPLAY, "md:text-6xl")}>Ready to join our community?</h2>

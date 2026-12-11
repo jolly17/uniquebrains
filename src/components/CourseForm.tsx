@@ -1,47 +1,222 @@
-import { WEEKDAYS } from "@/lib/courseForm";
-import { BTN_PRIMARY, BTN_SECONDARY } from "@/lib/styles";
+import type { ReactNode } from "react";
+
+import { FormField } from "@/components/common/FormField";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { AGE_GROUPS, CATEGORIES, WEEKDAYS } from "@/lib/courseForm";
+import { CHIP_PILL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-export function Options({ list }: { list: [string, string][] }) {
-  return list.map(([value, label]) => (
-    <option key={value} value={value}>
-      {label}
-    </option>
-  ));
+// every course form field reports changes in this shape, so one handler serves them all
+export type Change = (e: { target: { name: string; value: string } }) => void;
+
+type Options = [string, string][];
+
+// responsive field grid, one column on phones
+export const FIELD_GRID = "grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2";
+
+export function FormError({ children }: { children: ReactNode }) {
+  return (
+    <div
+      role="alert"
+      className="mb-6 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive"
+    >
+      {children}
+    </div>
+  );
 }
 
-const DAY =
-  "h-12 w-12 min-w-[60px] cursor-pointer rounded-lg border-2 border-[#e5e7eb] bg-white px-5 py-3 text-[0.9rem] font-medium text-(--text-primary) transition-all duration-200 hover:bg-[rgba(79,70,229,0.05)] dark:border-[#4b5563] dark:bg-[#374151] dark:text-[#e5e7eb] max-md:min-h-11 max-md:min-w-[45px] max-md:flex-1 max-md:px-2 max-md:text-[0.875rem] max-sm:h-10 max-sm:w-10";
-const DAY_ON =
-  "border-[#3b82f6] bg-[#3b82f6] text-white hover:bg-[#3b82f6] dark:border-[#4f46e5] dark:bg-[#4f46e5] dark:text-white";
+export function SelectField({
+  name,
+  label,
+  value,
+  options,
+  onChange,
+  placeholder,
+  hint,
+  required,
+  className,
+}: {
+  name: string;
+  label: string;
+  value: string | number;
+  options: Options;
+  onChange: Change;
+  placeholder?: string;
+  hint?: ReactNode;
+  required?: boolean;
+  className?: string;
+}) {
+  return (
+    <FormField label={label} id={name} hint={hint} className={className}>
+      <Select
+        name={name}
+        value={String(value)}
+        onValueChange={(v) => onChange({ target: { name, value: v } })}
+        required={required}
+      >
+        <SelectTrigger id={name} className="w-full data-[size=default]:h-10">
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map(([v, text]) => (
+            <SelectItem key={v} value={v}>
+              {text}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </FormField>
+  );
+}
+
+export function RadioField({
+  name,
+  label,
+  value,
+  options,
+  onChange,
+  hint,
+}: {
+  name: string;
+  label: string;
+  value: string;
+  options: Options;
+  onChange: Change;
+  hint?: ReactNode;
+}) {
+  return (
+    <FormField label={label} id={name} hint={hint}>
+      <RadioGroup value={value} onValueChange={(v) => onChange({ target: { name, value: v } })}>
+        {options.map(([v, text]) => (
+          <div key={v} className="flex items-center gap-3">
+            <RadioGroupItem value={v} id={`${name}-${v}`} />
+            <Label htmlFor={`${name}-${v}`} className="font-normal">
+              {text}
+            </Label>
+          </div>
+        ))}
+      </RadioGroup>
+    </FormField>
+  );
+}
 
 export function DayPicker({
   selected,
-  onToggle,
+  onChange,
   short,
 }: {
   selected: string[];
-  onToggle: (day: string) => void;
-  // single letters with tighter padding, the edit page's look
+  onChange: (days: string[]) => void;
+  // single letters, the edit page's look
   short?: boolean;
 }) {
   return (
-    <div className="mb-2 flex flex-wrap gap-2">
+    <ToggleGroup
+      type="multiple"
+      spacing={2}
+      value={selected}
+      onValueChange={onChange}
+      className="flex-wrap"
+    >
       {WEEKDAYS.map((day) => (
-        <button
+        <ToggleGroupItem
           key={day}
-          type="button"
-          onClick={() => onToggle(day)}
-          className={cn(
-            DAY,
-            short && "px-3 py-2 text-[0.9rem] max-md:px-3 max-md:text-[0.9rem]",
-            selected.includes(day) && DAY_ON,
-          )}
+          value={day}
+          aria-label={day}
+          className={cn(CHIP_PILL, "min-w-11 px-4")}
         >
           {short ? day[0] : day.slice(0, 3)}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
+  );
+}
+
+type Basics = {
+  title: string;
+  description: string;
+  category: string;
+  ageGroup: string;
+  enrollmentLimit: string | number;
+};
+
+// the fields the create and edit forms have in common
+export function CourseBasicsFields({ form, change }: { form: Basics; change: Change }) {
+  return (
+    <>
+      <FormField label="Course title *" id="title">
+        <Input
+          id="title"
+          name="title"
+          value={form.title}
+          onChange={change}
+          required
+          placeholder="e.g., Introduction to positive parenting"
+          className="h-10"
+        />
+      </FormField>
+      <FormField label="Description *" id="description">
+        <Textarea
+          id="description"
+          name="description"
+          value={form.description}
+          onChange={change}
+          required
+          rows={4}
+          placeholder="Describe what students will learn..."
+          className="min-h-28 resize-y"
+        />
+      </FormField>
+      <div className={FIELD_GRID}>
+        <SelectField
+          name="category"
+          label="Category *"
+          value={form.category}
+          options={CATEGORIES}
+          onChange={change}
+          required
+        />
+        <SelectField
+          name="ageGroup"
+          label="Age group *"
+          value={form.ageGroup}
+          options={AGE_GROUPS}
+          onChange={change}
+          required
+        />
+        <FormField
+          label="Max students"
+          id="enrollmentLimit"
+          hint="Set to 1 for a one-to-one class."
+        >
+          <Input
+            id="enrollmentLimit"
+            name="enrollmentLimit"
+            type="number"
+            value={form.enrollmentLimit}
+            onChange={change}
+            min="1"
+            placeholder="Unlimited"
+            className="h-10"
+          />
+        </FormField>
+        <FormField label="Price ($)" id="price" hint="Free for all">
+          <Input id="price" type="number" value="0.00" disabled className="h-10" />
+        </FormField>
+      </div>
+    </>
   );
 }
 
@@ -57,13 +232,13 @@ export function FormActions({
   busyLabel: string;
 }) {
   return (
-    <div className="mt-8 flex justify-end gap-4 border-t-2 border-[#f0f0f0] pt-6 max-md:flex-col dark:border-[#374151]">
-      <button type="button" onClick={onCancel} className={cn(BTN_SECONDARY, "min-w-[120px]")}>
+    <div className="mt-8 flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
+      <Button type="button" onClick={onCancel} variant="outline" className="sm:min-w-32">
         Cancel
-      </button>
-      <button type="submit" disabled={busy} className={cn(BTN_PRIMARY, "min-w-[120px]")}>
+      </Button>
+      <Button type="submit" disabled={busy} className="sm:min-w-32">
         {busy ? busyLabel : label}
-      </button>
+      </Button>
     </div>
   );
 }

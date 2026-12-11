@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react";
 
-import {
-  ConfirmDialog,
-  ERROR_SCOPED,
-  ErrorBanner,
-  PageHeader,
-  SuccessBanner,
-} from "@/components/admin/AdminUI";
+import { ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { StatusBadge } from "@/components/common/StatusBadge";
 import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import EditModal, { type Field } from "@/components/admin/EditModal";
+import { Button } from "@/components/ui/button";
 import { fetchAllInstructors, suspendInstructor, updateInstructor } from "@/services/adminService";
 
 type Instructor = Row & {
@@ -20,8 +17,8 @@ type Instructor = Row & {
 };
 
 const FIELDS: Field[] = [
-  { key: "first_name", label: "First Name", type: "text", required: true },
-  { key: "last_name", label: "Last Name", type: "text", required: true },
+  { key: "first_name", label: "First name", type: "text", required: true },
+  { key: "last_name", label: "Last name", type: "text", required: true },
   { key: "email", label: "Email", type: "email", required: true, disabled: true },
   { key: "bio", label: "Bio", type: "textarea" },
   { key: "expertise", label: "Expertise", type: "text" },
@@ -105,20 +102,18 @@ export default function AdminInstructors() {
       label: "Name",
       render: (_, row) => (
         <div className="flex flex-col gap-1">
-          <span className="font-semibold text-[light-dark(#1f2937,#f9fafb)]">
+          <span className="font-semibold text-foreground">
             {row.first_name} {row.last_name}
           </span>
           {row.is_suspended && (
-            <span className="inline-block w-fit rounded-full bg-[#fee2e2] px-2 py-[0.15rem] text-[0.7rem] font-semibold text-[#991b1b]">
-              Suspended
-            </span>
+            <StatusBadge tone="bad">Suspended</StatusBadge>
           )}
         </div>
       ),
     },
     { key: "email", label: "Email" },
     { key: "courses_count", label: "Courses" },
-    { key: "students_taught", label: "Students Taught" },
+    { key: "students_taught", label: "Students taught" },
     { key: "created_at", label: "Joined", render: (v) => joined(v) },
     {
       key: "id",
@@ -126,9 +121,9 @@ export default function AdminInstructors() {
       render: (_, row) => (
         <div className="flex gap-2">
           {row.is_suspended ? (
-            <span className="text-[0.8rem] font-medium text-[#991b1b] italic">Suspended</span>
+            <span className="text-sm font-medium text-destructive italic">Suspended</span>
           ) : (
-            <button
+            <Button
               type="button"
               title="Suspend instructor and unpublish all courses"
               onClick={(e) => {
@@ -136,10 +131,11 @@ export default function AdminInstructors() {
                 setToSuspend(row);
                 setError("");
               }}
-              className="cursor-pointer rounded-md border-none bg-[#fef3c7] px-3 py-[0.4rem] text-[0.8rem] font-medium whitespace-nowrap text-[#92400e] transition-all duration-200 hover:bg-[#fde68a] hover:text-[#78350f]"
+              variant="destructive"
+              size="sm"
             >
-              ⛔ Suspend
-            </button>
+              Suspend
+            </Button>
           )}
         </div>
       ),
@@ -147,16 +143,14 @@ export default function AdminInstructors() {
   ];
 
   return (
-    <div className="p-8 max-md:p-4">
+    <div className="mx-auto w-full max-w-page">
       <PageHeader
-        title="Instructors Management"
+        title="Instructors management"
         subtitle="Manage instructor accounts and profiles"
       />
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
-      {error && (
-        <ErrorBanner message={error} onDismiss={() => setError("")} className={ERROR_SCOPED} />
-      )}
+      {error && <ErrorBanner message={error} onDismiss={() => setError("")} />}
 
       <DataTable
         columns={columns}
@@ -171,7 +165,7 @@ export default function AdminInstructors() {
           isOpen
           onClose={() => setEditing(null)}
           onSave={save}
-          title="Edit Instructor"
+          title="Edit instructor"
           fields={FIELDS}
           initialData={editing}
         />
@@ -179,9 +173,9 @@ export default function AdminInstructors() {
 
       {toSuspend && (
         <ConfirmDialog
-          title="⚠️ Suspend Instructor"
+          title="Suspend instructor?"
           busy={suspending}
-          confirmLabel="Suspend Instructor"
+          confirmLabel="Suspend instructor"
           busyLabel="Suspending..."
           onCancel={() => setToSuspend(null)}
           onConfirm={confirmSuspend}
@@ -193,11 +187,9 @@ export default function AdminInstructors() {
             </strong>
             ?
           </p>
-          <div className="my-4 rounded-r-md border-l-4 border-[#ef4444] bg-[#fef2f2] p-4">
-            <p className="m-0 mb-2 leading-[1.5] font-semibold text-[light-dark(#4b5563,#d1d5db)]">
-              This action will:
-            </p>
-            <ul className="m-0 pl-5 text-[0.9rem] text-[#7f1d1d] [&>li]:mb-1">
+          <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4">
+            <p className="mb-2 font-semibold text-foreground">This action will:</p>
+            <ul className="list-disc pl-5 text-sm text-destructive [&>li]:mb-1">
               <li>Unpublish all of their courses ({toSuspend.courses_count || 0} courses)</li>
               <li>Mark their account as suspended</li>
               <li>Students will no longer see their courses</li>

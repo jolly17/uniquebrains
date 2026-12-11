@@ -108,11 +108,14 @@ export async function countQuestionView(questionId: string) {
 export async function createQuestion(question: Row & { topic_id: string }) {
   const { data, error } = await supabase.from("questions").insert([question]).select().single();
   if (error) throw error;
-  await supabase.rpc("increment", {
+  const { error: countError } = await supabase.rpc("increment", {
     table_name: "topics",
     row_id: question.topic_id,
     column_name: "question_count",
   });
+  if (countError) {
+    console.error("Question created, but topic count could not be updated:", countError);
+  }
   return data;
 }
 
@@ -203,26 +206,8 @@ export async function updateAnswer(answerId: string, updates: Row) {
 }
 
 export async function deleteAnswer(answerId: string) {
-  const { data: answer } = await supabase
-    .from("answers")
-    .select("question_id")
-    .eq("id", answerId)
-    .single();
   const { error } = await supabase.from("answers").delete().eq("id", answerId);
   if (error) throw error;
-
-  if (answer?.question_id) {
-    const { data: question } = await supabase
-      .from("questions")
-      .select("answer_count")
-      .eq("id", answer.question_id)
-      .single();
-    const count = Math.max(0, (question?.answer_count || 0) - 1);
-    await supabase
-      .from("questions")
-      .update({ answer_count: count, is_answered: count > 0 })
-      .eq("id", answer.question_id);
-  }
 }
 
 export async function markBestAnswer(questionId: string, answerId: string) {

@@ -36,7 +36,7 @@ export function ShareMenu({
       toast.error("Couldn't copy the link");
     }
   };
-  const item = "block w-full rounded-md px-3 py-2 text-left text-base font-bold hover:bg-muted";
+  const item = "h-auto w-full justify-start rounded-md px-3 py-2 text-left text-base font-bold";
 
   return (
     <Popover>
@@ -48,10 +48,11 @@ export function ShareMenu({
       </PopoverTrigger>
       <PopoverContent className="w-44 p-1">
         {TARGETS.map((t) => (
-          <button
+          <Button
             key={t.label}
             type="button"
             className={item}
+            variant="ghost"
             onClick={() =>
               window.open(
                 t.href(encodeURIComponent(url), encodeURIComponent(text)),
@@ -61,11 +62,11 @@ export function ShareMenu({
             }
           >
             {t.label}
-          </button>
+          </Button>
         ))}
-        <button type="button" className={item} onClick={copy}>
+        <Button type="button" className={item} variant="ghost" onClick={copy}>
           Copy link
-        </button>
+        </Button>
       </PopoverContent>
     </Popover>
   );

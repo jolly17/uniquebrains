@@ -172,7 +172,7 @@ export default function QuestionDetail() {
                 </div>
               </div>
             ) : (
-              <h1 className="mt-2 text-3xl leading-tight font-bold text-balance md:text-4xl">
+              <h1 className="mt-2 text-2xl leading-tight font-bold break-words text-balance sm:text-3xl md:text-4xl">
                 {q.title}
               </h1>
             )}
@@ -302,9 +302,9 @@ export default function QuestionDetail() {
           ) : (
             <p className="text-base">
               Please{" "}
-              <button type="button" className={TEXT_LINK} onClick={requireLogin}>
+              <Button type="button" variant="link" onClick={requireLogin}>
                 log in
-              </button>{" "}
+              </Button>{" "}
               to answer this question.
             </p>
           )}

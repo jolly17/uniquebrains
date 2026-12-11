@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
@@ -32,7 +33,7 @@ export function OAuthButton({
       if (error) throw error;
     } catch (err) {
       console.error(`OAuth ${provider} error:`, err);
-      alert(`Failed to sign in with ${provider}: ${(err as Error).message}`);
+      toast.error(`Failed to sign in with ${provider}: ${(err as Error).message}`);
     }
   };
 

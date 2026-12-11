@@ -1,7 +1,8 @@
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const LABELS: Record<string, string> = {
-  autism: "Autism Spectrum",
+  autism: "Autism spectrum",
   adhd: "ADHD",
   dyslexia: "Dyslexia",
   dysgraphia: "Dysgraphia",
@@ -9,19 +10,10 @@ const LABELS: Record<string, string> = {
   other: "Other",
 };
 
-const COLORS: Record<string, string> = {
-  autism: "#4A90E2",
-  adhd: "#F5A623",
-  dyslexia: "#7ED321",
-  dysgraphia: "#9013FE",
-  dyscalculia: "#FF6B6B",
-  other: "#6C757D",
-};
-
 const SIZES = {
-  small: "px-2 py-0.5 text-[0.625rem]",
-  medium: "px-3 py-1 text-[0.75rem] max-md:px-2 max-md:py-0.5 max-md:text-[0.625rem]",
-  large: "px-4 py-1.5 text-[0.875rem] max-md:px-2 max-md:py-0.5 max-md:text-[0.625rem]",
+  small: "px-2 py-0.5 text-xs",
+  medium: "px-3 py-1 text-sm",
+  large: "px-4 py-1.5 text-base",
 };
 
 type Props = {
@@ -41,20 +33,17 @@ export default function NeurodiversityBadges({
   return (
     <div className={cn("flex flex-col", small ? "gap-1" : "gap-2")}>
       {showLabel && (
-        <span className="text-[0.875rem] font-medium text-[#6b7280]">Neurodiversity Profile:</span>
+        <span className="text-sm font-medium text-muted-foreground">Neurodiversity profile</span>
       )}
-      <div className={cn("flex flex-wrap max-md:gap-1", small ? "gap-1" : "gap-2")}>
+      <div className={cn("flex flex-wrap", small ? "gap-1" : "gap-2")}>
         {profile.map((item, i) => (
-          <span
+          <Badge
             key={i}
-            style={{ backgroundColor: COLORS[item] ?? COLORS.other }}
-            className={cn(
-              "inline-block rounded-2xl font-medium tracking-[0.025em] whitespace-nowrap text-white uppercase hover:-translate-y-px hover:shadow-[0_2px_4px_rgba(0,0,0,0.1)] hover:transition-all hover:duration-200",
-              SIZES[size],
-            )}
+            variant="secondary"
+            className={cn("font-semibold break-words", SIZES[size])}
           >
             {LABELS[item] ?? item}
-          </span>
+          </Badge>
         ))}
       </div>
     </div>
