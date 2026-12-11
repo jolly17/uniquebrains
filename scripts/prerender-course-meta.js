@@ -24,7 +24,7 @@ if (!supabaseUrl || !supabaseKey) {
 const supabase = createClient(supabaseUrl, supabaseKey)
 
 const BASE_URL = 'https://uniquebrains.org'
-const DEFAULT_IMAGE = `${BASE_URL}/uniquebrains-thumbnail.png.png`
+const DEFAULT_IMAGE = `${BASE_URL}/og-image.png?v=20261211`
 const DOCS_DIR = path.join(__dirname, '../docs')
 const PUBLIC_DIR = path.join(__dirname, '../public')
 
