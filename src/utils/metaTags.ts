@@ -1,5 +1,5 @@
 // keeps the share preview tags in sync for client side routes
-const IMAGE = "https://uniquebrains.org/uniquebrains-thumbnail.png.png";
+const IMAGE = "https://uniquebrains.org/og-image.png?v=20261211";
 
 function setMeta(name: string, content: string, attribute = "name") {
   let el = document.querySelector(`meta[${attribute}="${name}"]`);
