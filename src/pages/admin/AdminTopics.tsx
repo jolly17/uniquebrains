@@ -1,6 +1,8 @@
 import { useState } from "react";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { MessageSquare, Star } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
 
 import {
   useAdminBanner,
@@ -11,13 +13,27 @@ import {
 import { ADMIN_CARD, ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { FormDialog } from "@/components/common/FormDialog";
-import { FormField } from "@/components/common/FormField";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import {
+  topicDetailsSchema,
+  topicImageSchema,
+  type TopicDetailsValues,
+  type TopicImageValues,
+} from "@/schema/admin";
 import type { Topic } from "@/services/adminTopicService";
 
 const FALLBACK_IMG = "https://uniquebrains.org/uniquebrains-logo.png.png";
@@ -39,9 +55,19 @@ export default function AdminTopics() {
     "Failed to load topics",
   );
   const [editing, setEditing] = useState<{ topic: Topic; mode: "image" | "details" } | null>(null);
-  const [imageUrl, setImageUrl] = useState("");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  const imageForm = useForm<TopicImageValues>({
+    resolver: zodResolver(topicImageSchema),
+    defaultValues: { imageUrl: "" },
+  });
+  const detailsForm = useForm<TopicDetailsValues>({
+    resolver: zodResolver(topicDetailsSchema),
+    defaultValues: { name: "", description: "" },
+  });
+  const imageUrl = useWatch({ control: imageForm.control, name: "imageUrl" });
+  const [name, description] = useWatch({
+    control: detailsForm.control,
+    name: ["name", "description"],
+  });
   const [deletingTopic, setDeletingTopic] = useState<Topic | null>(null);
   const [previewOk, setPreviewOk] = useState(true);
   const updating = updateTopic.isPending;
@@ -51,12 +77,7 @@ export default function AdminTopics() {
     setSuccess("");
   };
 
-  const closeEdit = () => {
-    setEditing(null);
-    setImageUrl("");
-    setName("");
-    setDescription("");
-  };
+  const closeEdit = () => setEditing(null);
 
   const update = async (patch: Partial<Topic>, ok: string, bad: string) => {
     if (!editing) return;
@@ -69,23 +90,19 @@ export default function AdminTopics() {
     }
   };
 
-  const saveImage = () => {
-    if (!imageUrl.trim()) return fail("Please enter a valid image URL");
+  const saveImage = ({ imageUrl }: TopicImageValues) =>
     update(
-      { cover_image_url: imageUrl.trim() },
+      { cover_image_url: imageUrl },
       "Topic image updated successfully!",
       "Failed to update topic image",
     );
-  };
 
-  const saveDetails = () => {
-    if (!name.trim() || !description.trim()) return fail("Please fill in all fields");
+  const saveDetails = ({ name, description }: TopicDetailsValues) =>
     update(
-      { name: name.trim(), slug: slugify(name), description: description.trim() },
+      { name, slug: slugify(name), description },
       "Topic details updated successfully!",
       "Failed to update topic details. The topic name might already exist.",
     );
-  };
 
   const confirmDelete = async () => {
     if (!deletingTopic) return;
@@ -195,8 +212,7 @@ export default function AdminTopics() {
                   type="button"
                   onClick={() => {
                     setEditing({ topic: t, mode: "details" });
-                    setName(t.name || "");
-                    setDescription(t.description || "");
+                    detailsForm.reset({ name: t.name || "", description: t.description || "" });
                   }}
                   variant="outline"
                   size="sm"
@@ -208,7 +224,7 @@ export default function AdminTopics() {
                   type="button"
                   onClick={() => {
                     setEditing({ topic: t, mode: "image" });
-                    setImageUrl(t.cover_image_url || "");
+                    imageForm.reset({ imageUrl: t.cover_image_url || "" });
                   }}
                   variant="outline"
                   size="sm"
@@ -244,81 +260,106 @@ export default function AdminTopics() {
       )}
 
       {editing?.mode === "image" && (
-        <FormDialog
-          title="Update cover image"
-          description={`Topic: ${editing.topic.name}`}
-          busy={updating}
-          busyLabel="Updating..."
-          submitLabel="Update image"
-          submitDisabled={!imageUrl.trim()}
-          onClose={closeEdit}
-          onSubmit={saveImage}
-        >
-          <FormField
-            id="imageUrl"
-            label="Cover image URL"
-            hint="Recommended size: 800x400px. Use high-quality images from Unsplash or similar."
+        <Form {...imageForm}>
+          <FormDialog
+            title="Update cover image"
+            description={`Topic: ${editing.topic.name}`}
+            busy={updating}
+            busyLabel="Updating..."
+            submitLabel="Update image"
+            submitDisabled={!imageUrl.trim()}
+            onClose={closeEdit}
+            onSubmit={imageForm.handleSubmit(saveImage)}
           >
-            <Input
-              type="url"
-              id="imageUrl"
-              value={imageUrl}
-              onChange={(e) => {
-                setImageUrl(e.target.value);
-                setPreviewOk(true);
-              }}
-              placeholder="https://example.com/image.jpg"
+            <FormField
+              control={imageForm.control}
+              name="imageUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cover image URL</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      type="url"
+                      onChange={(e) => {
+                        field.onChange(e);
+                        setPreviewOk(true);
+                      }}
+                      placeholder="https://example.com/image.jpg"
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Recommended size: 800x400px. Use high-quality images from Unsplash or similar.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </FormField>
 
-          {imageUrl && (
-            <div className="flex flex-col gap-2">
-              <p className="text-sm font-medium">Preview</p>
-              <img
-                src={imageUrl}
-                alt="Preview"
-                onError={() => setPreviewOk(false)}
-                onLoad={() => setPreviewOk(true)}
-                className={cn(
-                  "block max-h-72 w-full rounded-lg border border-border object-cover",
-                  !previewOk && "hidden",
-                )}
-              />
-            </div>
-          )}
-        </FormDialog>
+            {imageUrl && (
+              <div className="flex flex-col gap-2">
+                <p className="text-sm font-medium">Preview</p>
+                <img
+                  src={imageUrl}
+                  alt="Preview"
+                  onError={() => setPreviewOk(false)}
+                  onLoad={() => setPreviewOk(true)}
+                  className={cn(
+                    "block max-h-72 w-full rounded-lg border border-border object-cover",
+                    !previewOk && "hidden",
+                  )}
+                />
+              </div>
+            )}
+          </FormDialog>
+        </Form>
       )}
 
       {editing?.mode === "details" && (
-        <FormDialog
-          title="Edit topic details"
-          description="Update topic name and description"
-          busy={updating}
-          busyLabel="Updating..."
-          submitLabel="Update details"
-          submitDisabled={!name.trim() || !description.trim()}
-          onClose={closeEdit}
-          onSubmit={saveDetails}
-        >
-          <FormField id="topicName" label="Topic name *" hint={`${name.length}/100 characters`}>
-            <Input
-              id="topicName"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., Food & Recipe Ideas"
-              maxLength={100}
+        <Form {...detailsForm}>
+          <FormDialog
+            title="Edit topic details"
+            description="Update topic name and description"
+            busy={updating}
+            busyLabel="Updating..."
+            submitLabel="Update details"
+            submitDisabled={!name.trim() || !description.trim()}
+            onClose={closeEdit}
+            onSubmit={detailsForm.handleSubmit(saveDetails)}
+          >
+            <FormField
+              control={detailsForm.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Topic name *</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="e.g., Food & Recipe Ideas" maxLength={100} />
+                  </FormControl>
+                  <FormDescription>{name.length}/100 characters</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </FormField>
-          <FormField id="topicDescription" label="Description *">
-            <Textarea
-              id="topicDescription"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe what this topic is about..."
-              rows={5}
+            <FormField
+              control={detailsForm.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description *</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      placeholder="Describe what this topic is about..."
+                      rows={5}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </FormField>
-        </FormDialog>
+          </FormDialog>
+        </Form>
       )}
 
       {deletingTopic && (

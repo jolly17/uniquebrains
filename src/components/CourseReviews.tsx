@@ -1,16 +1,27 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Star } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { useCourseReviews, useSaveReview } from "@/apis/courses";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
 import { CARD, HEADING, PILL, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { courseReviewSchema, type CourseReviewValues } from "@/schema/review";
 
 type Props = { courseId: string; isEnrolled: boolean };
 
@@ -34,23 +45,25 @@ export default function CourseReviews({ courseId, isEnrolled }: Props) {
   const mine = user ? reviews.find((r) => r.student_id === user.id) : undefined;
   const save = useSaveReview(courseId, mine?.id);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ rating: 5, comment: "" });
+  const form = useForm<CourseReviewValues>({
+    resolver: zodResolver(courseReviewSchema),
+    defaultValues: { rating: 5, comment: "" },
+  });
 
   const average = reviews.length
     ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
     : 0;
 
   const toggleForm = () => {
-    if (!open && mine) setForm({ rating: mine.rating, comment: mine.comment });
+    if (!open && mine) form.reset({ rating: mine.rating, comment: mine.comment });
     setOpen(!open);
   };
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const submit = (values: CourseReviewValues) => {
     if (!user) return toast.error("Please log in to submit a review");
     if (!isEnrolled) return toast.error("You must be enrolled in this course to leave a review");
     save.mutate(
-      { studentId: user.id, ...form },
+      { studentId: user.id, ...values },
       {
         onSuccess: () => {
           toast.success(mine ? "Review updated" : "Review submitted");
@@ -87,60 +100,76 @@ export default function CourseReviews({ courseId, isEnrolled }: Props) {
       </div>
 
       {open && (
-        <form onSubmit={submit} className={cn(CARD, "mb-8 flex max-w-2xl flex-col gap-5 p-6")}>
-          <h3 className="text-2xl font-bold">
-            {mine ? "Edit your review" : "Share your experience"}
-          </h3>
-          <div className="flex flex-col gap-2">
-            <Label className="text-base">Rating</Label>
-            <div className="flex gap-1">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <Button
-                  key={n}
-                  type="button"
-                  aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
-                  aria-pressed={form.rating === n}
-                  onClick={() => setForm({ ...form, rating: n })}
-                  variant="ghost"
-                  size="icon"
-                  className="size-10 rounded-md p-1"
-                >
-                  <Star
-                    aria-hidden
-                    className={cn("size-8", form.rating >= n ? "fill-current" : "opacity-40")}
-                  />
-                </Button>
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="comment" className="text-base">
-              Your review
-            </Label>
-            <Textarea
-              id="comment"
-              required
-              rows={4}
-              value={form.comment}
-              onChange={(e) => setForm({ ...form, comment: e.target.value })}
-              placeholder="Share your thoughts about this course..."
-              className="bg-card text-base md:text-base"
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(submit)}
+            className={cn(CARD, "mb-8 flex max-w-2xl flex-col gap-5 p-6")}
+          >
+            <h3 className="text-2xl font-bold">
+              {mine ? "Edit your review" : "Share your experience"}
+            </h3>
+            <FormField
+              control={form.control}
+              name="rating"
+              render={({ field }) => (
+                <div className="flex flex-col gap-2">
+                  <Label className="text-base">Rating</Label>
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Button
+                        key={n}
+                        type="button"
+                        aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
+                        aria-pressed={field.value === n}
+                        onClick={() => field.onChange(n)}
+                        variant="ghost"
+                        size="icon"
+                        className="size-10 rounded-md p-1"
+                      >
+                        <Star
+                          aria-hidden
+                          className={cn("size-8", field.value >= n ? "fill-current" : "opacity-40")}
+                        />
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
             />
-          </div>
-          <div className="flex items-center gap-5">
-            <Button type="submit" disabled={save.isPending} className={PILL}>
-              {save.isPending ? "Submitting..." : mine ? "Update review" : "Submit review"}
-            </Button>
-            <Button
-              type="button"
-              onClick={() => setOpen(false)}
-              variant="link"
-              className={cn(TEXT_LINK, "h-auto p-0")}
-            >
-              Cancel
-            </Button>
-          </div>
-        </form>
+            <FormField
+              control={form.control}
+              name="comment"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-base">Your review</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      required
+                      rows={4}
+                      placeholder="Share your thoughts about this course..."
+                      className="bg-card text-base md:text-base"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="flex items-center gap-5">
+              <Button type="submit" isLoading={save.isPending} className={PILL}>
+                {save.isPending ? "Submitting..." : mine ? "Update review" : "Submit review"}
+              </Button>
+              <Button
+                type="button"
+                onClick={() => setOpen(false)}
+                variant="link"
+                className={cn(TEXT_LINK, "h-auto p-0")}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </Form>
       )}
 
       {isLoading ? (

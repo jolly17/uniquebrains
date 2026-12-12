@@ -1,10 +1,11 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Link } from "react-router-dom";
+import type { Control, FieldPath, FieldValues } from "react-hook-form";
 
 import { ModeToggle } from "@/components/mode-toggle";
 import { SensoryToggle } from "@/components/sensory-toggle";
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { BrandLink } from "@/partials/SiteHeader";
 import { TEXT_LINK } from "@/lib/styles";
@@ -122,18 +123,30 @@ function SwitchLink({ text, label, to }: { text: string; label: string; to: stri
   );
 }
 
-export function AuthField({
-  id,
+export function AuthField<T extends FieldValues>({
+  control,
+  name,
   label,
   ...props
-}: ComponentProps<typeof Input> & { id: string; label: ReactNode }) {
+}: Omit<ComponentProps<typeof Input>, "name"> & {
+  control: Control<T>;
+  name: FieldPath<T>;
+  label: ReactNode;
+}) {
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id} className="text-base font-bold">
-        {label}
-      </Label>
-      <Input id={id} name={id} className={AUTH_INPUT} {...props} />
-    </div>
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel className="text-base font-bold">{label}</FormLabel>
+          <FormControl>
+            <Input {...field} className={AUTH_INPUT} {...props} />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 }
 

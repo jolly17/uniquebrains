@@ -1,17 +1,23 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { AuthError, AuthField, AuthShell, Divider } from "@/components/AuthShell";
 import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
 import { OAuthButton } from "@/components/OAuthButton";
 import { useAuth } from "@/context/AuthContext";
 import { PILL, TEXT_LINK } from "@/lib/styles";
+import { loginSchema, type LoginValues } from "@/schema/auth";
 
 const UNCONFIRMED = "Please verify your email address. Check your inbox for the confirmation link.";
 
 export default function Login() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const form = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
   const [error, setError] = useState("");
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -24,8 +30,7 @@ export default function Login() {
     if (redirectTo) sessionStorage.setItem("redirectAfterLogin", redirectTo);
   }, [location, from]);
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async ({ email, password }: LoginValues) => {
     setError("");
     try {
       const result = await login(email, password);
@@ -58,34 +63,34 @@ export default function Login() {
 
       <Divider />
 
-      <form onSubmit={submit} className="flex flex-col gap-5">
-        <AuthField
-          id="email"
-          label="Email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          placeholder="your@email.com"
-          autoComplete="email"
-        />
-        <AuthField
-          id="password"
-          label="Password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          placeholder="••••••••"
-          autoComplete="current-password"
-        />
-        <Link to="/forgot-password" className={TEXT_LINK}>
-          Forgot your password?
-        </Link>
-        <Button type="submit" className={PILL}>
-          Sign in
-        </Button>
-      </form>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(submit)} className="flex flex-col gap-5">
+          <AuthField
+            control={form.control}
+            name="email"
+            label="Email"
+            type="email"
+            required
+            placeholder="your@email.com"
+            autoComplete="email"
+          />
+          <AuthField
+            control={form.control}
+            name="password"
+            label="Password"
+            type="password"
+            required
+            placeholder="••••••••"
+            autoComplete="current-password"
+          />
+          <Link to="/forgot-password" className={TEXT_LINK}>
+            Forgot your password?
+          </Link>
+          <Button type="submit" isLoading={form.formState.isSubmitting} className={PILL}>
+            Sign in
+          </Button>
+        </form>
+      </Form>
     </AuthShell>
   );
 }

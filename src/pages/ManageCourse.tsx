@@ -1,6 +1,7 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, type ReactNode } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { toast } from "sonner";
 
 import { useCourse } from "@/apis/courses";
 import { useCourseEnrollments, useCourseSessions, useSaveCourseDetails } from "@/apis/teaching";
@@ -8,18 +9,24 @@ import BackButton from "@/components/BackButton";
 import ComingSoonBanner from "@/components/ComingSoonBanner";
 import { FormField } from "@/components/common/FormField";
 import CourseTabs from "@/components/CourseTabs";
-import { DayPicker, FIELD_GRID, SelectField } from "@/components/CourseForm";
+import {
+  DaysField,
+  FIELD_GRID,
+  SelectField,
+  TextAreaField,
+  TextField,
+  TimeField,
+} from "@/components/CourseForm";
 import { StatGrid } from "@/components/Dashboard";
 import { PageContainer, PageDescription, PageHeader, PageTitle } from "@/components/page";
-import TimeInput from "@/components/TimeInput";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Form } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
 import { AGE_GROUPS, CATEGORIES, DURATIONS, FREQUENCIES, TIMEZONES } from "@/lib/courseForm";
 import { CARD, HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { courseDetailsSchema, type CourseDetailsValues } from "@/schema/course";
 import ManageSessions from "./ManageSessions";
 import CourseStudents from "./CourseStudents";
 import CourseChat from "./CourseChat";
@@ -50,7 +57,7 @@ const TABS = [
   ["chat", "💬 Chat"],
 ] as const;
 
-const toDraft = (c: Course) => ({
+const toDraft = (c: Course): CourseDetailsValues => ({
   title: c.title || "",
   description: c.description || "",
   category: c.category || "",
@@ -64,7 +71,6 @@ const toDraft = (c: Course) => ({
   endDate: c.end_date || "",
   frequency: c.frequency || "weekly",
 });
-type Draft = ReturnType<typeof toDraft>;
 
 const Value = ({ children }: { children: ReactNode }) => (
   <p className="text-base break-words text-muted-foreground">{children}</p>
@@ -74,21 +80,20 @@ function DetailsTab({ course }: { course: Course }) {
   const { user } = useAuth();
   const update = useSaveCourseDetails(course.id);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<Draft>(() => toDraft(course));
-  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
-  // select fields report { name, value }, the draft is keyed the same way
-  const change = (e: { target: { name: string; value: string } }) =>
-    set({ [e.target.name]: e.target.value });
+  const form = useForm<CourseDetailsValues>({
+    resolver: zodResolver(courseDetailsSchema),
+    defaultValues: toDraft(course),
+  });
+  const frequency = useWatch({ control: form.control, name: "frequency" });
 
+  // seeded on each edit, refetches leave what's being typed alone
   const edit = () => {
-    setDraft(toDraft(course));
+    form.reset(toDraft(course));
     setEditing(true);
   };
 
-  const save = () => {
+  const save = form.handleSubmit((draft) => {
     if (!user) return;
-    if (!draft.title || !draft.description)
-      return toast.error("Please fill in title and description");
     const scheduleChanged =
       draft.sessionTime !== course.session_time ||
       draft.sessionDuration !== course.session_duration ||
@@ -114,33 +119,30 @@ function DetailsTab({ course }: { course: Course }) {
       { updates, userId: user.id, scheduleChanged },
       { onSuccess: () => setEditing(false) },
     );
-  };
-
-  const cancel = () => {
-    setDraft(toDraft(course));
-    setEditing(false);
-  };
+  });
 
   const frequencyLabel = FREQUENCIES.find(([v]) => v === (course.frequency || "weekly"))?.[1];
 
   // one row: the form field while editing, the saved value otherwise
   const row = (
-    name: keyof Draft & string,
+    name: keyof CourseDetailsValues,
     label: string,
     options: [string, string][] | null,
     shown: ReactNode,
     hint?: ReactNode,
   ) =>
     editing && options ? (
-      <SelectField
-        name={name}
-        label={label}
-        value={draft[name] as string}
-        options={options}
-        onChange={change}
-        placeholder="Select"
-        hint={hint}
-      />
+      <SelectField name={name} label={label} options={options} placeholder="Select" hint={hint} />
+    ) : (
+      <FormField label={label} id={name}>
+        <Value>{shown}</Value>
+      </FormField>
+    );
+
+  // same idea for everything that isn't a select
+  const field = (name: string, label: string, input: ReactNode, shown: ReactNode) =>
+    editing ? (
+      input
     ) : (
       <FormField label={label} id={name}>
         <Value>{shown}</Value>
@@ -153,12 +155,17 @@ function DetailsTab({ course }: { course: Course }) {
         <h2 className={cn(HEADING, "text-2xl")}>Course information</h2>
         {editing ? (
           <div className="flex gap-2">
-            <Button type="button" onClick={save} className="flex-1 sm:flex-none">
+            <Button
+              type="button"
+              onClick={save}
+              isLoading={update.isPending}
+              className="flex-1 sm:flex-none"
+            >
               Save changes
             </Button>
             <Button
               type="button"
-              onClick={cancel}
+              onClick={() => setEditing(false)}
               variant="outline"
               className="flex-1 sm:flex-none"
             >
@@ -172,133 +179,98 @@ function DetailsTab({ course }: { course: Course }) {
         )}
       </div>
 
-      <div className="flex flex-col gap-6">
-        <FormField label="Course title" id="title">
-          {editing ? (
-            <Input
-              id="title"
-              value={draft.title}
-              onChange={(e) => set({ title: e.target.value })}
-              className="h-10"
-            />
-          ) : (
-            <Value>{course.title}</Value>
+      <Form {...form}>
+        <div className="flex flex-col gap-6">
+          {field(
+            "title",
+            "Course title",
+            <TextField name="title" label="Course title" />,
+            course.title,
           )}
-        </FormField>
-
-        <FormField label="Description" id="description">
-          {editing ? (
-            <Textarea
-              id="description"
-              value={draft.description}
-              onChange={(e) => set({ description: e.target.value })}
-              rows={4}
-              className="min-h-28 resize-y"
-            />
-          ) : (
-            <Value>{course.description}</Value>
+          {field(
+            "description",
+            "Description",
+            <TextAreaField name="description" label="Description" />,
+            course.description,
           )}
-        </FormField>
 
-        <div className={cn(FIELD_GRID, "lg:grid-cols-3")}>
-          {row("category", "Category", CATEGORIES, course.category)}
-          {row("ageGroup", "Age group", AGE_GROUPS, course.age_group)}
-          <FormField label="Max students" id="enrollmentLimit">
-            {editing ? (
-              <Input
-                id="enrollmentLimit"
+          <div className={cn(FIELD_GRID, "lg:grid-cols-3")}>
+            {row("category", "Category", CATEGORIES, course.category)}
+            {row("ageGroup", "Age group", AGE_GROUPS, course.age_group)}
+            {field(
+              "enrollmentLimit",
+              "Max students",
+              <TextField
+                name="enrollmentLimit"
+                label="Max students"
                 type="number"
-                value={draft.enrollmentLimit}
-                onChange={(e) => set({ enrollmentLimit: e.target.value })}
                 min="1"
                 placeholder="Unlimited"
-                className="h-10"
-              />
-            ) : (
-              <Value>{course.enrollment_limit || "Unlimited"}</Value>
+              />,
+              course.enrollment_limit || "Unlimited",
             )}
-          </FormField>
-        </div>
+          </div>
 
-        <h3 className="mt-4 text-xl font-bold">Schedule</h3>
+          <h3 className="mt-4 text-xl font-bold">Schedule</h3>
 
-        <div className={cn(FIELD_GRID, "lg:grid-cols-3")}>
-          <FormField label="Session time" id="sessionTime">
-            {editing ? (
-              <TimeInput
-                name="sessionTime"
-                value={draft.sessionTime}
-                onChange={(e) => set({ sessionTime: e.target.value })}
-              />
-            ) : (
-              <Value>{course.session_time || "Not set"}</Value>
+          <div className={cn(FIELD_GRID, "lg:grid-cols-3")}>
+            {field(
+              "sessionTime",
+              "Session time",
+              <TimeField name="sessionTime" label="Session time" />,
+              course.session_time || "Not set",
             )}
-          </FormField>
+            {row(
+              "sessionDuration",
+              "Duration",
+              DURATIONS,
+              course.session_duration ? `${course.session_duration} minutes` : "Not set",
+            )}
+            {row("timezone", "Timezone", TIMEZONES, course.timezone || "Not set")}
+          </div>
+
+          {field(
+            "selectedDays",
+            "Days",
+            <DaysField name="selectedDays" label="Days" />,
+            course.selected_days?.join(", ") || "Not set",
+          )}
+
           {row(
-            "sessionDuration",
-            "Duration",
-            DURATIONS,
-            course.session_duration ? `${course.session_duration} minutes` : "Not set",
+            "frequency",
+            "Repeat every",
+            FREQUENCIES,
+            frequencyLabel,
+            frequency === "never"
+              ? "One session will be created for each selected day above"
+              : 'Choose "Never" for single-session workshops',
           )}
-          {row("timezone", "Timezone", TIMEZONES, course.timezone || "Not set")}
-        </div>
 
-        <FormField label="Days" id="days">
-          {editing ? (
-            <DayPicker
-              selected={draft.selectedDays}
-              onChange={(selectedDays) => set({ selectedDays })}
-            />
-          ) : (
-            <Value>{course.selected_days?.join(", ") || "Not set"}</Value>
-          )}
-        </FormField>
-
-        {row(
-          "frequency",
-          "Repeat every",
-          FREQUENCIES,
-          frequencyLabel,
-          draft.frequency === "never"
-            ? "One session will be created for each selected day above"
-            : 'Choose "Never" for single-session workshops',
-        )}
-
-        <FormField
-          label="End date (optional)"
-          id="endDate"
-          hint={editing ? "Leave empty for an ongoing course" : undefined}
-        >
-          {editing ? (
-            <Input
-              id="endDate"
+          {field(
+            "endDate",
+            "End date (optional)",
+            <TextField
+              name="endDate"
+              label="End date (optional)"
+              hint="Leave empty for an ongoing course"
               type="date"
-              value={draft.endDate}
-              onChange={(e) => set({ endDate: e.target.value })}
-              className="h-10"
-            />
-          ) : (
-            <Value>
-              {course.end_date ? new Date(course.end_date).toLocaleDateString("en-US") : "Ongoing"}
-            </Value>
+            />,
+            course.end_date ? new Date(course.end_date).toLocaleDateString("en-US") : "Ongoing",
           )}
-        </FormField>
 
-        <FormField label="Meeting link" id="meetingLink">
-          {editing ? (
-            <Input
-              id="meetingLink"
+          {field(
+            "meetingLink",
+            "Meeting link",
+            <TextField
+              name="meetingLink"
+              label="Meeting link"
               type="url"
-              value={draft.meetingLink}
-              onChange={(e) => set({ meetingLink: e.target.value })}
               placeholder="https://zoom.us/j/... or https://meet.google.com/..."
-              className="h-10"
-            />
-          ) : (
-            <Value>{course.meeting_link || "Not set"}</Value>
+            />,
+            course.meeting_link || "Not set",
           )}
-        </FormField>
-      </div>
+        </div>
+      </Form>
     </div>
   );
 }

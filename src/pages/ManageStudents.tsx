@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { CheckboxGrid } from "@/components/common/CheckboxGrid";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
-import { FormField } from "@/components/common/FormField";
+import { TextField } from "@/components/CourseForm";
 import { PageContainer, PageHeader, PageTitle } from "@/components/page";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -18,10 +20,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Form, FormField } from "@/components/ui/form";
 import { useAuth, type ChildStudent } from "@/context/AuthContext";
 import { toggle } from "@/lib/courseForm";
 import { cn } from "@/lib/utils";
+import { studentSchema, type StudentValues } from "@/schema/student";
 
 const NEEDS = [
   { value: "autism", label: "Autism spectrum" },
@@ -32,7 +35,7 @@ const NEEDS = [
 ];
 const needLabel = (v: string) => NEEDS.find((n) => n.value === v)?.label ?? v;
 const capitalize = (s?: string) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : "");
-const EMPTY = { firstName: "", age: "", neurodiversityProfile: [] as string[], otherNeeds: "" };
+const EMPTY: StudentValues = { firstName: "", age: "", neurodiversityProfile: [], otherNeeds: "" };
 
 export default function ManageStudents() {
   const { students, addStudent, updateStudent, deleteStudent, activeStudent, switchStudent } =
@@ -40,16 +43,20 @@ export default function ManageStudents() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<ChildStudent | null>(null);
   const [removing, setRemoving] = useState<ChildStudent | null>(null);
-  const [form, setForm] = useState(EMPTY);
+  const form = useForm<StudentValues>({
+    resolver: zodResolver(studentSchema),
+    defaultValues: EMPTY,
+  });
+  const needs = useWatch({ control: form.control, name: "neurodiversityProfile" });
 
   const startAdd = () => {
-    setForm(EMPTY);
+    form.reset(EMPTY);
     setEditing(null);
     setOpen(true);
   };
 
   const startEdit = (s: ChildStudent) => {
-    setForm({
+    form.reset({
       firstName: s.first_name,
       age: String(s.age ?? ""),
       neurodiversityProfile: s.neurodiversity_profile || [],
@@ -59,21 +66,19 @@ export default function ManageStudents() {
     setOpen(true);
   };
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const submit = form.handleSubmit((values) => {
     if (editing) {
       updateStudent(editing.id, {
-        first_name: form.firstName,
-        age: parseInt(form.age),
-        neurodiversity_profile: form.neurodiversityProfile,
-        other_needs: form.otherNeeds,
+        first_name: values.firstName,
+        age: parseInt(values.age),
+        neurodiversity_profile: values.neurodiversityProfile,
+        other_needs: values.otherNeeds,
       });
     } else {
-      addStudent(form);
+      addStudent(values);
     }
     setOpen(false);
-    setForm(EMPTY);
-  };
+  });
 
   const askRemove = (s: ChildStudent) => {
     if (students.length === 1) return toast.error("You must have at least one student profile");
@@ -161,50 +166,47 @@ export default function ManageStudents() {
             <DialogTitle>{editing ? "Edit student" : "Add new student"}</DialogTitle>
             <DialogDescription>Details used to personalise their courses.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={submit} className="flex flex-col gap-5">
-            <FormField id="firstName" label="First name">
-              <Input
-                id="firstName"
-                value={form.firstName}
-                onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-                required
-              />
-            </FormField>
-            <FormField id="age" label="Age">
-              <Input
-                id="age"
+          <Form {...form}>
+            <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+              <TextField name="firstName" label="First name" className="h-9" required />
+              <TextField
+                name="age"
+                label="Age"
+                className="h-9"
                 type="number"
-                value={form.age}
-                onChange={(e) => setForm({ ...form, age: e.target.value })}
                 required
                 min="3"
                 max="18"
               />
-            </FormField>
-            <CheckboxGrid
-              name="needs"
-              legend="Learning profile (optional)"
-              options={NEEDS}
-              selected={form.neurodiversityProfile}
-              onToggle={(v) =>
-                setForm({ ...form, neurodiversityProfile: toggle(form.neurodiversityProfile, v) })
-              }
-            />
-            {form.neurodiversityProfile.includes("other") && (
-              <Input
-                placeholder="Please describe specific needs..."
-                aria-label="Specific needs"
-                value={form.otherNeeds}
-                onChange={(e) => setForm({ ...form, otherNeeds: e.target.value })}
+              <FormField
+                control={form.control}
+                name="neurodiversityProfile"
+                render={({ field }) => (
+                  <CheckboxGrid
+                    name="needs"
+                    legend="Learning profile (optional)"
+                    options={NEEDS}
+                    selected={field.value}
+                    onToggle={(v) => field.onChange(toggle(field.value, v))}
+                  />
+                )}
               />
-            )}
-            <DialogFooter className="gap-2 sm:gap-0">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit">{editing ? "Update student" : "Add student"}</Button>
-            </DialogFooter>
-          </form>
+              {needs.includes("other") && (
+                <TextField
+                  name="otherNeeds"
+                  className="h-9"
+                  placeholder="Please describe specific needs..."
+                  aria-label="Specific needs"
+                />
+              )}
+              <DialogFooter className="gap-2 sm:gap-0">
+                <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit">{editing ? "Update student" : "Add student"}</Button>
+              </DialogFooter>
+            </form>
+          </Form>
         </DialogContent>
       </Dialog>
 

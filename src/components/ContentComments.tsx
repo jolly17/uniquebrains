@@ -1,5 +1,6 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -7,12 +8,21 @@ import { useComments, useCreateComment, useDeleteComment, type Comment } from "@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
 import { CARD, PILL, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { commentSchema, type CommentValues } from "@/schema/community";
 
 const MAX = 2000;
 
@@ -52,28 +62,22 @@ export default function ContentComments({
   const { data: comments = [], isLoading, isError } = useComments(contentPage);
   const create = useCreateComment(contentPage, user?.id ?? "");
   const remove = useDeleteComment(contentPage, user?.id ?? "");
-  const [text, setText] = useState("");
-  const [anonymous, setAnonymous] = useState(false);
-  const [error, setError] = useState("");
+  const form = useForm<CommentValues>({
+    resolver: zodResolver(commentSchema),
+    defaultValues: { text: "", anonymous: false },
+  });
+  const text = useWatch({ control: form.control, name: "text" });
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const body = text.trim();
-    if (!body) return setError("Please enter a comment");
-    if (body.length < 3) return setError("Comment must be at least 3 characters long");
-    setError("");
+  const submit = ({ text, anonymous }: CommentValues) =>
     create.mutate(
-      { commentText: body, isAnonymous: anonymous },
+      { commentText: text, isAnonymous: anonymous },
       {
         onSuccess: () => {
-          setText("");
-          setAnonymous(false);
+          form.reset();
           toast.success("Comment posted");
         },
-        onError: (err) => setError(err.message || "Failed to post comment. Please try again."),
       },
     );
-  };
 
   const confirmRemove = (id: string) => {
     if (!confirm("Are you sure you want to delete this comment?")) return;
@@ -91,43 +95,70 @@ export default function ContentComments({
       </p>
 
       {user ? (
-        <form onSubmit={submit} className={cn(CARD, "flex flex-col gap-3.5 p-5")}>
-          <Label htmlFor={`comment-${contentPage}`} className="sr-only">
-            Your comment
-          </Label>
-          <Textarea
-            id={`comment-${contentPage}`}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Share your thoughts or experiences..."
-            rows={4}
-            maxLength={MAX}
-            disabled={create.isPending}
-            className="min-h-32 resize-y text-[length:inherit]"
-          />
-          <span className="self-end text-base text-muted-foreground">
-            {text.length}/{MAX}
-          </span>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Label className="cursor-pointer text-[length:inherit]">
-              <Checkbox
-                checked={anonymous}
-                onCheckedChange={(v) => setAnonymous(v === true)}
-                disabled={create.isPending}
-                className="size-5"
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(submit)}
+            className={cn(CARD, "flex flex-col gap-3.5 p-5")}
+          >
+            <FormField
+              control={form.control}
+              name="text"
+              render={({ field }) => (
+                <FormItem className="gap-3.5">
+                  <FormLabel className="sr-only">Your comment</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      placeholder="Share your thoughts or experiences..."
+                      rows={4}
+                      maxLength={MAX}
+                      disabled={create.isPending}
+                      className="min-h-32 resize-y text-[length:inherit]"
+                    />
+                  </FormControl>
+                  <FormDescription className="self-end text-base">
+                    {text.length}/{MAX}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <FormField
+                control={form.control}
+                name="anonymous"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="cursor-pointer text-[length:inherit]">
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={(v) => field.onChange(v === true)}
+                          disabled={create.isPending}
+                          className="size-5"
+                        />
+                      </FormControl>
+                      Post anonymously
+                    </FormLabel>
+                  </FormItem>
+                )}
               />
-              Post anonymously
-            </Label>
-            <Button type="submit" className={PILL} disabled={create.isPending || !text.trim()}>
-              {create.isPending ? "Posting..." : "Post comment"}
-            </Button>
-          </div>
-          {error && (
-            <p role="alert" className="text-base font-semibold text-destructive">
-              {error}
-            </p>
-          )}
-        </form>
+              <Button
+                type="submit"
+                className={PILL}
+                isLoading={create.isPending}
+                disabled={!text.trim()}
+              >
+                {create.isPending ? "Posting..." : "Post comment"}
+              </Button>
+            </div>
+            {create.error && (
+              <p role="alert" className="text-base font-semibold text-destructive">
+                {create.error.message || "Failed to post comment. Please try again."}
+              </p>
+            )}
+          </form>
+        </Form>
       ) : (
         <p className={cn(CARD, "p-5 text-base")}>
           <Link to="/login" className={TEXT_LINK}>

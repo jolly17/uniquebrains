@@ -1,4 +1,6 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMemo, useState, type ComponentProps } from "react";
+import { useForm, useWatch, type Control, type FieldPath, type FieldValues } from "react-hook-form";
 import { Link } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
@@ -6,15 +8,24 @@ import { toast } from "sonner";
 import { useUpdatePassword, useUpdateProfile } from "@/apis/profile";
 import { CheckboxGrid } from "@/components/common/CheckboxGrid";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
-import { FormField } from "@/components/common/FormField";
 import { PageContainer, PageDescription, PageHeader, PageTitle } from "@/components/page";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
+import { newPasswordSchema, type NewPasswordValues } from "@/schema/auth";
+import { profileSchema, type ProfileValues } from "@/schema/profile";
 
 const NEURODIVERSITY = [
   { value: "none", label: "None / neurotypical" },
@@ -44,37 +55,60 @@ const INTERESTS = [
 
 const ROLE_LABEL = "Student's/instructor's";
 
-type ListKey = "expertise" | "neurodiversityProfile" | "interests";
-type Form = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  bio: string;
-  age: string;
-  expertise: string[];
-  neurodiversityProfile: string[];
-  interests: string[];
-  otherExpertise: string;
-  otherInterest: string;
-};
+// the "other" text boxes don't count as changes on their own
+const TRACKED = [
+  "firstName",
+  "lastName",
+  "email",
+  "bio",
+  "age",
+  "expertise",
+  "neurodiversityProfile",
+  "interests",
+] as const;
 
 const swapOther = (list: string[], other: string) =>
   list.includes("other") && other.trim()
     ? [...list.filter((v) => v !== "other"), other.trim()]
     : list;
 
-const sameList = (a: string[], b: string[]) => JSON.stringify(a) === JSON.stringify(b);
+function TextField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  ...props
+}: Omit<ComponentProps<typeof Input>, "name"> & {
+  control: Control<T>;
+  name: FieldPath<T>;
+  label: string;
+}) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <FormControl>
+            <Input {...field} {...props} />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
 
 function ChangePasswordCard({ user }: { user: User | null }) {
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [formError, setFormError] = useState("");
+  const form = useForm<NewPasswordValues>({
+    resolver: zodResolver(newPasswordSchema),
+    defaultValues: { newPassword: "", confirmPassword: "" },
+  });
   const [open, setOpen] = useState(false);
   const change = useUpdatePassword();
   const loading = change.isPending;
   const error =
-    formError ||
-    (change.error && (change.error.message || "Failed to update password. Please try again."));
+    change.error && (change.error.message || "Failed to update password. Please try again.");
 
   const providers = user?.app_metadata?.providers as string[] | undefined;
   const provider = user?.app_metadata?.provider;
@@ -85,19 +119,13 @@ function ChangePasswordCard({ user }: { user: User | null }) {
 
   const close = () => {
     setOpen(false);
-    setPassword("");
-    setConfirm("");
-    setFormError("");
+    form.reset();
     change.reset();
   };
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    setFormError("");
+  const submit = ({ newPassword }: NewPasswordValues) => {
     change.reset();
-    if (password !== confirm) return setFormError("Passwords do not match.");
-    if (password.length < 8) return setFormError("Password must be at least 8 characters long.");
-    change.mutate(password, { onSuccess: close });
+    change.mutate(newPassword, { onSuccess: close });
   };
 
   return (
@@ -112,46 +140,47 @@ function ChangePasswordCard({ user }: { user: User | null }) {
       </CardHeader>
       <CardContent>
         {open ? (
-          <form onSubmit={submit} className="flex max-w-md flex-col gap-5">
-            {error && (
-              <p
-                role="alert"
-                className="rounded-lg border border-destructive bg-destructive/10 px-4 py-3 text-sm text-destructive"
-              >
-                {error}
-              </p>
-            )}
-            <FormField id="newPassword" label="New password">
-              <Input
-                id="newPassword"
+          <Form {...form}>
+            <form
+              onSubmit={form.handleSubmit(submit, () => change.reset())}
+              className="flex max-w-md flex-col gap-5"
+            >
+              {error && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-destructive bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+              <TextField
+                control={form.control}
+                name="newPassword"
+                label="New password"
                 type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={8}
                 placeholder="At least 8 characters"
               />
-            </FormField>
-            <FormField id="confirmPassword" label="Confirm new password">
-              <Input
-                id="confirmPassword"
+              <TextField
+                control={form.control}
+                name="confirmPassword"
+                label="Confirm new password"
                 type="password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
                 required
                 minLength={8}
                 placeholder="Repeat the password"
               />
-            </FormField>
-            <div className="flex flex-wrap gap-3">
-              <Button type="button" variant="outline" onClick={close}>
-                Cancel
-              </Button>
-              <Button type="submit" isLoading={loading}>
-                {loading ? "Updating..." : googleOnly ? "Set password" : "Update password"}
-              </Button>
-            </div>
-          </form>
+              <div className="flex flex-wrap gap-3">
+                <Button type="button" variant="outline" onClick={close}>
+                  Cancel
+                </Button>
+                <Button type="submit" isLoading={loading}>
+                  {loading ? "Updating..." : googleOnly ? "Set password" : "Update password"}
+                </Button>
+              </div>
+            </form>
+          </Form>
         ) : (
           <Button type="button" variant="outline" onClick={() => setOpen(true)}>
             {googleOnly ? "Set password" : "Change password"}
@@ -199,7 +228,7 @@ export default function StudentProfile() {
   const { user, profile } = useAuth();
   const update = useUpdateProfile();
 
-  const fromProfile = useMemo<Form>(
+  const fromProfile = useMemo<ProfileValues>(
     () => ({
       firstName: profile?.first_name || "",
       lastName: profile?.last_name || "",
@@ -215,53 +244,66 @@ export default function StudentProfile() {
     [profile, user],
   );
   // context profile goes stale after a save, so remember what we saved
-  const [saved, setSaved] = useState<Form | null>(null);
-  const [draft, setDraft] = useState<Form | null>(null);
+  const [saved, setSaved] = useState<ProfileValues | null>(null);
   const original = saved ?? fromProfile;
-  const form = draft ?? original;
+  const form = useForm<ProfileValues>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: original,
+    values: original,
+    // a late or refetched profile must not wipe what's being typed
+    resetOptions: { keepDirtyValues: true },
+  });
+  const current = useWatch({ control: form.control }) as ProfileValues;
+  const hasChanges = TRACKED.some(
+    (k) => JSON.stringify(current[k]) !== JSON.stringify(original[k]),
+  );
+  const discard = (values: ProfileValues) => form.reset(values, { keepDirtyValues: false });
 
-  const hasChanges =
-    !!draft &&
-    ((["firstName", "lastName", "email", "bio", "age"] as const).some(
-      (k) => draft[k] !== original[k],
-    ) ||
-      (["expertise", "neurodiversityProfile", "interests"] as const).some(
-        (k) => !sameList(draft[k], original[k]),
-      ));
-
-  const set = (patch: Partial<Form>) => setDraft({ ...form, ...patch });
-  const onInput = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    set({ [e.target.name]: e.target.value });
-  const toggle = (key: ListKey) => (value: string) =>
-    set({
-      [key]: form[key].includes(value)
-        ? form[key].filter((v) => v !== value)
-        : [...form[key], value],
-    });
-
-  const save = (e: FormEvent) => {
-    e.preventDefault();
+  const save = (values: ProfileValues) => {
     if (!user) return toast.error("You must be logged in to update your profile");
     const updates = {
-      first_name: form.firstName,
-      last_name: form.lastName,
-      email: form.email,
-      bio: form.bio,
-      age: form.age ? parseInt(form.age) : null,
-      expertise: swapOther(form.expertise, form.otherExpertise),
-      neurodiversity_profile: form.neurodiversityProfile,
-      interests: swapOther(form.interests, form.otherInterest),
+      first_name: values.firstName,
+      last_name: values.lastName,
+      email: values.email,
+      bio: values.bio,
+      age: values.age ? parseInt(values.age) : null,
+      expertise: swapOther(values.expertise, values.otherExpertise),
+      neurodiversity_profile: values.neurodiversityProfile,
+      interests: swapOther(values.interests, values.otherInterest),
     };
     update.mutate(
       { userId: user.id, updates },
       {
         onSuccess: () => {
-          setSaved(form);
-          setDraft(null);
+          setSaved(values);
+          discard(values);
         },
       },
     );
   };
+
+  const checkboxes = (
+    key: "expertise" | "neurodiversityProfile" | "interests",
+    props: Omit<ComponentProps<typeof CheckboxGrid>, "selected" | "onToggle">,
+  ) => (
+    <FormField
+      control={form.control}
+      name={key}
+      render={({ field }) => (
+        <CheckboxGrid
+          {...props}
+          selected={field.value}
+          onToggle={(value) =>
+            field.onChange(
+              field.value.includes(value)
+                ? field.value.filter((v) => v !== value)
+                : [...field.value, value],
+            )
+          }
+        />
+      )}
+    />
+  );
 
   const isInstructor = profile?.role === "instructor";
   const fullName = `${original.firstName} ${original.lastName}`.trim();
@@ -301,164 +343,157 @@ export default function StudentProfile() {
         </TabsList>
 
         <TabsContent value="profile" className="mt-4">
-          <form onSubmit={save} className="flex flex-col gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-xl">Personal information</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-5">
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                  {(["firstName", "lastName"] as const).map((key) => (
-                    <FormField
-                      key={key}
-                      id={key}
-                      label={`${ROLE_LABEL} ${key === "firstName" ? "first" : "last"} name`}
-                    >
-                      <Input id={key} name={key} value={form[key]} onChange={onInput} required />
-                    </FormField>
-                  ))}
-                </div>
-                <FormField id="email" label="Email address">
-                  <Input
-                    id="email"
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(save)} className="flex flex-col gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-xl">Personal information</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-5">
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    {(["firstName", "lastName"] as const).map((key) => (
+                      <TextField
+                        key={key}
+                        control={form.control}
+                        name={key}
+                        label={`${ROLE_LABEL} ${key === "firstName" ? "first" : "last"} name`}
+                        required
+                      />
+                    ))}
+                  </div>
+                  <TextField
+                    control={form.control}
                     name="email"
+                    label="Email address"
                     type="email"
-                    value={form.email}
-                    onChange={onInput}
                     required
                   />
-                </FormField>
-                {!isInstructor && (
-                  <FormField id="age" label={`${ROLE_LABEL} age`}>
-                    <Input
-                      id="age"
+                  {!isInstructor && (
+                    <TextField
+                      control={form.control}
                       name="age"
+                      label={`${ROLE_LABEL} age`}
                       type="number"
                       min="3"
                       max="100"
-                      value={form.age}
-                      onChange={onInput}
                       placeholder="Enter age"
                       className="sm:max-w-40"
                     />
-                  </FormField>
-                )}
-              </CardContent>
-            </Card>
+                  )}
+                </CardContent>
+              </Card>
 
-            {isInstructor ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-xl">About you</CardTitle>
-                  <CardDescription className="text-base">
-                    Tell families about your teaching experience, approach, and any additional
-                    information that helps them understand your expertise.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-5">
-                  <Textarea
-                    id="bio"
-                    name="bio"
-                    aria-label="About you"
-                    value={form.bio}
-                    onChange={onInput}
-                    rows={6}
-                    placeholder="e.g., I'm a certified special education teacher with 10 years of experience working with neurodivergent children. I specialize in creating inclusive learning environments and adapting teaching methods to each student's unique needs..."
-                    className="min-h-40"
-                  />
-                  <CheckboxGrid
-                    name="expertise"
-                    legend="Your teaching specializations"
-                    hint="What neurodiversity areas do you specialize in or have experience teaching?"
-                    options={NEURODIVERSITY}
-                    selected={form.expertise}
-                    onToggle={toggle("expertise")}
-                  />
-                  {form.expertise.includes("other") && (
-                    <FormField id="otherExpertise" label="Please specify other expertise">
-                      <Input
-                        id="otherExpertise"
+              {isInstructor ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-xl">About you</CardTitle>
+                    <CardDescription className="text-base">
+                      Tell families about your teaching experience, approach, and any additional
+                      information that helps them understand your expertise.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-5">
+                    <FormField
+                      control={form.control}
+                      name="bio"
+                      render={({ field }) => (
+                        <Textarea
+                          {...field}
+                          aria-label="About you"
+                          rows={6}
+                          placeholder="e.g., I'm a certified special education teacher with 10 years of experience working with neurodivergent children. I specialize in creating inclusive learning environments and adapting teaching methods to each student's unique needs..."
+                          className="min-h-40"
+                        />
+                      )}
+                    />
+                    {checkboxes("expertise", {
+                      name: "expertise",
+                      legend: "Your teaching specializations",
+                      hint: "What neurodiversity areas do you specialize in or have experience teaching?",
+                      options: NEURODIVERSITY,
+                    })}
+                    {current.expertise.includes("other") && (
+                      <TextField
+                        control={form.control}
                         name="otherExpertise"
-                        value={form.otherExpertise}
-                        onChange={onInput}
+                        label="Please specify other expertise"
                         placeholder="e.g., Sensory processing disorder"
                       />
-                    </FormField>
-                  )}
-                </CardContent>
-              </Card>
-            ) : (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-xl">About the student/instructor</CardTitle>
-                  <CardDescription className="text-base">
-                    Tell us about the student/instructor, their learning goals, and any additional
-                    information that helps support them better.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-5">
-                  <Textarea
-                    id="bio"
-                    name="bio"
-                    aria-label="About the student/instructor"
-                    value={form.bio}
-                    onChange={onInput}
-                    rows={4}
-                    placeholder="e.g., I love art and music, and I'm excited to learn new things. I learn best with visual aids and hands-on activities..."
-                    className="min-h-32"
-                  />
-                  <CheckboxGrid
-                    name="interests"
-                    legend={`${ROLE_LABEL} interests`}
-                    hint="What topics or activities does the student/instructor enjoy?"
-                    options={INTERESTS}
-                    selected={form.interests}
-                    onToggle={toggle("interests")}
-                  />
-                  {form.interests.includes("other") && (
-                    <FormField id="otherInterest" label="Please specify other interest">
-                      <Input
-                        id="otherInterest"
+                    )}
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-xl">About the student/instructor</CardTitle>
+                    <CardDescription className="text-base">
+                      Tell us about the student/instructor, their learning goals, and any additional
+                      information that helps support them better.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-5">
+                    <FormField
+                      control={form.control}
+                      name="bio"
+                      render={({ field }) => (
+                        <Textarea
+                          {...field}
+                          aria-label="About the student/instructor"
+                          rows={4}
+                          placeholder="e.g., I love art and music, and I'm excited to learn new things. I learn best with visual aids and hands-on activities..."
+                          className="min-h-32"
+                        />
+                      )}
+                    />
+                    {checkboxes("interests", {
+                      name: "interests",
+                      legend: `${ROLE_LABEL} interests`,
+                      hint: "What topics or activities does the student/instructor enjoy?",
+                      options: INTERESTS,
+                    })}
+                    {current.interests.includes("other") && (
+                      <TextField
+                        control={form.control}
                         name="otherInterest"
-                        value={form.otherInterest}
-                        onChange={onInput}
+                        label="Please specify other interest"
                         placeholder="e.g., Robotics, photography"
                       />
-                    </FormField>
-                  )}
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-xl">{ROLE_LABEL} unique mind</CardTitle>
+                  <CardDescription className="text-base">
+                    {isInstructor
+                      ? "Share what makes your mind unique to help students understand your teaching approach and create a more inclusive learning environment. This information is visible to enrolled students."
+                      : "Help us understand what makes the student's/instructor's mind unique so we can provide the best support. This information is private and only shared with enrolled course members."}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {checkboxes("neurodiversityProfile", {
+                    name: "neurodiversity",
+                    legend:
+                      "What's unique about the student's/instructor's mind? (select all that apply)",
+                    options: NEURODIVERSITY,
+                  })}
                 </CardContent>
               </Card>
-            )}
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-xl">{ROLE_LABEL} unique mind</CardTitle>
-                <CardDescription className="text-base">
-                  {isInstructor
-                    ? "Share what makes your mind unique to help students understand your teaching approach and create a more inclusive learning environment. This information is visible to enrolled students."
-                    : "Help us understand what makes the student's/instructor's mind unique so we can provide the best support. This information is private and only shared with enrolled course members."}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <CheckboxGrid
-                  name="neurodiversity"
-                  legend="What's unique about the student's/instructor's mind? (select all that apply)"
-                  options={NEURODIVERSITY}
-                  selected={form.neurodiversityProfile}
-                  onToggle={toggle("neurodiversityProfile")}
-                />
-              </CardContent>
-            </Card>
-
-            {hasChanges && (
-              <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-border bg-background px-4 py-3 sm:static sm:mx-0 sm:flex-row sm:justify-end sm:border-0 sm:px-0">
-                <Button type="button" variant="outline" onClick={() => setDraft(null)}>
-                  Cancel
-                </Button>
-                <Button type="submit">Save changes</Button>
-              </div>
-            )}
-          </form>
+              {hasChanges && (
+                <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-border bg-background px-4 py-3 sm:static sm:mx-0 sm:flex-row sm:justify-end sm:border-0 sm:px-0">
+                  <Button type="button" variant="outline" onClick={() => discard(original)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" isLoading={update.isPending}>
+                    Save changes
+                  </Button>
+                </div>
+              )}
+            </form>
+          </Form>
         </TabsContent>
 
         <TabsContent value="account" className="mt-4 flex flex-col gap-6">

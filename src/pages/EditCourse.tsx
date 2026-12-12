@@ -1,47 +1,37 @@
-import { useState, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { useCourseForEdit, useUpdateCourse } from "@/apis/teaching";
-import { FormField } from "@/components/common/FormField";
 import {
   CourseBasicsFields,
+  DaysField,
   FIELD_GRID,
-  FormError,
-  DayPicker,
   FormActions,
+  FormError,
   RadioField,
   SelectField,
-  type Change,
+  TextField,
+  TimeField,
 } from "@/components/CourseForm";
-import TimeInput from "@/components/TimeInput";
 import { PageContainer, PageHeader, PageTitle } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { COURSE_TYPES, TIMEZONES } from "@/lib/courseForm";
+import { editCourseSchema, type EditCourseValues } from "@/schema/course";
 import type { getCourseById } from "@/services/courseService";
-
-type Form = {
-  title: string;
-  description: string;
-  category: string;
-  ageGroup: string;
-  courseType: string;
-  sessionDuration: string | number;
-  sessionTime: string;
-  timezone: string;
-  enrollmentLimit: string | number;
-  meetingLink: string;
-  startDate: string;
-  repeatEvery: string | number;
-  repeatUnit: string;
-  selectedDays: string[];
-  endDate: string;
-  hasEndDate: boolean;
-};
 
 const REPEAT_UNITS: [string, string][] = [
   ["day", "Day(s)"],
@@ -49,19 +39,9 @@ const REPEAT_UNITS: [string, string][] = [
   ["month", "Month(s)"],
 ];
 
-function badLink(link: string) {
-  if (!link.trim()) return "";
-  try {
-    new URL(link);
-  } catch {
-    return "Please enter a valid meeting link URL (e.g., https://zoom.us/j/...)";
-  }
-  return /^https?:\/\//.test(link) ? "" : "Meeting link must start with http:// or https://";
-}
-
 type Course = Awaited<ReturnType<typeof getCourseById>>;
 
-const toForm = (c: Course): Form => ({
+const toForm = (c: Course): EditCourseValues => ({
   title: c.title || "",
   description: c.description || "",
   category: c.category || "performing-arts",
@@ -126,44 +106,43 @@ export default function EditCourse() {
   return <EditForm course={course} userId={user.id} />;
 }
 
-// state is seeded once, refetches leave what's being typed alone
+// defaults are read once, refetches leave what's being typed alone
 function EditForm({ course, userId }: { course: Course; userId: string }) {
   const { id: courseId } = course;
   const navigate = useNavigate();
   const update = useUpdateCourse(courseId);
-  const [form, setForm] = useState(() => toForm(course));
-  const [invalid, setInvalid] = useState("");
+  const [defaults] = useState(() => toForm(course));
+  const form = useForm<EditCourseValues>({
+    resolver: zodResolver(editCourseSchema),
+    defaultValues: defaults,
+  });
+  const [courseType, repeatUnit, startDate, hasEndDate] = useWatch({
+    control: form.control,
+    name: ["courseType", "repeatUnit", "startDate", "hasEndDate"],
+  });
   const error =
-    invalid ||
-    (update.error && (update.error.message || "Failed to update course. Please try again."));
+    update.error && (update.error.message || "Failed to update course. Please try again.");
 
-  const change: Change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const submit = form.handleSubmit((values) => {
     update.reset();
-    const linkError = badLink(form.meetingLink);
-    setInvalid(linkError);
-    if (linkError) return;
-
     const updates = {
-      title: form.title,
-      description: form.description,
-      category: form.category,
-      age_group: form.ageGroup,
-      course_type: form.courseType,
-      session_duration: form.sessionDuration,
-      enrollment_limit: form.enrollmentLimit,
-      meeting_link: form.meetingLink,
-      timezone: form.timezone,
-      start_date: form.startDate,
-      session_time: form.sessionTime,
-      selected_days: form.selectedDays,
-      has_end_date: form.hasEndDate,
-      end_date: form.endDate,
+      title: values.title,
+      description: values.description,
+      category: values.category,
+      age_group: values.ageGroup,
+      course_type: values.courseType,
+      session_duration: values.sessionDuration,
+      enrollment_limit: values.enrollmentLimit,
+      meeting_link: values.meetingLink,
+      timezone: values.timezone,
+      start_date: values.startDate,
+      session_time: values.sessionTime,
+      selected_days: values.selectedDays,
+      has_end_date: values.hasEndDate,
+      end_date: values.endDate,
     };
     update.mutate({ updates, userId }, { onSuccess: () => navigate(`/courses/${courseId}`) });
-  };
+  });
 
   return (
     <PageContainer narrow>
@@ -172,150 +151,119 @@ function EditForm({ course, userId }: { course: Course; userId: string }) {
       </PageHeader>
       {error && <FormError>{error}</FormError>}
 
-      <form onSubmit={submit} className="flex flex-col gap-6">
-        <CourseBasicsFields form={form} change={change} />
-        <RadioField
-          name="courseType"
-          label="Course type *"
-          value={form.courseType}
-          options={COURSE_TYPES}
-          onChange={change}
-        />
+      <Form {...form}>
+        <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+          <CourseBasicsFields />
+          <RadioField name="courseType" label="Course type *" options={COURSE_TYPES} />
 
-        {form.courseType === "one-on-one" && (
-          <p className="rounded-lg border border-border bg-muted p-3 text-sm">
-            Schedule individual sessions with each student after enrollment.
-          </p>
-        )}
+          {courseType === "one-on-one" && (
+            <p className="rounded-lg border border-border bg-muted p-3 text-sm">
+              Schedule individual sessions with each student after enrollment.
+            </p>
+          )}
 
-        {form.courseType === "group" && (
-          <>
-            <h2 className="text-xl font-bold">Schedule</h2>
-            <div className={FIELD_GRID}>
-              <FormField label="Duration (min) *" id="sessionDuration">
-                <Input
-                  id="sessionDuration"
+          {courseType === "group" && (
+            <>
+              <h2 className="text-xl font-bold">Schedule</h2>
+              <div className={FIELD_GRID}>
+                <TextField
                   name="sessionDuration"
+                  label="Duration (min) *"
                   type="number"
-                  value={form.sessionDuration}
-                  onChange={change}
                   required
                   min="15"
                   step="15"
                   placeholder="60"
-                  className="h-10"
                 />
-              </FormField>
-              <FormField label="Time *" id="sessionTime">
-                <TimeInput name="sessionTime" value={form.sessionTime} onChange={change} required />
-              </FormField>
-              <SelectField
-                name="timezone"
-                label="Timezone *"
-                value={form.timezone}
-                options={TIMEZONES}
-                onChange={change}
-                hint="Students will see times in their local timezone"
-                required
-              />
-              <FormField label="Start date *" id="startDate">
-                <Input
-                  id="startDate"
-                  name="startDate"
-                  type="date"
-                  value={form.startDate}
-                  onChange={change}
-                  required
-                  className="h-10"
-                />
-              </FormField>
-              {form.hasEndDate && (
-                <FormField label="End date *" id="endDate">
-                  <Input
-                    id="endDate"
-                    name="endDate"
-                    type="date"
-                    value={form.endDate}
-                    onChange={change}
-                    min={form.startDate}
-                    required
-                    className="h-10"
-                  />
-                </FormField>
-              )}
-            </div>
-
-            <FormField label="Repeat every *" id="repeatEvery">
-              <div className="flex gap-2">
-                <Input
-                  id="repeatEvery"
-                  type="number"
-                  name="repeatEvery"
-                  value={form.repeatEvery}
-                  onChange={change}
-                  min="1"
-                  max="52"
-                  required
-                  className="h-10 w-20 shrink-0"
-                />
+                <TimeField name="sessionTime" label="Time *" required />
                 <SelectField
-                  name="repeatUnit"
-                  label="Unit"
-                  value={form.repeatUnit}
-                  options={REPEAT_UNITS}
-                  onChange={change}
+                  name="timezone"
+                  label="Timezone *"
+                  options={TIMEZONES}
+                  hint="Students will see times in their local timezone"
                   required
-                  className="flex-1 [&>label]:sr-only"
                 />
+                <TextField name="startDate" label="Start date *" type="date" required />
+                {hasEndDate && (
+                  <TextField
+                    name="endDate"
+                    label="End date *"
+                    type="date"
+                    min={startDate}
+                    required
+                  />
+                )}
               </div>
-            </FormField>
 
-            {form.repeatUnit === "week" && (
-              <FormField label="On these days *" id="days">
-                <DayPicker
-                  short
-                  selected={form.selectedDays}
-                  onChange={(selectedDays) => setForm({ ...form, selectedDays })}
-                />
-              </FormField>
-            )}
-
-            <div className="flex items-center gap-3">
-              <Checkbox
-                id="hasEndDate"
-                checked={form.hasEndDate}
-                onCheckedChange={(v) => setForm({ ...form, hasEndDate: v === true })}
+              <FormField
+                control={form.control}
+                name="repeatEvery"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Repeat every *</FormLabel>
+                    <div className="flex gap-2">
+                      <FormControl>
+                        <Input
+                          {...field}
+                          type="number"
+                          min="1"
+                          max="52"
+                          required
+                          className="h-10 w-20 shrink-0"
+                        />
+                      </FormControl>
+                      <SelectField
+                        name="repeatUnit"
+                        label="Unit"
+                        options={REPEAT_UNITS}
+                        required
+                        className="flex-1 [&>label]:sr-only"
+                      />
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-              <Label htmlFor="hasEndDate" className="font-normal">
-                Set an end date
-              </Label>
-            </div>
-          </>
-        )}
 
-        <FormField
-          label="Meeting link (optional)"
-          id="meetingLink"
-          hint="This link will be used for all sessions. You can add or update it later."
-        >
-          <Input
-            id="meetingLink"
+              {repeatUnit === "week" && (
+                <DaysField name="selectedDays" label="On these days *" short />
+              )}
+
+              <FormField
+                control={form.control}
+                name="hasEndDate"
+                render={({ field }) => (
+                  <FormItem className="flex-row items-center gap-3">
+                    <FormControl>
+                      <Checkbox
+                        ref={field.ref}
+                        checked={field.value}
+                        onCheckedChange={(v) => field.onChange(v === true)}
+                      />
+                    </FormControl>
+                    <FormLabel className="font-normal">Set an end date</FormLabel>
+                  </FormItem>
+                )}
+              />
+            </>
+          )}
+
+          <TextField
             name="meetingLink"
+            label="Meeting link (optional)"
+            hint="This link will be used for all sessions. You can add or update it later."
             type="url"
-            value={form.meetingLink}
-            onChange={change}
             placeholder="https://zoom.us/j/... or https://meet.google.com/..."
-            className="h-10"
           />
-        </FormField>
 
-        <FormActions
-          onCancel={() => navigate(-1)}
-          busy={update.isPending}
-          label="Update course"
-          busyLabel="Updating..."
-        />
-      </form>
+          <FormActions
+            onCancel={() => navigate(-1)}
+            busy={update.isPending}
+            label="Update course"
+            busyLabel="Updating..."
+          />
+        </form>
+      </Form>
     </PageContainer>
   );
 }

@@ -15,7 +15,7 @@ export default function CommunityForm({
   onSubmit,
   cancelTo,
   submitLabel,
-  submitDisabled,
+  isSubmitting,
   children,
 }: {
   back: { to: string; label: string };
@@ -25,7 +25,7 @@ export default function CommunityForm({
   onSubmit: (e: FormEvent) => void;
   cancelTo: string;
   submitLabel: string;
-  submitDisabled?: boolean;
+  isSubmitting?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -53,7 +53,7 @@ export default function CommunityForm({
             <Link to={cancelTo} className={cn(TEXT_LINK, "text-base")}>
               Cancel
             </Link>
-            <Button type="submit" disabled={submitDisabled} className={PILL}>
+            <Button type="submit" isLoading={isSubmitting} className={PILL}>
               {submitLabel}
             </Button>
           </div>

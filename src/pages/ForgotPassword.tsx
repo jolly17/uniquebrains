@@ -1,20 +1,24 @@
-import { useState, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
 
 import { AuthError, AuthField, AuthNote, AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
 import { resetPassword } from "@/lib/auth";
 import { PILL } from "@/lib/styles";
+import { forgotPasswordSchema, type ForgotPasswordValues } from "@/schema/auth";
 
 export default function ForgotPassword() {
-  const [email, setEmail] = useState("");
+  const form = useForm<ForgotPasswordValues>({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: { email: "" },
+  });
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [sentTo, setSentTo] = useState("");
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async ({ email }: ForgotPasswordValues) => {
     setError("");
-    setLoading(true);
     try {
       // App's PasswordRecoveryDetector looks for this when the email link lands on /
       localStorage.setItem("password_recovery_pending", "true");
@@ -23,22 +27,20 @@ export default function ForgotPassword() {
         localStorage.removeItem("password_recovery_pending");
         setError(resetError.message || "Failed to send reset email. Please try again.");
       } else {
-        setSuccess(true);
+        setSentTo(email);
       }
     } catch {
       setError("An unexpected error occurred. Please try again.");
-    } finally {
-      setLoading(false);
     }
   };
 
   const back = { text: "Remember your password?", label: "Sign in", to: "/login" };
 
-  if (success) {
+  if (sentTo) {
     return (
       <AuthShell title="Check your email" switchTo={back}>
         <AuthNote>
-          We've sent a password reset link to <strong>{email}</strong>. Click the link in the email
+          We've sent a password reset link to <strong>{sentTo}</strong>. Click the link in the email
           to reset your password. The link will expire in 1 hour. If you don't see the email, check
           your spam folder.
         </AuthNote>
@@ -46,8 +48,8 @@ export default function ForgotPassword() {
           variant="secondary"
           className={`${PILL} w-full`}
           onClick={() => {
-            setSuccess(false);
-            setEmail("");
+            setSentTo("");
+            form.reset();
           }}
         >
           Send another link
@@ -64,22 +66,23 @@ export default function ForgotPassword() {
     >
       <AuthError>{error}</AuthError>
 
-      <form onSubmit={submit} className="flex flex-col gap-5">
-        <AuthField
-          id="email"
-          label="Email address"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          placeholder="your@email.com"
-          autoFocus
-          autoComplete="email"
-        />
-        <Button type="submit" disabled={loading} className={PILL}>
-          {loading ? "Sending..." : "Send reset link"}
-        </Button>
-      </form>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(submit)} className="flex flex-col gap-5">
+          <AuthField
+            control={form.control}
+            name="email"
+            label="Email address"
+            type="email"
+            required
+            placeholder="your@email.com"
+            autoFocus
+            autoComplete="email"
+          />
+          <Button type="submit" isLoading={form.formState.isSubmitting} className={PILL}>
+            {form.formState.isSubmitting ? "Sending..." : "Send reset link"}
+          </Button>
+        </form>
+      </Form>
     </AuthShell>
   );
 }

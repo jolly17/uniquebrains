@@ -1,18 +1,23 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 
 import { AuthError, AuthField, AuthNote, AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
 import { updatePassword } from "@/lib/auth";
 import { PILL } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
+import { newPasswordSchema, type NewPasswordValues } from "@/schema/auth";
 
 export default function ResetPassword() {
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
+  const form = useForm<NewPasswordValues>({
+    resolver: zodResolver(newPasswordSchema),
+    defaultValues: { newPassword: "", confirmPassword: "" },
+  });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [ready, setReady] = useState(false);
   const [expired, setExpired] = useState(false);
   const navigate = useNavigate();
@@ -41,15 +46,10 @@ export default function ResetPassword() {
     };
   }, []);
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async ({ newPassword }: NewPasswordValues) => {
     setError("");
-    if (password !== confirm) return setError("Passwords do not match.");
-    if (password.length < 8) return setError("Password must be at least 8 characters long.");
-
-    setLoading(true);
     try {
-      const { error: updateError } = await updatePassword(password);
+      const { error: updateError } = await updatePassword(newPassword);
       if (updateError) {
         setError(updateError.message || "Failed to update password. Please try again.");
       } else {
@@ -58,8 +58,6 @@ export default function ResetPassword() {
       }
     } catch {
       setError("An unexpected error occurred. Please try again.");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -107,34 +105,37 @@ export default function ResetPassword() {
     >
       <AuthError>{error}</AuthError>
 
-      <form onSubmit={submit} className="flex flex-col gap-5">
-        <AuthField
-          id="newPassword"
-          label="New password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          placeholder="••••••••"
-          minLength={8}
-          autoFocus
-          autoComplete="new-password"
-        />
-        <AuthField
-          id="confirmPassword"
-          label="Confirm new password"
-          type="password"
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-          required
-          placeholder="••••••••"
-          minLength={8}
-          autoComplete="new-password"
-        />
-        <Button type="submit" disabled={loading} className={PILL}>
-          {loading ? "Updating..." : "Reset password"}
-        </Button>
-      </form>
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(submit, () => setError(""))}
+          className="flex flex-col gap-5"
+        >
+          <AuthField
+            control={form.control}
+            name="newPassword"
+            label="New password"
+            type="password"
+            required
+            placeholder="••••••••"
+            minLength={8}
+            autoFocus
+            autoComplete="new-password"
+          />
+          <AuthField
+            control={form.control}
+            name="confirmPassword"
+            label="Confirm new password"
+            type="password"
+            required
+            placeholder="••••••••"
+            minLength={8}
+            autoComplete="new-password"
+          />
+          <Button type="submit" isLoading={form.formState.isSubmitting} className={PILL}>
+            {form.formState.isSubmitting ? "Updating..." : "Reset password"}
+          </Button>
+        </form>
+      </Form>
     </AuthShell>
   );
 }

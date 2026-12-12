@@ -1,40 +1,41 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { AuthError, AuthField, AuthNote, AuthShell, Divider } from "@/components/AuthShell";
 import { Button } from "@/components/ui/button";
+import { Form, FormField } from "@/components/ui/form";
 import { OAuthButton } from "@/components/OAuthButton";
-import { RolePicker, type Role } from "@/components/RolePicker";
+import { RolePicker } from "@/components/RolePicker";
 import { useAuth } from "@/context/AuthContext";
 import { PILL } from "@/lib/styles";
+import { registerSchema, type RegisterValues } from "@/schema/auth";
 
 export default function Register() {
   const [params] = useSearchParams();
-  const [form, setForm] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-    role: (params.get("role") === "instructor" ? "instructor" : "student") as Role,
+  const form = useForm<RegisterValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+      role: params.get("role") === "instructor" ? "instructor" : "student",
+    },
   });
+  const [email, role] = useWatch({ control: form.control, name: ["email", "role"] });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [step, setStep] = useState(0);
   const { register } = useAuth();
 
-  const change = (e: ChangeEvent<HTMLInputElement>) =>
-    setForm({ ...form, [e.target.name]: e.target.value });
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async (values: RegisterValues) => {
     setError("");
-    if (!form.firstName.trim()) return setError("First name is required");
-    if (!form.lastName.trim()) return setError("Last name is required");
-    if (form.password !== form.confirmPassword) return setError("Passwords do not match");
     if (step === 0) return setStep(1);
     try {
-      const result = await register(form);
+      const result = await register(values);
       if (result.error) setError("Registration failed: " + result.error.message);
       else setSuccess(true);
     } catch {
@@ -42,13 +43,17 @@ export default function Register() {
     }
   };
 
-  const field = (name: keyof typeof form, label: string, type = "text", autoComplete?: string) => (
+  const field = (
+    name: Exclude<keyof RegisterValues, "role">,
+    label: string,
+    type = "text",
+    autoComplete?: string,
+  ) => (
     <AuthField
-      id={name}
+      control={form.control}
+      name={name}
       label={label}
       type={type}
-      value={form[name]}
-      onChange={change}
       required
       autoComplete={autoComplete}
     />
@@ -58,8 +63,8 @@ export default function Register() {
     return (
       <AuthShell title="Check your email" step={2}>
         <AuthNote>
-          We've sent a confirmation email to <strong>{form.email}</strong>. Please click the link in
-          the email to verify your account. Once verified, you can log in and complete your profile
+          We've sent a confirmation email to <strong>{email}</strong>. Please click the link in the
+          email to verify your account. Once verified, you can log in and complete your profile
           setup!
         </AuthNote>
         <Button asChild className={`${PILL} w-full`}>
@@ -94,32 +99,41 @@ export default function Register() {
         </>
       )}
 
-      <form onSubmit={submit} className="flex flex-col gap-5">
-        {step === 1 && (
-          <RolePicker value={form.role} onChange={(role) => setForm({ ...form, role })} />
-        )}
-        <div className={step === 0 ? "contents" : "hidden"}>
-          <div className="grid gap-5 sm:grid-cols-2">
-            {field("firstName", "First name", "text", "given-name")}
-            {field("lastName", "Last name", "text", "family-name")}
-          </div>
-          {field("email", "Email", "email", "email")}
-          <div className="grid gap-5 sm:grid-cols-2">
-            {field("password", "Password", "password", "new-password")}
-            {field("confirmPassword", "Confirm password", "password", "new-password")}
-          </div>
-        </div>
-        <div className="flex items-center gap-6">
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(submit, () => setError(""))}
+          className="flex flex-col gap-5"
+        >
           {step === 1 && (
-            <Button type="button" variant="link" onClick={() => setStep(0)}>
-              Back
-            </Button>
+            <FormField
+              control={form.control}
+              name="role"
+              render={({ field }) => <RolePicker value={field.value} onChange={field.onChange} />}
+            />
           )}
-          <Button type="submit" className={PILL}>
-            {step === 0 ? "Next" : `Continue as ${form.role}`}
-          </Button>
-        </div>
-      </form>
+          <div className={step === 0 ? "contents" : "hidden"}>
+            <div className="grid gap-5 sm:grid-cols-2">
+              {field("firstName", "First name", "text", "given-name")}
+              {field("lastName", "Last name", "text", "family-name")}
+            </div>
+            {field("email", "Email", "email", "email")}
+            <div className="grid gap-5 sm:grid-cols-2">
+              {field("password", "Password", "password", "new-password")}
+              {field("confirmPassword", "Confirm password", "password", "new-password")}
+            </div>
+          </div>
+          <div className="flex items-center gap-6">
+            {step === 1 && (
+              <Button type="button" variant="link" onClick={() => setStep(0)}>
+                Back
+              </Button>
+            )}
+            <Button type="submit" isLoading={form.formState.isSubmitting} className={PILL}>
+              {step === 0 ? "Next" : `Continue as ${role}`}
+            </Button>
+          </div>
+        </form>
+      </Form>
     </AuthShell>
   );
 }

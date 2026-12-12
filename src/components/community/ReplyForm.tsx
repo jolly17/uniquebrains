@@ -1,11 +1,20 @@
-import { useState, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { PILL, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { replySchema, type ReplyValues } from "@/schema/community";
 
 export function ReplyForm({
   label,
@@ -24,50 +33,77 @@ export function ReplyForm({
   onSubmit: (content: string, anonymous: boolean, reset: () => void) => void;
   onCancel?: () => void;
 }) {
-  const [content, setContent] = useState("");
-  const [anonymous, setAnonymous] = useState(false);
+  const form = useForm<ReplyValues>({
+    resolver: zodResolver(replySchema),
+    defaultValues: { content: "", anonymous: false },
+  });
+  const content = useWatch({ control: form.control, name: "content" });
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!content.trim()) return;
-    onSubmit(content.trim(), anonymous, () => {
-      setContent("");
-      setAnonymous(false);
-    });
-  };
+  const submit = ({ content, anonymous }: ReplyValues) =>
+    onSubmit(content, anonymous, () => form.reset());
 
   return (
-    <form onSubmit={submit} className="space-y-3">
-      <Textarea
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-        rows={rows}
-        required
-        aria-label={label}
-        placeholder={placeholder}
-        className="bg-card text-base md:text-base"
-      />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Label className="gap-2 text-base font-normal">
-          <Checkbox checked={anonymous} onCheckedChange={(v) => setAnonymous(v === true)} />
-          Post anonymously
-        </Label>
-        <div className="flex items-center gap-4">
-          {onCancel && (
-            <Button
-              type="button"
-              variant="link"
-              className={cn(TEXT_LINK, "p-0 text-base")}
-              onClick={onCancel}
-            >
-              Cancel
-            </Button>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(submit)} className="space-y-3">
+        <FormField
+          control={form.control}
+          name="content"
+          render={({ field }) => (
+            <FormItem>
+              <FormControl>
+                <Textarea
+                  {...field}
+                  rows={rows}
+                  required
+                  aria-label={label}
+                  placeholder={placeholder}
+                  className="bg-card text-base md:text-base"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
           )}
-          <Button type="submit" disabled={pending || !content.trim()} className={cn(PILL, "py-2")}>
-            {pending ? "Posting..." : submitLabel}
-          </Button>
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <FormField
+            control={form.control}
+            name="anonymous"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="gap-2 text-base font-normal">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(v) => field.onChange(v === true)}
+                    />
+                  </FormControl>
+                  Post anonymously
+                </FormLabel>
+              </FormItem>
+            )}
+          />
+          <div className="flex items-center gap-4">
+            {onCancel && (
+              <Button
+                type="button"
+                variant="link"
+                className={cn(TEXT_LINK, "p-0 text-base")}
+                onClick={onCancel}
+              >
+                Cancel
+              </Button>
+            )}
+            <Button
+              type="submit"
+              isLoading={pending}
+              disabled={!content.trim()}
+              className={cn(PILL, "py-2")}
+            >
+              {pending ? "Posting..." : submitLabel}
+            </Button>
+          </div>
         </div>
-      </div>
-    </form>
+      </form>
+    </Form>
   );
 }

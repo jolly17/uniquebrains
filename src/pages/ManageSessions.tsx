@@ -1,6 +1,7 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
-import { toast } from "sonner";
 
 import { useCourse } from "@/apis/courses";
 import {
@@ -13,10 +14,8 @@ import {
   type Session,
 } from "@/apis/teaching";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
-import { FormField } from "@/components/common/FormField";
-import { FIELD_GRID } from "@/components/CourseForm";
+import { FIELD_GRID, TextField, TimeField } from "@/components/CourseForm";
 import InfoBanner from "@/components/InfoBanner";
-import TimeInput from "@/components/TimeInput";
 import { Badge } from "@/components/ui/badge";
 import { PageContainer } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -27,11 +26,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Form } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { CARD, HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import {
+  newSessionSchema,
+  sessionEditSchema,
+  type NewSessionValues,
+  type SessionEditValues,
+} from "@/schema/session";
 import { DAY_NAMES } from "@/services/sessionService";
 
 type Course = {
@@ -61,10 +66,16 @@ export default function ManageSessions() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [editing, setEditing] = useState<string | null>(null);
-  const [edit, setEdit] = useState({ title: "", date: "", time: "", duration: "60" });
+  const editForm = useForm<SessionEditValues>({
+    resolver: zodResolver(sessionEditSchema),
+    defaultValues: { title: "", date: "", time: "", duration: "60" },
+  });
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [draft, setDraft] = useState({ date: "", time: "", topic: "" });
+  const newForm = useForm<NewSessionValues>({
+    resolver: zodResolver(newSessionSchema),
+    defaultValues: { date: "", time: "", topic: "" },
+  });
 
   const courseQuery = useCourse(courseId);
   const sessionsQuery = useCourseSessions(courseId, user?.id);
@@ -132,7 +143,7 @@ export default function ManageSessions() {
   const startEdit = (s: Session) => {
     const at = new Date(s.session_date);
     setEditing(s.id);
-    setEdit({
+    editForm.reset({
       title: s.title || "",
       date: isoDay(at),
       time: at.toTimeString().slice(0, 5),
@@ -140,23 +151,21 @@ export default function ManageSessions() {
     });
   };
 
-  const saveEdit = (id: string) => {
-    // an empty date or time can't become a timestamp
-    const at = new Date(`${edit.date}T${edit.time}`);
-    if (Number.isNaN(+at)) return toast.error("Failed to update session");
-    const updates = {
-      title: edit.title,
-      session_date: at.toISOString(),
-      duration_minutes: parseInt(edit.duration),
-    };
-    update.mutate({ id, updates }, { onSuccess: () => setEditing(null) });
-  };
+  const saveEdit = (id: string) =>
+    editForm.handleSubmit((edit) => {
+      const updates = {
+        title: edit.title,
+        session_date: new Date(`${edit.date}T${edit.time}`).toISOString(),
+        duration_minutes: parseInt(edit.duration),
+      };
+      update.mutate({ id, updates }, { onSuccess: () => setEditing(null) });
+    })();
 
   const openCreate = () => {
     // prefill with the next course day after the last session
     const last = [...sessions].sort(byDate).at(-1);
     const from = last ? new Date(+new Date(last.session_date) + 86_400_000) : new Date();
-    setDraft({
+    newForm.reset({
       date: nextCourseDay(course.selected_days ?? [], from),
       time: course.session_time || "",
       topic: "",
@@ -164,8 +173,7 @@ export default function ManageSessions() {
     setCreating(true);
   };
 
-  const create = () => {
-    if (!draft.date || !draft.time) return toast.error("Please fill in date and time");
+  const create = newForm.handleSubmit((draft) => {
     creation.mutate(
       {
         title: draft.topic || "Session",
@@ -176,7 +184,7 @@ export default function ManageSessions() {
       },
       { onSuccess: () => setCreating(false) },
     );
-  };
+  });
 
   return (
     <PageContainer>
@@ -218,60 +226,46 @@ export default function ManageSessions() {
 
                 <div className="flex min-w-0 flex-1 items-center">
                   {editing === s.id ? (
-                    <div className="flex w-full flex-col gap-4">
-                      <Input
-                        type="text"
-                        value={edit.title}
-                        onChange={(e) => setEdit({ ...edit, title: e.target.value })}
-                        placeholder="Enter session topic..."
-                        aria-label="Session topic"
-                        autoFocus
-                        className="h-10 min-w-0"
-                      />
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                        <Input
-                          type="date"
-                          value={edit.date}
-                          onChange={(e) => setEdit({ ...edit, date: e.target.value })}
-                          aria-label="Date"
-                          className="h-10 min-w-0"
+                    <Form {...editForm}>
+                      <div className="flex w-full flex-col gap-4">
+                        <TextField
+                          name="title"
+                          placeholder="Enter session topic..."
+                          aria-label="Session topic"
+                          autoFocus
                         />
-                        <Input
-                          type="time"
-                          value={edit.time}
-                          onChange={(e) => setEdit({ ...edit, time: e.target.value })}
-                          aria-label="Time"
-                          className="h-10 min-w-0"
-                        />
-                        <Input
-                          type="number"
-                          value={edit.duration}
-                          onChange={(e) => setEdit({ ...edit, duration: e.target.value })}
-                          placeholder="Duration (min)"
-                          aria-label="Duration in minutes"
-                          min="15"
-                          step="15"
-                          className="h-10 min-w-0"
-                        />
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                          <TextField name="date" type="date" aria-label="Date" />
+                          <TextField name="time" type="time" aria-label="Time" />
+                          <TextField
+                            name="duration"
+                            type="number"
+                            placeholder="Duration (min)"
+                            aria-label="Duration in minutes"
+                            min="15"
+                            step="15"
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            onClick={() => saveEdit(s.id)}
+                            isLoading={update.isPending}
+                            className="flex-1 sm:flex-none"
+                          >
+                            Save
+                          </Button>
+                          <Button
+                            type="button"
+                            onClick={() => setEditing(null)}
+                            variant="outline"
+                            className="flex-1 sm:flex-none"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
                       </div>
-                      <div className="flex gap-2">
-                        <Button
-                          type="button"
-                          onClick={() => saveEdit(s.id)}
-                          className="flex-1 sm:flex-none"
-                        >
-                          Save
-                        </Button>
-                        <Button
-                          type="button"
-                          onClick={() => setEditing(null)}
-                          variant="outline"
-                          className="flex-1 sm:flex-none"
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    </div>
+                    </Form>
                   ) : (
                     <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-center">
                       <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
@@ -322,36 +316,24 @@ export default function ManageSessions() {
           </DialogHeader>
 
           <div className="flex flex-col gap-5">
-            <div className={FIELD_GRID}>
-              <FormField label="Date *" id="date" hint="Prefilled based on course schedule">
-                <Input
-                  id="date"
+            <Form {...newForm}>
+              <div className={FIELD_GRID}>
+                <TextField
+                  name="date"
+                  label="Date *"
+                  hint="Prefilled based on course schedule"
                   type="date"
-                  value={draft.date}
-                  onChange={(e) => setDraft({ ...draft, date: e.target.value })}
                   min={isoDay(new Date())}
-                  className="h-10"
                 />
-              </FormField>
-              <FormField label="Time *" id="time" hint="Prefilled from course schedule">
-                <TimeInput
-                  name="time"
-                  value={draft.time}
-                  onChange={(e) => setDraft({ ...draft, time: e.target.value })}
-                />
-              </FormField>
-            </div>
+                <TimeField name="time" label="Time *" hint="Prefilled from course schedule" />
+              </div>
 
-            <FormField label="Session topic (optional)" id="topic">
-              <Input
-                id="topic"
-                type="text"
-                value={draft.topic}
-                onChange={(e) => setDraft({ ...draft, topic: e.target.value })}
+              <TextField
+                name="topic"
+                label="Session topic (optional)"
                 placeholder="e.g., Review scales and introduce new piece"
-                className="h-10"
               />
-            </FormField>
+            </Form>
 
             <InfoBanner icon>
               This session will be visible to all enrolled students. Meeting link will use the
@@ -363,7 +345,7 @@ export default function ManageSessions() {
             <Button type="button" onClick={() => setCreating(false)} variant="outline">
               Cancel
             </Button>
-            <Button type="button" onClick={create}>
+            <Button type="button" onClick={create} isLoading={creation.isPending}>
               Create session
             </Button>
           </DialogFooter>

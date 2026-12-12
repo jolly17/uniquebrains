@@ -52,7 +52,7 @@ export function FormDialog({
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
               Cancel
             </Button>
-            <Button type="submit" disabled={busy || submitDisabled}>
+            <Button type="submit" isLoading={busy} disabled={submitDisabled}>
               {busy ? busyLabel : submitLabel}
             </Button>
           </DialogFooter>

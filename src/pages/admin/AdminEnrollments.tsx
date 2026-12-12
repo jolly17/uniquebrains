@@ -1,5 +1,7 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { Mail } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
 
 import {
   useAdminBanner,
@@ -10,15 +12,23 @@ import {
 import { ADMIN_CARD, ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import { FormDialog } from "@/components/common/FormDialog";
-import { FormField } from "@/components/common/FormField";
 import { StatusBadge, type Tone } from "@/components/common/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { bulkEmailSchema, type BulkEmailValues } from "@/schema/admin";
 
 type Enrollment = Row & {
   id: string;
@@ -102,8 +112,11 @@ export default function AdminEnrollments() {
     "Failed to load enrollments",
   );
   const [emailCourse, setEmailCourse] = useState<string | null>(null);
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
+  const emailForm = useForm<BulkEmailValues>({
+    resolver: zodResolver(bulkEmailSchema),
+    defaultValues: { subject: "", message: "" },
+  });
+  const [subject, message] = useWatch({ control: emailForm.control, name: ["subject", "message"] });
   const [changing, setChanging] = useState<Enrollment | null>(null);
   const [newStatus, setNewStatus] = useState("");
   const enrollments = (data ?? []) as Enrollment[];
@@ -134,9 +147,7 @@ export default function AdminEnrollments() {
     },
   ];
 
-  const sendEmail = async () => {
-    if (!subject.trim() || !message.trim())
-      return setError("Please fill in both subject and message");
+  const sendEmail = async ({ subject, message }: BulkEmailValues) => {
     setError("");
     try {
       const courseId = inCourse(emailCourse)[0]?.course_id;
@@ -153,8 +164,7 @@ export default function AdminEnrollments() {
         return;
       }
       flash(`Successfully sent email to ${result.emailsSent} students!`);
-      setSubject("");
-      setMessage("");
+      emailForm.reset();
       setTimeout(() => setEmailCourse(null), 1500);
     } catch {
       setError("Failed to send emails. Please try again.");
@@ -277,41 +287,55 @@ export default function AdminEnrollments() {
       )}
 
       {emailCourse !== null && (
-        <FormDialog
-          title="Email all students"
-          busy={sending}
-          busyLabel="Sending..."
-          submitLabel="Send email"
-          submitDisabled={!subject.trim() || !message.trim()}
-          onClose={() => setEmailCourse(null)}
-          onSubmit={sendEmail}
-        >
-          <div className={INFO}>
-            <strong>Course:</strong> {emailCourse}
-            <br />
-            <strong>Recipients:</strong>{" "}
-            {inCourse(emailCourse).filter((e) => e.student_email).length} students
-          </div>
-          <FormField id="email-subject" label="Subject">
-            <Input
-              id="email-subject"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              placeholder="Enter email subject"
-              disabled={sending}
+        <Form {...emailForm}>
+          <FormDialog
+            title="Email all students"
+            busy={sending}
+            busyLabel="Sending..."
+            submitLabel="Send email"
+            submitDisabled={!subject.trim() || !message.trim()}
+            onClose={() => setEmailCourse(null)}
+            onSubmit={emailForm.handleSubmit(sendEmail)}
+          >
+            <div className={INFO}>
+              <strong>Course:</strong> {emailCourse}
+              <br />
+              <strong>Recipients:</strong>{" "}
+              {inCourse(emailCourse).filter((e) => e.student_email).length} students
+            </div>
+            <FormField
+              control={emailForm.control}
+              name="subject"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Subject</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="Enter email subject" disabled={sending} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </FormField>
-          <FormField id="email-message" label="Message">
-            <Textarea
-              id="email-message"
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Enter your message to students..."
-              rows={8}
-              disabled={sending}
+            <FormField
+              control={emailForm.control}
+              name="message"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Message</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      placeholder="Enter your message to students..."
+                      rows={8}
+                      disabled={sending}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </FormField>
-        </FormDialog>
+          </FormDialog>
+        </Form>
       )}
     </div>
   );

@@ -41,7 +41,7 @@ export function ConfirmDialog({
           <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
             Cancel
           </Button>
-          <Button type="button" variant="destructive" onClick={onConfirm} disabled={busy}>
+          <Button type="button" variant="destructive" onClick={onConfirm} isLoading={busy}>
             {busy ? busyLabel : confirmLabel}
           </Button>
         </AlertDialogFooter>

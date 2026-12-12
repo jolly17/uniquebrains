@@ -1,21 +1,22 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState, type ReactNode } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { useCreateCourse } from "@/apis/teaching";
 import BackButton from "@/components/BackButton";
-import { FormField } from "@/components/common/FormField";
 import {
   CourseBasicsFields,
+  DaysField,
   FIELD_GRID,
-  FormError,
-  DayPicker,
   FormActions,
+  FormError,
   RadioField,
   SelectField,
-  type Change,
+  TextField,
+  TimeField,
 } from "@/components/CourseForm";
-import TimeInput from "@/components/TimeInput";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -26,10 +27,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Form } from "@/components/ui/form";
 import { PageContainer, PageDescription, PageHeader, PageTitle } from "@/components/page";
 import { useAuth } from "@/context/AuthContext";
 import { DURATIONS, FREQUENCIES, TIMEZONES } from "@/lib/courseForm";
+import { createCourseSchema, type CreateCourseValues } from "@/schema/course";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -48,41 +50,44 @@ export default function CreateCourse() {
   const create = useCreateCourse();
   const [invalid, setInvalid] = useState("");
   const [askProfile, setAskProfile] = useState(false);
-  const [form, setForm] = useState({
-    title: "",
-    description: "",
-    category: "performing-arts",
-    ageGroup: "All ages",
-    // always group, a limit of 1 makes it one-on-one
-    courseType: "group",
-    sessionDuration: "",
-    sessionTime: "12:00",
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    enrollmentLimit: "",
-    startDate: "",
-    frequency: "weekly",
-    selectedDays: [] as string[],
-    endDate: "",
+  const form = useForm<CreateCourseValues>({
+    resolver: zodResolver(createCourseSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      category: "performing-arts",
+      ageGroup: "All ages",
+      // always group, a limit of 1 makes it one-on-one
+      courseType: "group",
+      sessionDuration: "",
+      sessionTime: "12:00",
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      enrollmentLimit: "",
+      startDate: "",
+      frequency: "weekly",
+      selectedDays: [],
+      endDate: "",
+    },
   });
-
-  const change: Change = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  const [startDate, frequency] = useWatch({
+    control: form.control,
+    name: ["startDate", "frequency"],
+  });
 
   const error =
     invalid ||
     (create.error && (create.error.message || "Failed to create course. Please try again."));
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const submit = form.handleSubmit((values) => {
     create.reset();
     if (!user) return setInvalid("You must be logged in to create a course");
-    if (!form.sessionTime) return setInvalid("Session time is required");
     setInvalid("");
 
     const input = {
-      ...form,
+      ...values,
       // every instructor gets one standing jitsi room
       meetingLink: `https://meet.jit.si/UB-${user.id.split("-")[0]}`,
-      endDate: form.endDate || null,
+      endDate: values.endDate || null,
     };
     create.mutate(
       { input, user },
@@ -94,7 +99,7 @@ export default function CreateCourse() {
         },
       },
     );
-  };
+  });
 
   return (
     <PageContainer narrow>
@@ -108,93 +113,64 @@ export default function CreateCourse() {
 
       {error && <FormError>{error}</FormError>}
 
-      <form onSubmit={submit} className="flex flex-col gap-6">
-        <Section title="Course information">
-          <CourseBasicsFields form={form} change={change} />
-        </Section>
+      <Form {...form}>
+        <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+          <Section title="Course information">
+            <CourseBasicsFields />
+          </Section>
 
-        <Section title="Schedule">
-          <div className={FIELD_GRID}>
-            <FormField label="Session time *" id="sessionTime">
-              <TimeInput name="sessionTime" value={form.sessionTime} onChange={change} required />
-            </FormField>
-            <SelectField
-              name="sessionDuration"
-              label="Duration *"
-              value={form.sessionDuration}
-              options={DURATIONS}
-              onChange={change}
-              placeholder="Select duration"
-              required
-            />
-            <SelectField
-              name="timezone"
-              label="Timezone *"
-              value={form.timezone}
-              options={TIMEZONES}
-              onChange={change}
-              hint="Students will see times in their local timezone"
-              required
-            />
-          </div>
-
-          <FormField label="Days *" id="days">
-            <DayPicker
-              selected={form.selectedDays}
-              onChange={(selectedDays) => setForm((f) => ({ ...f, selectedDays }))}
-            />
-          </FormField>
-
-          <RadioField
-            name="frequency"
-            label="Repeat every *"
-            value={form.frequency}
-            options={FREQUENCIES}
-            onChange={change}
-            hint={
-              form.frequency === "never"
-                ? "One session will be created for each selected day above."
-                : 'Choose "Never" for single-session workshops.'
-            }
-          />
-
-          <div className={FIELD_GRID}>
-            <FormField label="Start date *" id="startDate">
-              <Input
-                id="startDate"
-                name="startDate"
-                type="date"
-                value={form.startDate}
-                onChange={change}
+          <Section title="Schedule">
+            <div className={FIELD_GRID}>
+              <TimeField name="sessionTime" label="Session time *" required />
+              <SelectField
+                name="sessionDuration"
+                label="Duration *"
+                options={DURATIONS}
+                placeholder="Select duration"
                 required
-                className="h-10"
               />
-            </FormField>
-            <FormField
-              label="End date (optional)"
-              id="endDate"
-              hint="Leave empty for an ongoing course."
-            >
-              <Input
-                id="endDate"
-                name="endDate"
-                type="date"
-                value={form.endDate}
-                onChange={change}
-                min={form.startDate}
-                className="h-10"
+              <SelectField
+                name="timezone"
+                label="Timezone *"
+                options={TIMEZONES}
+                hint="Students will see times in their local timezone"
+                required
               />
-            </FormField>
-          </div>
-        </Section>
+            </div>
 
-        <FormActions
-          onCancel={() => navigate(-1)}
-          busy={create.isPending}
-          label="Create course"
-          busyLabel="Creating..."
-        />
-      </form>
+            <DaysField name="selectedDays" label="Days *" />
+
+            <RadioField
+              name="frequency"
+              label="Repeat every *"
+              options={FREQUENCIES}
+              hint={
+                frequency === "never"
+                  ? "One session will be created for each selected day above."
+                  : 'Choose "Never" for single-session workshops.'
+              }
+            />
+
+            <div className={FIELD_GRID}>
+              <TextField name="startDate" label="Start date *" type="date" required />
+              <TextField
+                name="endDate"
+                label="End date (optional)"
+                hint="Leave empty for an ongoing course."
+                type="date"
+                min={startDate}
+              />
+            </div>
+          </Section>
+
+          <FormActions
+            onCancel={() => navigate(-1)}
+            busy={create.isPending}
+            label="Create course"
+            busyLabel="Creating..."
+          />
+        </form>
+      </Form>
 
       <Dialog open={askProfile} onOpenChange={setAskProfile}>
         <DialogContent>

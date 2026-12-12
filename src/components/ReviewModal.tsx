@@ -1,15 +1,26 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Star } from "lucide-react";
+import type { ReactNode } from "react";
+import { useForm, useWatch } from "react-hook-form";
 
 import { useSubmitReview } from "@/apis/care";
 import { useFullName } from "@/apis/profile";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
+import { resourceReviewSchema, type ResourceReviewValues } from "@/schema/review";
 
 type Props = {
   isOpen: boolean;
@@ -45,7 +56,11 @@ function Shell({
 
 export default function ReviewModal({ isOpen, onClose, resourceId, resourceName }: Props) {
   const { user } = useAuth();
-  const [form, setForm] = useState(EMPTY);
+  const form = useForm<ResourceReviewValues>({
+    resolver: zodResolver(resourceReviewSchema),
+    defaultValues: EMPTY,
+  });
+  const { isAnonymous, reviewText } = useWatch({ control: form.control }) as ResourceReviewValues;
   const reviewerName = useFullName(user?.id, isOpen).data ?? "";
   const review = useSubmitReview();
   const submitting = review.isPending;
@@ -75,19 +90,18 @@ export default function ReviewModal({ isOpen, onClose, resourceId, resourceName 
     );
   }
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const submit = (values: ResourceReviewValues) => {
     review.mutate(
       {
         resource_id: resourceId,
         user_id: user.id,
-        reviewer_name: form.isAnonymous ? "Anonymous" : reviewerName.trim(),
-        rating: form.rating,
-        review_text: form.reviewText.trim(),
+        reviewer_name: values.isAnonymous ? "Anonymous" : reviewerName.trim(),
+        rating: values.rating,
+        review_text: values.reviewText.trim(),
       },
       {
         onSuccess: () => {
-          setForm(EMPTY);
+          form.reset(EMPTY);
           onClose();
         },
       },
@@ -103,91 +117,110 @@ export default function ReviewModal({ isOpen, onClose, resourceId, resourceName 
         Reviewing: <strong className="text-foreground">{resourceName}</strong>
       </p>
 
-      <form onSubmit={submit}>
-        <div className={group} role="group" aria-labelledby="review-rating-label">
-          <label id="review-rating-label" className="text-sm font-bold">
-            Rating {required}
-          </label>
-          <div className="mb-2 flex gap-2">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <Button
-                key={star}
-                type="button"
-                onClick={() => setForm((f) => ({ ...f, rating: star }))}
-                aria-label={`Rate ${star} stars`}
-                aria-pressed={form.rating === star}
-                variant="ghost"
-                size="icon"
-                className="size-11 text-primary"
-              >
-                <Star className={cn("size-7", form.rating >= star && "fill-current")} />
-              </Button>
-            ))}
-          </div>
-          <p className="m-0 text-sm text-muted-foreground">
-            {form.rating} star{form.rating !== 1 ? "s" : ""}
-          </p>
-        </div>
-
-        <div className={group}>
-          <Label
-            htmlFor="anonymous-review"
-            className="flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm hover:bg-muted"
-          >
-            <Checkbox
-              id="anonymous-review"
-              checked={form.isAnonymous}
-              onCheckedChange={(checked) =>
-                setForm((f) => ({ ...f, isAnonymous: checked === true }))
-              }
-            />
-            <span className="font-normal text-foreground">
-              Post anonymously (your name will not be shown publicly)
-            </span>
-          </Label>
-        </div>
-
-        <div className={group}>
-          <label htmlFor="reviewText" className="text-sm font-bold">
-            Your review {required}
-          </label>
-          <Textarea
-            id="reviewText"
-            value={form.reviewText}
-            onChange={(e) => setForm((f) => ({ ...f, reviewText: e.target.value }))}
-            placeholder="Share your experience with this resource..."
-            required
-            rows={6}
-            maxLength={1000}
-            className="min-h-32 resize-y text-base"
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(submit)}>
+          <FormField
+            control={form.control}
+            name="rating"
+            render={({ field }) => (
+              <div className={group} role="group" aria-labelledby="review-rating-label">
+                <label id="review-rating-label" className="text-sm font-bold">
+                  Rating {required}
+                </label>
+                <div className="mb-2 flex gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Button
+                      key={star}
+                      type="button"
+                      onClick={() => field.onChange(star)}
+                      aria-label={`Rate ${star} stars`}
+                      aria-pressed={field.value === star}
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 text-primary"
+                    >
+                      <Star className={cn("size-7", field.value >= star && "fill-current")} />
+                    </Button>
+                  ))}
+                </div>
+                <p className="m-0 text-sm text-muted-foreground">
+                  {field.value} star{field.value !== 1 ? "s" : ""}
+                </p>
+              </div>
+            )}
           />
-          <p className="absolute top-0 right-0 m-0 mt-2 text-right text-sm text-muted-foreground">
-            {form.reviewText.length}/1000 characters
-          </p>
-        </div>
 
-        {error && (
-          <div
-            role="alert"
-            className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-          >
-            {error}
+          <FormField
+            control={form.control}
+            name="isAnonymous"
+            render={({ field }) => (
+              <div className={group}>
+                <Label
+                  htmlFor="anonymous-review"
+                  className="flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm hover:bg-muted"
+                >
+                  <Checkbox
+                    id="anonymous-review"
+                    checked={field.value}
+                    onCheckedChange={(checked) => field.onChange(checked === true)}
+                  />
+                  <span className="font-normal text-foreground">
+                    Post anonymously (your name will not be shown publicly)
+                  </span>
+                </Label>
+              </div>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="reviewText"
+            render={({ field }) => (
+              <FormItem className={group}>
+                <FormLabel className="block text-sm leading-5 font-bold">
+                  Your review {required}
+                </FormLabel>
+                <FormControl>
+                  <Textarea
+                    {...field}
+                    placeholder="Share your experience with this resource..."
+                    required
+                    rows={6}
+                    maxLength={1000}
+                    className="min-h-32 resize-y text-base"
+                  />
+                </FormControl>
+                <p className="absolute top-0 right-0 m-0 mt-2 text-right text-sm text-muted-foreground">
+                  {field.value.length}/1000 characters
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+            >
+              {error}
+            </div>
+          )}
+
+          <div className={ACTIONS}>
+            <Button type="button" onClick={onClose} disabled={submitting} variant="outline">
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              isLoading={submitting}
+              disabled={(!isAnonymous && !reviewerName.trim()) || !reviewText.trim()}
+            >
+              {submitting ? "Submitting..." : "Submit review"}
+            </Button>
           </div>
-        )}
-
-        <div className={ACTIONS}>
-          <Button type="button" onClick={onClose} disabled={submitting} variant="outline">
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            isLoading={submitting}
-            disabled={(!form.isAnonymous && !reviewerName.trim()) || !form.reviewText.trim()}
-          >
-            {submitting ? "Submitting..." : "Submit review"}
-          </Button>
-        </div>
-      </form>
+        </form>
+      </Form>
     </Shell>
   );
 }

@@ -1,3 +1,5 @@
+import type { ComponentProps } from "react";
+
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -7,10 +9,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-type Props = {
+// id, ref and aria props land on the hour picker
+type Props = Pick<
+  ComponentProps<"button">,
+  "id" | "ref" | "onBlur" | "aria-describedby" | "aria-invalid"
+> & {
   value: string;
-  name: string;
-  onChange: (e: { target: { name: string; value: string } }) => void;
+  onChange: (value: string) => void;
   required?: boolean;
 };
 
@@ -25,18 +30,22 @@ function split(value: string) {
   return { hour: String(h % 12 || 12), minute, period: h < 12 ? "AM" : "PM" };
 }
 
-export default function TimeInput({ value, name, onChange, required }: Props) {
+export default function TimeInput({ value, onChange, required, ...trigger }: Props) {
   const { hour, minute, period } = split(value);
 
   const set = (next: Partial<ReturnType<typeof split>>) => {
     const t = { hour, minute, period, ...next };
     const h = (parseInt(t.hour, 10) % 12) + (t.period === "PM" ? 12 : 0);
-    onChange({ target: { name, value: `${String(h).padStart(2, "0")}:${t.minute}` } });
+    onChange(`${String(h).padStart(2, "0")}:${t.minute}`);
   };
 
   const pick = (key: "hour" | "minute", current: string, list: string[]) => (
     <Select value={current} onValueChange={(v) => set({ [key]: v })} required={required}>
-      <SelectTrigger id={key === "hour" ? name : undefined} aria-label={key} className="w-20 data-[size=default]:h-10">
+      <SelectTrigger
+        {...(key === "hour" ? trigger : {})}
+        aria-label={key}
+        className="w-20 data-[size=default]:h-10"
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

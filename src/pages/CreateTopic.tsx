@@ -1,12 +1,23 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
 import { useCreateTopic } from "@/apis/community";
 import CommunityForm from "@/components/CommunityForm";
-import { FormField } from "@/components/common/FormField";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
+import { topicSchema, type TopicValues } from "@/schema/community";
 
 const DEFAULT_COVER_IMAGE = "https://uniquebrains.org/uniquebrains-logo.png.png";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,18 +35,18 @@ export default function CreateTopic() {
   const navigate = useNavigate();
   const create = useCreateTopic();
   const [formError, setFormError] = useState("");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  const form = useForm<TopicValues>({
+    resolver: zodResolver(topicSchema),
+    defaultValues: { name: "", description: "" },
+  });
+  const name = useWatch({ control: form.control, name: "name" });
 
   useEffect(() => {
     if (!user) navigate("/login", { state: { from: "/community/create-topic" } });
   }, [user, navigate]);
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const submit = ({ name, description }: TopicValues) => {
     create.reset();
-    if (!name.trim() || !description.trim())
-      return setFormError("Please fill in all required fields");
     if (!user?.id) return setFormError("You must be logged in to create a topic");
     if (!UUID.test(user.id)) {
       console.error("Invalid user ID format:", user.id);
@@ -45,9 +56,9 @@ export default function CreateTopic() {
     setFormError("");
     create.mutate(
       {
-        name: name.trim(),
+        name,
         slug: toSlug(name),
-        description: description.trim(),
+        description,
         cover_image_url: DEFAULT_COVER_IMAGE,
         created_by: user.id,
         is_featured: false,
@@ -66,40 +77,57 @@ export default function CreateTopic() {
       : "");
 
   return (
-    <CommunityForm
-      back={{ to: "/community", label: "Back to Community" }}
-      title="Create a new topic"
-      subtitle="Start a new conversation topic for the community"
-      error={error}
-      onSubmit={submit}
-      cancelTo="/community"
-      submitLabel={create.isPending ? "Creating..." : "Create topic"}
-      submitDisabled={create.isPending}
-    >
-      <FormField id="name" label="Topic name *" hint={`${name.length}/100`}>
-        <Input
-          id="name"
+    <Form {...form}>
+      <CommunityForm
+        back={{ to: "/community", label: "Back to Community" }}
+        title="Create a new topic"
+        subtitle="Start a new conversation topic for the community"
+        error={error}
+        onSubmit={form.handleSubmit(submit)}
+        cancelTo="/community"
+        submitLabel={create.isPending ? "Creating..." : "Create topic"}
+        isSubmitting={create.isPending}
+      >
+        <FormField
+          control={form.control}
           name="name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g., Sensory-Friendly Activities"
-          maxLength={100}
-          required
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Topic name *</FormLabel>
+              <FormControl>
+                <Input
+                  {...field}
+                  placeholder="e.g., Sensory-Friendly Activities"
+                  maxLength={100}
+                  required
+                />
+              </FormControl>
+              <FormDescription>{name.length}/100</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
         />
-      </FormField>
 
-      <FormField id="description" label="Description *" className="mt-5">
-        <Textarea
-          id="description"
+        <FormField
+          control={form.control}
           name="description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Describe what this topic is about and what kind of questions or discussions it should include."
-          rows={6}
-          required
-          className="min-h-48"
+          render={({ field }) => (
+            <FormItem className="mt-5">
+              <FormLabel>Description *</FormLabel>
+              <FormControl>
+                <Textarea
+                  {...field}
+                  placeholder="Describe what this topic is about and what kind of questions or discussions it should include."
+                  rows={6}
+                  required
+                  className="min-h-48"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
         />
-      </FormField>
-    </CommunityForm>
+      </CommunityForm>
+    </Form>
   );
 }

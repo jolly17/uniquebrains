@@ -1,7 +1,15 @@
-import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
 
 import { FormDialog } from "@/components/common/FormDialog";
-import { FormField } from "@/components/common/FormField";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -11,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { rowSchema } from "@/schema/admin";
 
 import type { Row } from "./DataTable";
 
@@ -23,94 +32,104 @@ export type Field = {
   options?: { value: string; label: string }[];
 };
 
-// edit one row from a field list
-export default function EditModal({
-  isOpen,
-  onClose,
-  onSave,
-  title,
-  fields,
-  initialData,
-}: {
+type Props = {
   isOpen: boolean;
   onClose: () => void;
   onSave: (data: Row) => Promise<unknown> | void;
   title: string;
   fields: Field[];
   initialData?: Row | null;
-}) {
-  const [form, setForm] = useState<Row>(initialData ?? {});
-  const [seen, setSeen] = useState(initialData);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
+};
 
-  // pick up a new row when the parent opens the modal on something else
-  if (initialData !== seen) {
-    setSeen(initialData);
-    if (initialData) setForm(initialData);
-  }
+// edit one row from a field list
+export default function EditModal({ isOpen, ...props }: Props) {
+  // mounted per open, so the row seeds the form once and refetches leave it alone
+  return isOpen ? <EditForm {...props} /> : null;
+}
 
-  if (!isOpen) return null;
+function EditForm({ onClose, onSave, title, fields, initialData }: Omit<Props, "isOpen">) {
+  // selects and disabled inputs were never enforced by the browser either
+  const required = fields.filter((f) => f.required && !f.disabled && f.type !== "select");
+  const form = useForm<Row>({
+    resolver: zodResolver(rowSchema(required.map((f) => f.key))),
+    defaultValues: initialData ?? {},
+  });
+  const saving = form.formState.isSubmitting;
+  const saveError = form.formState.errors.root?.message;
 
-  const submit = async () => {
-    setSaving(true);
-    setSaveError("");
+  const submit = async (data: Row) => {
     try {
-      await onSave(form); // the parent closes it on success
+      await onSave(data); // the parent closes it on success
     } catch (err) {
-      setSaveError((err as Error).message || "Failed to save changes. Please try again.");
-    } finally {
-      setSaving(false);
+      form.setError("root", {
+        message: (err as Error).message || "Failed to save changes. Please try again.",
+      });
     }
   };
 
-  const set = (key: string, value: string) => setForm((f) => ({ ...f, [key]: value }));
-
   return (
-    <FormDialog title={title} busy={saving} onClose={onClose} onSubmit={submit}>
-      {saveError && (
-        <p role="alert" className="rounded-lg bg-destructive/10 px-4 py-3 text-sm break-words text-destructive">
-          {saveError}
-        </p>
-      )}
-      {fields.map((f) => {
-        const value = form[f.key] == null ? "" : String(form[f.key]);
-        return (
-          <FormField key={f.key} id={f.key} label={f.label}>
-            {f.type === "textarea" ? (
-              <Textarea
-                id={f.key}
-                value={value}
-                required={f.required}
-                rows={4}
-                onChange={(e) => set(f.key, e.target.value)}
-              />
-            ) : f.type === "select" ? (
-              <Select value={value} onValueChange={(v) => set(f.key, v)}>
-                <SelectTrigger id={f.key} className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {f.options?.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <Input
-                id={f.key}
-                type={f.type || "text"}
-                value={value}
-                required={f.required}
-                disabled={f.disabled}
-                onChange={(e) => set(f.key, e.target.value)}
-              />
-            )}
-          </FormField>
-        );
-      })}
-    </FormDialog>
+    <Form {...form}>
+      <FormDialog
+        title={title}
+        busy={saving}
+        onClose={onClose}
+        onSubmit={form.handleSubmit(submit)}
+      >
+        {saveError && (
+          <p
+            role="alert"
+            className="rounded-lg bg-destructive/10 px-4 py-3 text-sm break-words text-destructive"
+          >
+            {saveError}
+          </p>
+        )}
+        {fields.map((f) => (
+          <FormField
+            key={f.key}
+            control={form.control}
+            name={f.key}
+            render={({ field }) => {
+              const value = field.value == null ? "" : String(field.value);
+              return (
+                <FormItem>
+                  <FormLabel>{f.label}</FormLabel>
+                  {f.type === "select" ? (
+                    <Select value={value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger ref={field.ref} className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {f.options?.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>
+                            {o.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <FormControl>
+                      {f.type === "textarea" ? (
+                        <Textarea {...field} value={value} required={f.required} rows={4} />
+                      ) : (
+                        <Input
+                          {...field}
+                          type={f.type || "text"}
+                          value={value}
+                          required={f.required}
+                          disabled={f.disabled}
+                        />
+                      )}
+                    </FormControl>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
+          />
+        ))}
+      </FormDialog>
+    </Form>
   );
 }

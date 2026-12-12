@@ -1,4 +1,6 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
 
 import { useAdminBanner } from "@/apis/admin";
@@ -10,10 +12,17 @@ import {
   useUpdateBenefit,
 } from "@/apis/benefits";
 import { ADMIN_CARD, ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
-import { FormField } from "@/components/common/FormField";
 import EditModal, { type Field } from "@/components/admin/EditModal";
 import type { Row } from "@/components/admin/DataTable";
 import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -39,6 +48,7 @@ import {
   formatChecked,
 } from "@/data/benefits";
 import { cn } from "@/lib/utils";
+import { benefitSourceSchema, type BenefitSourceValues } from "@/schema/admin";
 import {
   type Benefit,
   type BenefitFields,
@@ -370,87 +380,105 @@ function BenefitRow({
 }
 
 function Sources({ sources, onAdded }: { sources: BenefitSource[]; onAdded: () => void }) {
-  const [form, setForm] = useState({
-    company: "",
-    url: "",
-    category: BENEFIT_CATEGORIES[0].value,
-    country: "GB",
+  const form = useForm<BenefitSourceValues>({
+    resolver: zodResolver(benefitSourceSchema),
+    defaultValues: {
+      company: "",
+      url: "",
+      category: BENEFIT_CATEGORIES[0].value,
+      country: "GB",
+    },
   });
   const add = useAddBenefitSource();
   const formError = add.error && (add.error.message || "Couldn't add that source");
 
-  const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }));
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async (values: BenefitSourceValues) => {
     try {
-      await add.mutateAsync({ ...form, company: form.company.trim(), url: form.url.trim() });
+      await add.mutateAsync(values);
       onAdded();
-      setForm((f) => ({ ...f, company: "", url: "" }));
+      form.resetField("company");
+      form.resetField("url");
     } catch {
       // shown under the form from add.error
     }
   };
 
+  const select = (
+    name: "category" | "country",
+    label: string,
+    options: { value: string; label: string }[],
+  ) => (
+    <FormField
+      control={form.control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <Select value={field.value} onValueChange={field.onChange}>
+            <FormControl>
+              <SelectTrigger ref={field.ref} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {options.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FormItem>
+      )}
+    />
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={submit} className={cn(ADMIN_CARD, "flex flex-col gap-4 p-4 sm:p-6")}>
-        <h2 className="text-lg font-bold text-foreground">Add source</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField id="src-company" label="Company">
-            <Input
-              id="src-company"
-              required
-              value={form.company}
-              onChange={(e) => set("company", e.target.value)}
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(submit)}
+          className={cn(ADMIN_CARD, "flex flex-col gap-4 p-4 sm:p-6")}
+        >
+          <h2 className="text-lg font-bold text-foreground">Add source</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="company"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Company</FormLabel>
+                  <FormControl>
+                    <Input {...field} required />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </FormField>
-          <FormField id="src-url" label="Page URL">
-            <Input
-              id="src-url"
-              type="url"
-              required
-              placeholder="https://"
-              value={form.url}
-              onChange={(e) => set("url", e.target.value)}
+            <FormField
+              control={form.control}
+              name="url"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Page URL</FormLabel>
+                  <FormControl>
+                    <Input {...field} type="url" required placeholder="https://" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </FormField>
-          <FormField id="src-category" label="Category">
-            <Select value={form.category} onValueChange={(v) => set("category", v)}>
-              <SelectTrigger id="src-category" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CATEGORY_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-          <FormField id="src-country" label="Country">
-            <Select value={form.country} onValueChange={(v) => set("country", v)}>
-              <SelectTrigger id="src-country" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {COUNTRY_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-        </div>
-        {formError && <p className="text-sm text-destructive">{formError}</p>}
-        <div>
-          <Button type="submit" isLoading={add.isPending} className="max-sm:w-full">
-            {add.isPending ? "Adding..." : "Add source"}
-          </Button>
-        </div>
-      </form>
+            {select("category", "Category", CATEGORY_OPTIONS)}
+            {select("country", "Country", COUNTRY_OPTIONS)}
+          </div>
+          {formError && <p className="text-sm text-destructive">{formError}</p>}
+          <div>
+            <Button type="submit" isLoading={add.isPending} className="max-sm:w-full">
+              {add.isPending ? "Adding..." : "Add source"}
+            </Button>
+          </div>
+        </form>
+      </Form>
 
       {sources.length === 0 ? (
         <p className="p-12 text-center text-muted-foreground">No sources yet.</p>
