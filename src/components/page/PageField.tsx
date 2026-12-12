@@ -49,7 +49,7 @@ export function PageField({
       <div className="relative mx-auto max-w-page px-6 py-12 md:px-12 md:py-16">
         {breadcrumbs.length > 0 && (
           <Breadcrumb className="mb-6">
-            <BreadcrumbList className="gap-y-2 text-base leading-relaxed text-foreground">
+            <BreadcrumbList className="m-0 list-none gap-y-2 p-0 text-base leading-relaxed text-foreground">
               {breadcrumbs.map((b, i) => {
                 const isLast = i === breadcrumbs.length - 1;
                 return (
@@ -73,7 +73,10 @@ export function PageField({
 
         <div className="max-w-2xl">
           <h1 className={DISPLAY}>{title}</h1>
-          {description && <p className="mt-5 text-lg leading-relaxed md:text-xl">{description}</p>}
+          {/* a div, some descriptions carry block content like star ratings */}
+          {description && (
+            <div className="mt-5 text-lg leading-relaxed md:text-xl">{description}</div>
+          )}
           {children && <div className="mt-8 flex flex-wrap items-center gap-5">{children}</div>}
         </div>
       </div>

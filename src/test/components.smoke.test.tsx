@@ -96,7 +96,7 @@ describe("Care Roadmap Components - Smoke Tests", () => {
     it("should display empty state when no resources", () => {
       render(<ResourceListings resources={[]} loading={false} />);
 
-      expect(screen.getByText("No resources found")).toBeInTheDocument();
+      expect(screen.getByText("No resources match these filters")).toBeInTheDocument();
     });
   });
 

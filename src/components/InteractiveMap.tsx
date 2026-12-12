@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import L from "leaflet";
 import icon from "leaflet/dist/images/marker-icon.png";
 import iconShadow from "leaflet/dist/images/marker-shadow.png";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 
 import LocationSearch, { type FoundLocation } from "@/components/LocationSearch";
@@ -65,6 +65,18 @@ function MoveHandler({ onMapMove }: { onMapMove?: Props["onMapMove"] }) {
   return null;
 }
 
+// centre of an area circle, so approximate listings still cluster and can be clicked
+const areaIcon = (active: boolean) =>
+  L.divIcon({
+    html: `<svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="14" cy="14" r="12" fill="var(${active ? "--foreground" : "--care"})" fill-opacity="0.55" stroke="var(--edge)" stroke-width="2" stroke-dasharray="4 3"/>
+    </svg>`,
+    className: "border-none bg-transparent",
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    popupAnchor: [0, -14],
+  });
+
 // pins read the theme vars, so calm and dark recolour them
 const markerIcon = (active: boolean) => {
   return L.divIcon({
@@ -92,22 +104,23 @@ export default function InteractiveMap({
   const [ready, setReady] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
 
+  const areas = [
+    ...new Map(
+      resources
+        // past a kilometre the circle says nothing, the dashed dot alone marks it
+        .filter((r) => r.radius_m && r.radius_m <= 1000 && r.coordinates)
+        .map((r) => [`${r.coordinates!.lat},${r.coordinates!.lng}`, r]),
+    ).values(),
+  ];
+
   const hover = (id: string | null) => {
     setHovered(id);
     onMarkerHover?.(id);
   };
 
   return (
-    <div
-      role="region"
-      aria-label="Interactive resource map"
-      className={cn(
-        CARD,
-        "relative isolate h-full min-h-[420px] w-full overflow-hidden rounded-2xl print:break-inside-avoid",
-        POPUP,
-      )}
-    >
-      <div className="absolute top-4 right-4 left-4 z-[1000] max-w-sm rounded-2xl border-2 border-edge bg-card p-3 print:hidden">
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      <div className="print:hidden">
         <LocationSearch
           onLocationFound={(loc) => onLocationFound?.(loc)}
           placeholder="Search for a location..."
@@ -115,94 +128,120 @@ export default function InteractiveMap({
       </div>
 
       <div
-        role="application"
-        aria-label="Map view of resources"
-        className="relative h-full min-h-[420px] w-full"
-      >
-        {!ready && (
-          <>
-            <p role="status" className="sr-only">
-              Loading map...
-            </p>
-            <Skeleton aria-hidden="true" className="absolute inset-0 z-[999]" />
-          </>
+        role="region"
+        aria-label="Interactive resource map"
+        className={cn(
+          CARD,
+          "relative isolate min-h-0 w-full flex-1 overflow-hidden rounded-2xl print:break-inside-avoid",
+          POPUP,
         )}
+      >
+        <div role="application" aria-label="Map view of resources" className="relative size-full">
+          {!ready && (
+            <>
+              <p role="status" className="sr-only">
+                Loading map...
+              </p>
+              <Skeleton aria-hidden="true" className="absolute inset-0 z-[999]" />
+            </>
+          )}
 
-        <div role="status" aria-live="polite" className="sr-only">
-          Use arrow keys to pan the map. Use plus and minus keys to zoom. Tab to navigate between
-          markers.
-        </div>
+          <div role="status" aria-live="polite" className="sr-only">
+            Use arrow keys to pan the map. Use plus and minus keys to zoom. Tab to navigate between
+            markers.
+          </div>
 
-        <MapContainer
-          center={[mapCenter.lat, mapCenter.lng]}
-          zoom={mapCenter.zoom}
-          whenReady={() => setReady(true)}
-          scrollWheelZoom
-          zoomControl
-          attributionControl
-          keyboard
-          keyboardPanDelta={80}
-          className="z-[1] h-full min-h-[420px] w-full"
-        >
-          <TileLayer
+          <MapContainer
+            center={[mapCenter.lat, mapCenter.lng]}
+            zoom={mapCenter.zoom}
+            whenReady={() => setReady(true)}
+            scrollWheelZoom
+            zoomControl
+            attributionControl
+            keyboard
+            keyboardPanDelta={80}
+            className="z-[1] size-full"
+          >
+            <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             maxZoom={19}
           />
           <ViewController center={mapCenter} zoom={mapCenter.zoom} />
-          <MoveHandler onMapMove={onMapMove} />
+            <MoveHandler onMapMove={onMapMove} />
 
-          {resources.length > 0 && (
-            <MarkerClusterGroup
-              chunkedLoading
-              maxClusterRadius={50}
-              spiderfyOnMaxZoom
-              showCoverageOnHover={false}
-              zoomToBoundsOnClick
-            >
-              {resources.map((r) => {
-                if (!r.coordinates?.lat || !r.coordinates?.lng) return null;
-                const active =
-                  selectedResourceId === r.id || hovered === r.id || hoveredResourceId === r.id;
-                return (
-                  <Marker
-                    key={r.id}
-                    position={[r.coordinates.lat, r.coordinates.lng]}
-                    icon={markerIcon(active)}
-                    eventHandlers={{
-                      click: () => onResourceClick?.(r.id),
-                      mouseover: () => hover(r.id),
-                      mouseout: () => hover(null),
-                    }}
-                  >
-                    <Popup>
-                      <div className="flex min-w-48 flex-col gap-1">
-                        <h4 className="text-base leading-tight font-bold">{r.name}</h4>
-                        {!!r.rating && (
-                          <p className="text-base font-bold">
-                            ⭐ {r.rating} ({r.reviewCount || 0} reviews)
-                          </p>
-                        )}
-                        {r.address && <p className="text-sm text-muted-foreground">{r.address}</p>}
-                        {r.verified && <Badge className="w-fit">✓ Verified</Badge>}
-                      </div>
-                    </Popup>
-                  </Marker>
-                );
-              })}
-            </MarkerClusterGroup>
-          )}
-        </MapContainer>
-      </div>
+            {/* one circle per spot, stacked ones would just get darker */}
+            {areas.map((r) => (
+              <Circle
+                key={r.id}
+                center={[r.coordinates!.lat, r.coordinates!.lng]}
+                radius={r.radius_m!}
+                interactive={false}
+                pathOptions={{
+                  color: "var(--edge)",
+                  weight: 2,
+                  dashArray: "6 4",
+                  fillColor: "var(--care)",
+                  fillOpacity: 0.2,
+                }}
+              />
+            ))}
 
-      {ready && resources.length > 0 && (
-        <div
-          aria-live="polite"
-          className="pointer-events-none absolute bottom-4 left-1/2 z-[1000] -translate-x-1/2 rounded-full border-2 border-edge bg-card px-4 py-1.5 text-base font-bold print:hidden"
-        >
-          {resources.length} resource{resources.length !== 1 ? "s" : ""} in view
+            {resources.length > 0 && (
+              <MarkerClusterGroup
+                chunkedLoading
+                maxClusterRadius={50}
+                spiderfyOnMaxZoom
+                showCoverageOnHover={false}
+                zoomToBoundsOnClick
+              >
+                {resources.map((r) => {
+                  if (!r.coordinates?.lat || !r.coordinates?.lng) return null;
+                  const active =
+                    selectedResourceId === r.id || hovered === r.id || hoveredResourceId === r.id;
+                  return (
+                    <Marker
+                      key={r.id}
+                      position={[r.coordinates.lat, r.coordinates.lng]}
+                      icon={r.radius_m ? areaIcon(active) : markerIcon(active)}
+                      eventHandlers={{
+                        click: () => onResourceClick?.(r.id),
+                        mouseover: () => hover(r.id),
+                        mouseout: () => hover(null),
+                      }}
+                    >
+                      <Popup>
+                        <div className="flex min-w-48 flex-col gap-1">
+                          <h4 className="text-base leading-tight font-bold">{r.name}</h4>
+                          {!!r.rating && (
+                            <p className="text-base font-bold">
+                              ⭐ {r.rating} ({r.reviewCount || 0} reviews)
+                            </p>
+                          )}
+                          {r.address && (
+                            <p className="text-sm text-muted-foreground">{r.address}</p>
+                          )}
+                          {!!r.radius_m && <p className="text-sm font-bold">Approximate area</p>}
+                          {r.verified && <Badge className="w-fit">✓ Verified</Badge>}
+                        </div>
+                      </Popup>
+                    </Marker>
+                  );
+                })}
+              </MarkerClusterGroup>
+            )}
+          </MapContainer>
         </div>
-      )}
+
+        {ready && resources.length > 0 && (
+          <div
+            aria-live="polite"
+            className="pointer-events-none absolute bottom-4 left-1/2 z-[1000] -translate-x-1/2 rounded-full border-2 border-edge bg-card px-4 py-1.5 text-base font-bold whitespace-nowrap print:hidden"
+          >
+            {resources.length} resource{resources.length !== 1 ? "s" : ""} in view
+          </div>
+        )}
+      </div>
     </div>
   );
 }

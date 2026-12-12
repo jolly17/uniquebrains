@@ -162,8 +162,8 @@ export default function LocationSearch({
   };
 
   return (
-    <div className="relative w-full">
-      <div className="relative mb-3 flex items-center">
+    <div className="relative flex w-full flex-wrap items-center gap-2">
+      <div className="relative flex min-w-0 flex-1 basis-48 items-center">
         <Input
           ref={inputRef}
           type="text"
@@ -209,7 +209,7 @@ export default function LocationSearch({
         onClick={useMyLocation}
         disabled={locating}
         aria-label="Use my current location"
-        className={cn(PILL, "w-full", !showGeolocation && "hidden")}
+        className={cn(PILL, "shrink-0", !showGeolocation && "hidden")}
       >
         {locating ? (
           <>
@@ -227,7 +227,7 @@ export default function LocationSearch({
       {error && (
         <p
           role="alert"
-          className="mt-2 rounded-xl border-2 border-destructive bg-card p-3 text-base"
+          className="basis-full rounded-xl border-2 border-destructive bg-card p-3 text-base"
         >
           {error}
         </p>

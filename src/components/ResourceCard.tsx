@@ -4,7 +4,7 @@ import { CalendarDays, Star } from "lucide-react";
 import Emoji from "@/components/Emoji";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CARD } from "@/lib/styles";
+import { CARD, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 export type Resource = {
@@ -20,7 +20,11 @@ export type Resource = {
   verified?: boolean;
   distance?: number;
   address?: string;
+  website?: string | null;
   coordinates?: { lat: number; lng: number } | null;
+  country?: string;
+  // set when we only know the neighbourhood
+  radius_m?: number | null;
 };
 
 type Props = {
@@ -76,14 +80,18 @@ export default function ResourceCard({
         {resource.address && <p className="text-base text-muted-foreground">{resource.address}</p>}
         {resource.description && <p className="line-clamp-3 text-base">{resource.description}</p>}
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
-          <span aria-label={`Rating: ${resource.rating} out of 5 stars`} className="font-bold">
-            <Star className="inline size-4 fill-current text-amber-500" aria-hidden="true" />{" "}
-            {resource.rating}
-          </span>
-          <span aria-label={`${reviews} reviews`} className="text-muted-foreground">
-            ({reviews} reviews)
-          </span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base empty:hidden">
+          {reviews > 0 && (
+            <>
+              <span aria-label={`Rating: ${resource.rating} out of 5 stars`} className="font-bold">
+                <Star className="inline size-4 fill-current text-amber-500" aria-hidden="true" />{" "}
+                {resource.rating}
+              </span>
+              <span aria-label={`${reviews} reviews`} className="text-muted-foreground">
+                ({reviews} reviews)
+              </span>
+            </>
+          )}
           {!!resource.experienceYears && (
             <span
               aria-label={`${resource.experienceYears} years of experience`}
@@ -94,6 +102,35 @@ export default function ResourceCard({
             </span>
           )}
         </div>
+
+        {(resource.website || resource.coordinates) && (
+          <div className="relative z-10 flex flex-wrap gap-x-5 gap-y-1 text-base">
+            {resource.website && (
+              <a
+                href={resource.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={TEXT_LINK}
+              >
+                Website
+              </a>
+            )}
+            {resource.coordinates && (
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${
+                  resource.radius_m && resource.address
+                    ? encodeURIComponent(resource.address)
+                    : `${resource.coordinates.lat},${resource.coordinates.lng}`
+                }`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={TEXT_LINK}
+              >
+                Get directions
+              </a>
+            )}
+          </div>
+        )}
 
         {tags.length > 0 && (
           <div aria-label="Resource tags" className="flex flex-wrap gap-2">
