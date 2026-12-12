@@ -63,6 +63,7 @@ export type AuthContextValue = {
     email: string;
     password: string;
     role: string;
+    next?: string | null;
   }) => Promise<{ user?: User | null; error: AuthError }>;
   logout: () => Promise<{ error: AuthError }>;
 };

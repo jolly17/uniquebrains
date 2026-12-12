@@ -52,7 +52,6 @@ export default function QuestionDetail() {
   const canNest = list.length === 0 || list.some((a) => "parent_id" in a);
 
   const requireLogin = () => {
-    sessionStorage.setItem("redirectAfterLogin", pathname);
     navigate("/login", { state: { from: pathname } });
   };
 

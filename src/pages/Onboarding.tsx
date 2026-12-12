@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
+import { useNext } from "@/hooks/useNext";
 import { supabase } from "@/lib/supabase";
 import { onboardingSchema, type OnboardingValues } from "@/schema/profile";
 
@@ -32,6 +33,7 @@ export default function Onboarding() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const { next } = useNext();
   const state = location.state as { userId?: string; userName?: string } | null;
   const userId = user?.id || state?.userId;
   const userName = state?.userName || user?.user_metadata?.full_name?.split(" ")[0] || "there";
@@ -73,6 +75,12 @@ export default function Onboarding() {
       });
   }, [userId, reset]);
 
+  // remembered so skipping doesn't bring them back here next sign in
+  const finish = () => {
+    supabase.auth.updateUser({ data: { onboarded: true } });
+    navigate(next || "/courses/my-courses", { replace: true });
+  };
+
   const submit = async (values: OnboardingValues) => {
     if (!userId) return void toast.error("We couldn't find your account. Sign in again.");
 
@@ -94,7 +102,7 @@ export default function Onboarding() {
         console.error("Error updating profile:", error);
         return void toast.error("Your profile didn't save. Try again.");
       }
-      navigate("/courses/my-courses");
+      finish();
     } catch (err) {
       console.error("Onboarding error:", err);
       toast.error("Something went wrong saving your profile. Try again.");
@@ -207,6 +215,9 @@ export default function Onboarding() {
 
           <Button type="submit" isLoading={form.formState.isSubmitting} size="pill">
             {form.formState.isSubmitting ? "Saving..." : "Complete setup"}
+          </Button>
+          <Button type="button" variant="link" onClick={finish}>
+            Skip for now
           </Button>
         </form>
       </Form>

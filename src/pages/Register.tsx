@@ -10,6 +10,7 @@ import { OAuthButton } from "@/components/OAuthButton";
 import { ResendEmail } from "@/components/ResendEmail";
 import { RolePicker } from "@/components/RolePicker";
 import { useAuth } from "@/context/AuthContext";
+import { useNext } from "@/hooks/useNext";
 import { registerSchema, type RegisterValues } from "@/schema/auth";
 import { trackEvent } from "@/utils/analytics";
 
@@ -31,6 +32,8 @@ export default function Register() {
   const [success, setSuccess] = useState(false);
   const [step, setStep] = useState(0);
   const { register } = useAuth();
+  const { next, withNext } = useNext();
+  const signIn = { text: "Already have an account?", label: "Sign in", to: withNext("/login") };
 
   const submit = async (values: RegisterValues) => {
     setError("");
@@ -39,7 +42,7 @@ export default function Register() {
       return setStep(1);
     }
     try {
-      const result = await register(values);
+      const result = await register({ ...values, next });
       if (result.error) setError("Registration failed: " + result.error.message);
       else setSuccess(true);
     } catch {
@@ -65,17 +68,17 @@ export default function Register() {
 
   if (success) {
     return (
-      <AuthShell title="Check your email" step={2}>
+      <AuthShell title="Check your email" step={2} switchTo={signIn}>
         <AuthNote>
           We've sent a confirmation email to <strong>{email}</strong>. Please click the link in the
           email to verify your account. Once verified, you can log in and complete your profile
           setup!
         </AuthNote>
         <Button asChild size="pill" className="w-full">
-          <Link to="/login">Go to login</Link>
+          <Link to={signIn.to}>Go to login</Link>
         </Button>
         <p className="mt-6 mb-3">Didn't receive the email? Check your spam folder.</p>
-        <ResendEmail email={email} justSent />
+        <ResendEmail email={email} next={next} justSent />
         <Button
           type="button"
           variant="text"
@@ -100,12 +103,15 @@ export default function Register() {
           : "We need to know your role to set up your account properly"
       }
       step={step}
+      switchTo={signIn}
     >
       <AuthError>{error}</AuthError>
 
       {step === 0 && (
         <>
-          <OAuthButton provider="google">Continue with Google</OAuthButton>
+          <OAuthButton provider="google" next={next} role={role}>
+            Continue with Google
+          </OAuthButton>
           <Divider />
         </>
       )}

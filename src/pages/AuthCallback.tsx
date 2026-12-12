@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { Card } from "@/components/ui/card";
+import { safeNext } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { trackEvent } from "@/utils/analytics";
 
@@ -13,6 +14,7 @@ type Metadata = {
   name?: string;
   avatar_url?: string;
   picture?: string;
+  onboarded?: boolean;
 };
 type Profile = {
   role?: string;
@@ -83,16 +85,30 @@ export function AuthCallback() {
           error: sessionError,
         } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
-        if (!session) return navigate("/login");
+        const next = safeNext(searchParams.get("next"));
+        const query = next ? `?next=${encodeURIComponent(next)}` : "";
+        // no session when the email link was opened in another browser
+        if (!session) return navigate(`/login${query}`);
 
         const uid = session.user.id;
+        const meta = (session.user.user_metadata || {}) as Metadata;
+        const onboarding = `/onboarding${query}`;
+        let role = "student";
         if (sessionStorage.getItem("oauthPending")) {
           sessionStorage.removeItem("oauthPending");
           // the db trigger makes the profile, so go by the account's age
           const { created_at, last_sign_in_at = created_at } = session.user;
-          if (Date.parse(last_sign_in_at) - Date.parse(created_at) < 10000)
-            trackEvent("sign_up_complete", { method: "google", role: "student" });
-          else trackEvent("login", { method: "google" });
+          if (Date.parse(last_sign_in_at) - Date.parse(created_at) < 10000) {
+            // google can't carry a role, so set it on new accounts
+            if (searchParams.get("role") === "instructor") {
+              role = "instructor";
+              const { error } = await supabase.from("profiles").update({ role }).eq("id", uid);
+              if (error) throw error;
+              // makes AuthContext reload the profile
+              await supabase.auth.updateUser({ data: { role } });
+            }
+            trackEvent("sign_up_complete", { method: "google", role });
+          } else trackEvent("login", { method: "google" });
         }
         let profile: Profile | null = null;
         let profileError: unknown = null;
@@ -107,7 +123,6 @@ export function AuthCallback() {
         if (!profile || profileError) {
           // first OAuth sign in, make their profile
           try {
-            const meta = (session.user.user_metadata || {}) as Metadata;
             const [firstName, lastName] = splitName(meta);
             const { data: inserted, error: insertError } = await supabase
               .from("profiles")
@@ -116,7 +131,7 @@ export function AuthCallback() {
                 email: session.user.email,
                 first_name: firstName,
                 last_name: lastName,
-                role: "student",
+                role,
                 avatar_url: meta.avatar_url || meta.picture || null,
                 neurodiversity_profile: [],
                 expertise: [],
@@ -124,7 +139,7 @@ export function AuthCallback() {
               .select();
 
             if (!insertError) {
-              navigate("/onboarding", {
+              navigate(onboarding, {
                 state: { userId: uid, userName: firstName },
                 replace: true,
               });
@@ -147,9 +162,8 @@ export function AuthCallback() {
           }
         }
 
-        if (!profile?.bio && !profile?.neurodiversity_profile?.length) {
-          const meta = session.user.user_metadata as Metadata;
-          navigate("/onboarding", {
+        if (!meta.onboarded && !profile?.bio && !profile?.neurodiversity_profile?.length) {
+          navigate(onboarding, {
             state: {
               userId: uid,
               userName: profile?.first_name || meta?.full_name?.split(" ")[0] || "there",
@@ -159,12 +173,7 @@ export function AuthCallback() {
           return;
         }
 
-        const redirect = localStorage.getItem("oauthRedirectUrl");
-        if (redirect) {
-          localStorage.removeItem("oauthRedirectUrl");
-          sessionStorage.removeItem("redirectAfterLogin");
-        }
-        navigate(redirect || "/", { replace: true });
+        navigate(next || "/", { replace: true });
       } catch (err) {
         console.error("Auth callback error:", err);
         setError((err as Error).message);

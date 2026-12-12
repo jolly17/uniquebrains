@@ -40,7 +40,6 @@ export function QuestionComposer({ topic }: { topic: { id: string; slug: string 
   const expand = () => {
     if (user) return setOpen(true);
     const url = `/community/${topic.slug}/ask`;
-    sessionStorage.setItem("redirectAfterLogin", url);
     navigate("/login", { state: { from: url } });
   };
 

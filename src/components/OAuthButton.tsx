@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { callbackUrl } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
@@ -12,23 +13,24 @@ export function OAuthButton({
   provider,
   children,
   className,
+  next,
+  role,
 }: {
   provider: Provider;
   children: ReactNode;
   className?: string;
+  next?: string | null;
+  role?: string;
 }) {
   const signIn = async () => {
     if (window.location.pathname === "/register") trackEvent("sign_up_start", { method: "google" });
     // the callback reads this to tell a google sign in from an email confirm link
     sessionStorage.setItem("oauthPending", "true");
     try {
-      const redirectUrl = sessionStorage.getItem("redirectAfterLogin");
-      if (redirectUrl) localStorage.setItem("oauthRedirectUrl", redirectUrl);
-
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: callbackUrl(next, role),
           queryParams: { access_type: "offline", prompt: "consent" },
           ...(provider === "google" && { scopes: "email profile" }),
         },
