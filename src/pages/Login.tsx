@@ -7,6 +7,7 @@ import { AuthError, AuthField, AuthShell, Divider } from "@/components/AuthShell
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { OAuthButton } from "@/components/OAuthButton";
+import { ResendEmail } from "@/components/ResendEmail";
 import { useAuth } from "@/context/AuthContext";
 import { TEXT_LINK } from "@/lib/styles";
 import { loginSchema, type LoginValues } from "@/schema/auth";
@@ -19,6 +20,7 @@ export default function Login() {
     defaultValues: { email: "", password: "" },
   });
   const [error, setError] = useState("");
+  const [unconfirmed, setUnconfirmed] = useState("");
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -32,22 +34,23 @@ export default function Login() {
 
   const submit = async ({ email, password }: LoginValues) => {
     setError("");
+    setUnconfirmed("");
+    const fail = (message?: string) => {
+      const waiting = !!message?.includes("Email not confirmed");
+      if (waiting) setUnconfirmed(email);
+      setError(waiting ? UNCONFIRMED : message || "Invalid credentials");
+    };
     try {
       const result = await login(email, password);
       if (result.error) {
-        const msg = result.error.message;
-        setError(msg?.includes("Email not confirmed") ? UNCONFIRMED : msg || "Invalid credentials");
+        fail(result.error.message);
       } else if (result.profile) {
         const redirectTo = from || sessionStorage.getItem("redirectAfterLogin");
         sessionStorage.removeItem("redirectAfterLogin");
         navigate(redirectTo || "/");
       }
     } catch (err) {
-      setError(
-        (err as Error).message?.includes("Email not confirmed")
-          ? UNCONFIRMED
-          : "Invalid credentials",
-      );
+      fail((err as Error).message);
     }
   };
 
@@ -58,6 +61,11 @@ export default function Login() {
       switchTo={{ text: "Don't have an account?", label: "Sign up", to: "/register" }}
     >
       <AuthError>{error}</AuthError>
+      {unconfirmed && (
+        <div className="mb-5">
+          <ResendEmail key={unconfirmed} email={unconfirmed} />
+        </div>
+      )}
 
       <OAuthButton provider="google">Continue with Google</OAuthButton>
 

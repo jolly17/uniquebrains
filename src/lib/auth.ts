@@ -11,6 +11,9 @@ const caught = (label: string, err: unknown) => {
   return err as Failure;
 };
 
+// where the confirmation email link lands
+const confirmRedirect = () => `${window.location.origin}/auth/callback`;
+
 type SignUpInput = {
   email: string;
   password: string;
@@ -46,7 +49,7 @@ export async function signUp({
       password,
       options: {
         data: { first_name: firstName, last_name: lastName, role },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: confirmRedirect(),
       },
     });
     if (error) return { ...none, error };
@@ -68,6 +71,15 @@ export async function signUp({
   } catch (err) {
     return { ...none, error: caught("Sign up error:", err) };
   }
+}
+
+export async function resendConfirmation(email: string) {
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: confirmRedirect() },
+  });
+  if (error) throw error;
 }
 
 export async function signIn(email: string, password: string) {
