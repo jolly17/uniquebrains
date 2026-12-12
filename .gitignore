@@ -34,5 +34,9 @@ dist-ssr
 .supabase
 
 # local scrape output and supabase cli state
+scripts/data/forum/*
+!scripts/data/forum/anon/
 scripts/data/*.blocked.*.json
 supabase/.temp/
+scripts/tag-forum-threads.js
+scripts/scrub-names.py
