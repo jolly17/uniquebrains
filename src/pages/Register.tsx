@@ -7,6 +7,7 @@ import { AuthError, AuthField, AuthNote, AuthShell, Divider } from "@/components
 import { Button } from "@/components/ui/button";
 import { Form, FormField } from "@/components/ui/form";
 import { OAuthButton } from "@/components/OAuthButton";
+import { ResendEmail } from "@/components/ResendEmail";
 import { RolePicker } from "@/components/RolePicker";
 import { useAuth } from "@/context/AuthContext";
 import { registerSchema, type RegisterValues } from "@/schema/auth";
@@ -73,12 +74,19 @@ export default function Register() {
         <Button asChild size="pill" className="w-full">
           <Link to="/login">Go to login</Link>
         </Button>
-        <p className="mt-6">
-          Didn't receive the email? Check your spam folder or{" "}
-          <Button type="button" variant="link" onClick={() => setSuccess(false)}>
-            try again
-          </Button>
-        </p>
+        <p className="mt-6 mb-3">Didn't receive the email? Check your spam folder.</p>
+        <ResendEmail email={email} justSent />
+        <Button
+          type="button"
+          variant="text"
+          className="mt-4"
+          onClick={() => {
+            setSuccess(false);
+            setStep(0);
+          }}
+        >
+          Wrong email? Change it
+        </Button>
       </AuthShell>
     );
   }
