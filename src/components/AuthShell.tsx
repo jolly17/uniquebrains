@@ -8,11 +8,12 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { BrandLink } from "@/partials/SiteHeader";
 import { TEXT_LINK } from "@/lib/styles";
+import { SiteFooter } from "@/partials/SiteFooter";
 
 const AUTH_INPUT = "h-12 rounded-xl border-2 border-edge bg-background px-4 text-base";
 
 const SIGN_IN = { text: "Already have an account?", label: "Sign in", to: "/login" };
-const SIGNUP_STEPS = ["Account", "Role", "Profile"];
+const SIGNUP_STEPS = ["Account", "I'm here as", "About you"];
 
 type Props = {
   title: string;
@@ -80,9 +81,10 @@ export function AuthShell({
                       className={cn(
                         "flex size-7 items-center justify-center rounded-full border-2 border-edge text-sm",
                         i === step && "bg-primary text-primary-foreground",
+                        i < step && "bg-content",
                       )}
                     >
-                      {i + 1}
+                      {i < step ? "✓" : i + 1}
                     </span>
                     {label}
                   </li>
@@ -101,6 +103,10 @@ export function AuthShell({
           </div>
         </section>
       </main>
+
+      <div className="border-t border-border">
+        <SiteFooter />
+      </div>
     </div>
   );
 }
@@ -126,12 +132,7 @@ export function AuthField({
       <Label htmlFor={id} className="text-base font-bold">
         {label}
       </Label>
-      <Input
-        id={id}
-        name={id}
-        className={AUTH_INPUT}
-        {...props}
-      />
+      <Input id={id} name={id} className={AUTH_INPUT} {...props} />
     </div>
   );
 }

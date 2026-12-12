@@ -78,7 +78,7 @@ export function QuestionComposer({ topic }: { topic: { id: string; slug: string 
         onChange={(e) => setTitle(e.target.value)}
         maxLength={300}
         aria-label="Your question"
-        placeholder="What would you like to ask?"
+        placeholder="e.g., How do you deal with meltdowns in public places?"
         className="text-base md:text-base"
       />
       {image && (

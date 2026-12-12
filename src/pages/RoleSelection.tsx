@@ -1,22 +1,12 @@
-import graduationCap from "@iconify-icons/fluent-emoji-flat/graduation-cap";
-import teacher from "@iconify-icons/fluent-emoji-flat/teacher";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { AuthError, AuthShell } from "@/components/AuthShell";
-import Emoji from "@/components/Emoji";
+import { RolePicker, type Role } from "@/components/RolePicker";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
-import { CARD, PILL } from "@/lib/styles";
+import { PILL } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
-import { cn } from "@/lib/utils";
-
-type Role = "student" | "instructor";
-
-const ROLES: { id: Role; icon: typeof teacher; title: string; blurb: string }[] = [
-  { id: "student", icon: graduationCap, title: "Student", blurb: "Enroll in courses and learn" },
-  { id: "instructor", icon: teacher, title: "Instructor", blurb: "Teach and inspire" },
-];
 
 export default function RoleSelection() {
   const navigate = useNavigate();
@@ -53,24 +43,8 @@ export default function RoleSelection() {
     >
       <AuthError>{error}</AuthError>
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2">
-        {ROLES.map((r) => (
-          <Button
-            key={r.id}
-            aria-pressed={role === r.id}
-            onClick={() => setRole(r.id)}
-            variant="outline"
-            className={cn(
-              CARD,
-              "flex h-auto min-h-40 flex-col items-center gap-2 p-6 text-center whitespace-normal",
-              role === r.id && "bg-primary text-primary-foreground",
-            )}
-          >
-            <Emoji icon={r.icon} size={56} />
-            <span className="text-xl font-bold">{r.title}</span>
-            <span>{r.blurb}</span>
-          </Button>
-        ))}
+      <div className="mb-8">
+        <RolePicker value={role} onChange={setRole} />
       </div>
 
       <Button onClick={save} disabled={loading} className={`${PILL} w-full`}>

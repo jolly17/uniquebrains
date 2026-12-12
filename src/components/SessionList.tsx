@@ -1,0 +1,81 @@
+import { useState } from "react";
+
+import InfoBanner from "@/components/InfoBanner";
+import { Progress } from "@/components/ui/progress";
+import { CARD, TEXT_LINK } from "@/lib/styles";
+import { cn } from "@/lib/utils";
+
+type Session = {
+  id: string;
+  title?: string | null;
+  session_date: string;
+  duration_minutes?: number | null;
+};
+
+// a session stays joinable until it ends, not just until it starts
+const endsAt = (s: Session) =>
+  new Date(s.session_date).getTime() + (s.duration_minutes ?? 60) * 60_000;
+
+export function SessionList({
+  sessions,
+  joinLink,
+}: {
+  sessions: Session[];
+  joinLink?: string | null;
+}) {
+  const [now] = useState(() => Date.now());
+  if (!sessions.length) {
+    return (
+      <InfoBanner icon>Your upcoming class sessions will appear here. Check back soon!</InfoBanner>
+    );
+  }
+
+  const sorted = [...sessions].sort((a, b) => a.session_date.localeCompare(b.session_date));
+  const done = sorted.filter((s) => endsAt(s) < now).length;
+  const percent = Math.round((done / sorted.length) * 100);
+
+  return (
+    <div className="flex max-w-xl flex-col gap-4">
+      <div className={cn(CARD, "flex flex-col gap-2 p-5")}>
+        <div className="flex justify-between font-bold">
+          <span>Course progress</span>
+          <span>{percent}%</span>
+        </div>
+        <Progress value={percent} className="h-2.5 bg-muted" />
+        <p className="text-base text-muted-foreground">
+          {done} of {sorted.length} sessions completed
+        </p>
+      </div>
+      <h3 className="text-2xl font-bold">All sessions</h3>
+      <ul className={cn(CARD, "divide-y divide-border py-1")}>
+        {sorted.map((s) => (
+          <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <span className="flex flex-col">
+              <strong className="text-lg break-words">{s.title || "Session"}</strong>
+              <span className="text-base text-muted-foreground">
+                {new Date(s.session_date).toLocaleString("en-US", {
+                  weekday: "short",
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}
+                {!!s.duration_minutes && `, ${s.duration_minutes} min`}
+              </span>
+            </span>
+            {endsAt(s) < now ? (
+              <span className="text-base text-muted-foreground">Completed</span>
+            ) : (
+              joinLink && (
+                <a href={joinLink} target="_blank" rel="noopener noreferrer" className={TEXT_LINK}>
+                  Join session
+                </a>
+              )
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

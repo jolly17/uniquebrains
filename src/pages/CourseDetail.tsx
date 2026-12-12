@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -22,6 +22,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import StudentChat from "@/components/chat/StudentChat";
+import { SessionList } from "@/components/SessionList";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
@@ -51,6 +53,8 @@ type Course = CourseSummary & {
   start_date?: string;
   has_end_date?: boolean;
   end_date?: string;
+  meeting_link?: string;
+  sessions?: ComponentProps<typeof SessionList>["sessions"];
 };
 
 const showDate = (d: string) => new Date(d).toLocaleDateString("en-US");
@@ -313,7 +317,8 @@ function CourseDetailContent() {
 
           {GATED.map(([key, title, text]) => (
             <TabsContent key={key} value={key} className="flex flex-col gap-5">
-              <h2 className={HEADING}>{title}</h2>
+              {/* the chat brings its own heading */}
+              {!(enrolled && key === "chat") && <h2 className={HEADING}>{title}</h2>}
               {isInstructor ? (
                 <Gate
                   title={`Manage ${title.toLowerCase()}`}
@@ -324,6 +329,10 @@ function CourseDetailContent() {
                     </Link>
                   }
                 />
+              ) : enrolled && key === "sessions" ? (
+                <SessionList sessions={course.sessions ?? []} joinLink={course.meeting_link} />
+              ) : enrolled && key === "chat" ? (
+                <StudentChat courseId={courseId} course={course} />
               ) : enrolled ? (
                 <Gate
                   title={`Your ${title.toLowerCase()}`}

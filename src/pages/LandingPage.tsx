@@ -14,6 +14,7 @@ import CourseCard from "@/components/CourseCard";
 import Emoji, { FloatingEmoji } from "@/components/Emoji";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
+import { PREVIEWS } from "@/components/HomePreviews";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useDonationLink } from "@/hooks/useDonationLink";
@@ -53,6 +54,18 @@ export default function LandingPage() {
             alt=""
             className="pointer-events-none absolute top-10 -right-8 hidden w-72 rotate-6 animate-drift transition-transform duration-500 motion-reduce:animate-none md:block lg:w-96 calm:w-48 calm:animate-none focus-mode:hidden"
           />
+          <FloatingEmoji
+            icon={sparkles}
+            size={110}
+            seed={2}
+            className="top-[300px] right-[210px] hidden lg:block"
+          />
+          <FloatingEmoji
+            icon={hands}
+            size={150}
+            seed={1}
+            className="top-[330px] right-10 hidden lg:block"
+          />
           <div className="relative max-w-3xl">
             <h1 className={cn(DISPLAY, "md:text-8xl")}>
               Where the neurodiverse community connects and thrives
@@ -90,6 +103,7 @@ export default function LandingPage() {
       {SECTIONS.map((s, i) => {
         const right = i % 2 === 0;
         const second = secondary(s);
+        const Preview = s.id === "courses" ? null : PREVIEWS[s.id];
         return (
           <section
             key={s.id}
@@ -126,6 +140,12 @@ export default function LandingPage() {
                   )}
                 </div>
               </div>
+
+              {Preview && (
+                <div className="relative w-full min-w-0 flex-1">
+                  <Preview />
+                </div>
+              )}
 
               {s.id === "courses" && (
                 <div className="relative grid w-full min-w-0 flex-1 gap-5 sm:grid-cols-2">
@@ -196,7 +216,12 @@ export default function LandingPage() {
 
       <section className="relative overflow-hidden bg-join transition-colors duration-500">
         <FloatingEmoji icon={puzzle} size={230} className="top-10 right-16 max-sm:opacity-20" />
-        <FloatingEmoji icon={sparkles} size={160} seed={1} className="-right-8 -bottom-8 max-sm:opacity-20" />
+        <FloatingEmoji
+          icon={sparkles}
+          size={160}
+          seed={1}
+          className="-right-8 -bottom-8 max-sm:opacity-20"
+        />
         <div className="relative mx-auto max-w-page px-6 py-20 md:px-12 md:py-24">
           <div className="flex max-w-xl flex-col gap-5">
             <h2 className={cn(DISPLAY, "md:text-6xl")}>Ready to join our community?</h2>

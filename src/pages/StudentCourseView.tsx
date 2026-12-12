@@ -2,21 +2,19 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import BackButton from "@/components/BackButton";
+import StudentChat from "@/components/chat/StudentChat";
 import ComingSoonBanner from "@/components/ComingSoonBanner";
+import { SessionList } from "@/components/SessionList";
 import { PageContainer, PageDescription, PageTitle } from "@/components/page";
-import InfoBanner from "@/components/InfoBanner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
 import { getCourseById } from "@/services/courseService";
 import { getCourseSessions } from "@/services/sessionService";
 import { convertToLocalTime, formatTimeWithTimezone } from "@/utils/timezoneUtils";
-import StudentChat from "./StudentChat";
 
 type Course = {
   title: string;
@@ -127,10 +125,6 @@ export default function StudentCourseView() {
     );
   }
 
-  const now = new Date();
-  const done = sessions.filter((s) => new Date(s.session_date) < now).length;
-  const percent = sessions.length ? Math.round((done / sessions.length) * 100) : 0;
-
   return (
     <PageContainer>
       <BackButton to="/my-courses" label="Back to my courses" />
@@ -156,19 +150,6 @@ export default function StudentCourseView() {
           <Card>
             <CardContent className="flex min-w-0 flex-col gap-6">
               <h2 className="text-2xl font-bold">Sessions</h2>
-
-              {sessions.length > 0 && (
-                <div className="rounded-xl border border-border p-4 md:p-6">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-semibold">
-                    <span>Course progress</span>
-                    <span className="text-lg font-bold text-primary">{percent}% complete</span>
-                  </div>
-                  <Progress value={percent} className="mb-3" />
-                  <p className="text-center text-sm text-muted-foreground">
-                    {done} of {sessions.length} sessions completed
-                  </p>
-                </div>
-              )}
 
               {course.course_type === "group" && !!course.selected_days?.length && (
                 <div className="rounded-xl bg-secondary p-4 text-secondary-foreground md:p-6">
@@ -218,63 +199,7 @@ export default function StudentCourseView() {
                 </div>
               )}
 
-              {sessions.length > 0 ? (
-                <div className="flex flex-col gap-4">
-                  <h3 className={H3}>All sessions</h3>
-                  {sessions.map((s) => {
-                    const at = new Date(s.session_date);
-                    const past = at < now;
-                    return (
-                      <div
-                        key={s.id}
-                        className={`grid grid-cols-1 items-center gap-4 rounded-xl border border-border p-4 sm:grid-cols-[auto_1fr_auto] sm:gap-6 ${past ? "opacity-70" : ""}`}
-                      >
-                        <div className="flex flex-col items-start gap-1 rounded-lg bg-muted p-3 sm:min-w-32 sm:items-center">
-                          <div className="font-semibold sm:text-center">
-                            {at.toLocaleDateString("en-US", {
-                              weekday: "short",
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
-                          </div>
-                          <div className="text-sm text-muted-foreground">
-                            {at.toLocaleTimeString("en-US", {
-                              hour: "numeric",
-                              minute: "2-digit",
-                              hour12: true,
-                            })}
-                          </div>
-                          <Badge variant="secondary">{s.duration_minutes} min</Badge>
-                        </div>
-                        <div className="flex min-w-0 flex-col items-start gap-2">
-                          <div className="font-semibold break-words">{s.title || "Session"}</div>
-                          {course.meeting_link && (
-                            <Button asChild size="sm" className="min-h-10">
-                              <a
-                                href={course.meeting_link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                🔗 Join meeting
-                              </a>
-                            </Button>
-                          )}
-                        </div>
-                        <div>
-                          <Badge variant={past ? "secondary" : "outline"}>
-                            {past ? "✓ Completed" : "Upcoming"}
-                          </Badge>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <InfoBanner icon>
-                  Your upcoming class sessions will appear here. Check back soon!
-                </InfoBanner>
-              )}
+              <SessionList sessions={sessions} joinLink={course.meeting_link} />
             </CardContent>
           </Card>
         </TabsContent>

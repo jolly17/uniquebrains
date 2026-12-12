@@ -60,6 +60,9 @@ export default function TopicDetail() {
         breadcrumbs={[{ label: "Community", path: "/community" }, { label: name }]}
       >
         <strong className="text-lg">{questions.data?.total ?? 0} discussions</strong>
+        <Button asChild className={PILL}>
+          <Link to={`/community/${slug}/ask`}>Start a discussion</Link>
+        </Button>
       </PageField>
 
       <div className="mx-auto grid max-w-page gap-12 px-6 py-12 md:px-12 lg:grid-cols-[1fr_20rem]">
