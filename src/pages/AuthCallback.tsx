@@ -2,10 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-
 import { Card } from "@/components/ui/card";
-import { CARD } from "@/lib/styles";
-import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 
 type Metadata = {
@@ -173,8 +170,9 @@ export function AuthCallback() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
       {error ? (
         <Card
+          variant="panel"
           role="alert"
-          className={cn(CARD, "w-full max-w-md gap-4 p-6 text-center md:p-8")}
+          className="flex w-full max-w-md flex-col gap-4 p-6 text-center md:p-8"
         >
           <h1 className="text-2xl font-bold text-destructive md:text-3xl">Authentication error</h1>
           <p>{error}</p>
@@ -182,9 +180,10 @@ export function AuthCallback() {
         </Card>
       ) : (
         <Card
+          variant="panel"
           role="status"
           aria-live="polite"
-          className={cn(CARD, "w-full max-w-md items-center gap-5 p-8 text-center")}
+          className="flex w-full max-w-md flex-col items-center gap-5 p-8 text-center"
         >
           <Loader2 aria-hidden="true" className="size-10 animate-spin motion-reduce:animate-none" />
           <p>Completing sign in...</p>

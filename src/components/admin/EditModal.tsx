@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 
 import { FormDialog } from "@/components/common/FormDialog";
+import { Alert } from "@/components/ui/alert";
 import {
   Form,
   FormControl,
@@ -77,12 +78,9 @@ function EditForm({ onClose, onSave, title, fields, initialData }: Omit<Props, "
         onSubmit={form.handleSubmit(submit)}
       >
         {saveError && (
-          <p
-            role="alert"
-            className="rounded-lg bg-destructive/10 px-4 py-3 text-sm break-words text-destructive"
-          >
+          <Alert variant="destructive" className="text-sm leading-[1.8] break-words">
             {saveError}
-          </p>
+          </Alert>
         )}
         {fields.map((f) => (
           <FormField

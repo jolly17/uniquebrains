@@ -7,7 +7,6 @@ import { AuthError, AuthField, AuthNote, AuthShell } from "@/components/AuthShel
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { updatePassword } from "@/lib/auth";
-import { PILL } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
 import { newPasswordSchema, type NewPasswordValues } from "@/schema/auth";
 
@@ -69,7 +68,7 @@ export default function ResetPassword() {
         <AuthNote>
           This password reset link is invalid or has expired. Please request a new one.
         </AuthNote>
-        <Button asChild className={`${PILL} w-full`}>
+        <Button asChild size="pill" className="w-full">
           <Link to="/forgot-password">Request new link</Link>
         </Button>
       </AuthShell>
@@ -90,7 +89,7 @@ export default function ResetPassword() {
         <AuthNote>
           Your password has been successfully reset. You'll be redirected to the login page shortly.
         </AuthNote>
-        <Button asChild className={`${PILL} w-full`}>
+        <Button asChild size="pill" className="w-full">
           <Link to="/login">Sign in now</Link>
         </Button>
       </AuthShell>
@@ -131,7 +130,7 @@ export default function ResetPassword() {
             minLength={8}
             autoComplete="new-password"
           />
-          <Button type="submit" isLoading={form.formState.isSubmitting} className={PILL}>
+          <Button type="submit" isLoading={form.formState.isSubmitting} size="pill">
             {form.formState.isSubmitting ? "Updating..." : "Reset password"}
           </Button>
         </form>

@@ -14,8 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
 import { formatLinksInText } from "@/utils/linkFormatter";
 
 import { ConfirmDelete } from "./ConfirmDelete";
@@ -138,14 +136,10 @@ function ReplyNode({
                 className="bg-card text-base md:text-base"
               />
               <div className="flex gap-4">
-                <Button className={cn(TEXT_LINK, "p-0 text-base")} variant="link" onClick={save}>
+                <Button className="text-base" variant="text" onClick={save}>
                   Save
                 </Button>
-                <Button
-                  className={cn(TEXT_LINK, "p-0 text-base")}
-                  variant="link"
-                  onClick={() => setEditing(false)}
-                >
+                <Button className="text-base" variant="text" onClick={() => setEditing(false)}>
                   Cancel
                 </Button>
               </div>
@@ -226,12 +220,11 @@ function Action({
   href,
   ...props
 }: { asLink?: boolean; href?: string } & React.ComponentProps<typeof Button>) {
-  const cls = cn(TEXT_LINK, "h-auto p-0 text-base");
   return asLink ? (
-    <Button asChild variant="link" className={cls}>
+    <Button asChild variant="text" className="text-base">
       <a href={href}>{props.children}</a>
     </Button>
   ) : (
-    <Button variant="link" className={cls} {...props} />
+    <Button variant="text" className="text-base" {...props} />
   );
 }

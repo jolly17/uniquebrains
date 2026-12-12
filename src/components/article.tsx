@@ -7,10 +7,11 @@ import ContentComments from "@/components/ContentComments";
 import Emoji from "@/components/Emoji";
 import { PageField } from "@/components/page/PageField";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ARTICLES } from "@/data/articles";
-import { CARD, CHIP_PILL, HEADING, PILL, TEXT_LINK } from "@/lib/styles";
+import { HEADING, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const SITE = "https://uniquebrains.org";
@@ -65,16 +66,18 @@ export function ArticlePage({
         <h2 className="mb-6 text-3xl font-bold tracking-tight">More to read and share</h2>
         <div className="grid max-w-4xl gap-7 md:grid-cols-2">
           {more.map((a) => (
-            <Link key={a.path} to={a.path} className={cn(CARD, "flex items-start gap-4 p-6")}>
-              <Emoji icon={a.emoji} size={44} />
-              <span className="flex flex-col gap-1.5">
-                <strong className="text-xl">{a.title}</strong>
-                <span className="text-base text-muted-foreground">{a.description}</span>
-                <span className="text-base font-bold underline underline-offset-4">
-                  Read article
+            <Card key={a.path} variant="panel" asChild className="flex items-start gap-4 p-6">
+              <Link to={a.path}>
+                <Emoji icon={a.emoji} size={44} />
+                <span className="flex flex-col gap-1.5">
+                  <strong className="text-xl">{a.title}</strong>
+                  <span className="text-base text-muted-foreground">{a.description}</span>
+                  <span className="text-base font-bold underline underline-offset-4">
+                    Read article
+                  </span>
                 </span>
-              </span>
-            </Link>
+              </Link>
+            </Card>
           ))}
         </div>
       </section>
@@ -100,32 +103,36 @@ export function SharePanel({
       .catch(() => toast.error("Couldn't copy the link"));
 
   return (
-    <Collapsible className={cn(CARD, "p-5 text-lg sm:p-6", className)}>
-      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
-        <Emoji icon={raisingHands} size={48} />
-        <div className="min-w-0 flex-1">
-          <strong className="block text-xl sm:text-2xl">Share this with family or teachers</strong>
-          <span className="text-muted-foreground">
-            So they can understand without you having to explain it again.
-          </span>
+    <Card variant="panel" asChild className={cn("p-5 text-lg sm:p-6", className)}>
+      <Collapsible>
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
+          <Emoji icon={raisingHands} size={48} />
+          <div className="min-w-0 flex-1">
+            <strong className="block text-xl sm:text-2xl">
+              Share this with family or teachers
+            </strong>
+            <span className="text-muted-foreground">
+              So they can understand without you having to explain it again.
+            </span>
+          </div>
+          <CollapsibleTrigger asChild>
+            <Button size="pill">Share</Button>
+          </CollapsibleTrigger>
         </div>
-        <CollapsibleTrigger asChild>
-          <Button className={PILL}>Share</Button>
-        </CollapsibleTrigger>
-      </div>
-      <CollapsibleContent className="mt-5 flex flex-wrap items-center gap-7 border-t border-border pt-4">
-        <Button type="button" onClick={copy} variant="link" className={cn(TEXT_LINK, "h-auto p-0")}>
-          Copy link
-        </Button>
-        <a
-          href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}
-          className={TEXT_LINK}
-        >
-          Email it
-        </a>
-        <span className="text-base text-muted-foreground">{url.replace("https://", "")}</span>
-      </CollapsibleContent>
-    </Collapsible>
+        <CollapsibleContent className="mt-5 flex flex-wrap items-center gap-7 border-t border-border pt-4">
+          <Button type="button" onClick={copy} variant="text">
+            Copy link
+          </Button>
+          <a
+            href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}
+            className={TEXT_LINK}
+          >
+            Email it
+          </a>
+          <span className="text-base text-muted-foreground">{url.replace("https://", "")}</span>
+        </CollapsibleContent>
+      </Collapsible>
+    </Card>
   );
 }
 
@@ -153,7 +160,8 @@ export function Toolbar({ children }: { children: ReactNode }) {
             <ToggleGroupItem
               key={s.value}
               value={s.value}
-              className={cn(CHIP_PILL, ITEM, "text-base")}
+              variant="chip"
+              className={cn(ITEM, "text-base")}
             >
               {s.label}
             </ToggleGroupItem>
@@ -187,7 +195,12 @@ export function TopicPicker<T extends string>({
         className={PICKER}
       >
         {topics.map((t) => (
-          <ToggleGroupItem key={t.value} value={t.value} className={cn(CHIP_PILL, ITEM, "text-lg")}>
+          <ToggleGroupItem
+            key={t.value}
+            value={t.value}
+            variant="chip"
+            className={cn(ITEM, "text-lg")}
+          >
             <span aria-hidden>{t.icon}</span>
             {t.label}
           </ToggleGroupItem>
@@ -217,7 +230,7 @@ export function ComparisonCard({
 }) {
   return (
     <Field.Provider value={field}>
-      <div className={cn(CARD, "p-8")}>
+      <Card variant="panel" className="p-8">
         <div className="mb-6 flex items-center gap-3.5">
           <span
             aria-hidden
@@ -231,7 +244,7 @@ export function ComparisonCard({
           </div>
         </div>
         {children}
-      </div>
+      </Card>
     </Field.Provider>
   );
 }
@@ -294,10 +307,10 @@ export function Pills({ items }: { items: string[] }) {
 
 export function Note({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className={cn(CARD, "mb-14 p-8")}>
+    <Card variant="panel" className="mb-14 p-8">
       <h2 className={cn(HEADING, "mb-3 text-2xl md:text-3xl")}>{title}</h2>
       <div className="max-w-prose">{children}</div>
-    </div>
+    </Card>
   );
 }
 

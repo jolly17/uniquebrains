@@ -10,7 +10,8 @@ import { PageContainer } from "@/components/page";
 import StarRating from "@/components/StarRating";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CARD, HEADING } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
+import { HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 function Stat({ value, label }: { value: ReactNode; label: string }) {
@@ -35,7 +36,7 @@ function InstructorProfileContent() {
           Loading instructor profile...
         </p>
         <div aria-hidden="true">
-          <div className={cn(CARD, "mb-12 bg-primary p-6 text-primary-foreground md:p-10")}>
+          <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground md:p-10">
             <div className="flex items-center gap-8 max-tablet:flex-col">
               <Skeleton className="size-[150px] shrink-0 rounded-full max-sm:size-[120px]" />
               <div className="flex w-full flex-1 flex-col gap-4 max-tablet:items-center">
@@ -48,13 +49,13 @@ function InstructorProfileContent() {
                 </div>
               </div>
             </div>
-          </div>
-          <div className={cn(CARD, "mb-12 flex flex-col gap-3 p-6 md:p-8")}>
+          </Card>
+          <Card variant="panel" className="mb-12 flex flex-col gap-3 p-6 md:p-8">
             <Skeleton className="mb-2 h-8 w-1/3" />
             <Skeleton className="h-5 w-full" />
             <Skeleton className="h-5 w-full" />
             <Skeleton className="h-5 w-2/3" />
-          </div>
+          </Card>
         </div>
       </PageContainer>
     );
@@ -80,7 +81,7 @@ function InstructorProfileContent() {
 
   return (
     <PageContainer>
-      <div className={cn(CARD, "mb-12 bg-primary p-6 text-primary-foreground md:p-10")}>
+      <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground md:p-10">
         <div className="flex items-center gap-8 max-tablet:flex-col max-tablet:text-center">
           <div className="size-32 shrink-0 overflow-hidden rounded-full border-4 border-primary-foreground/30 md:size-36">
             {instructor.avatar_url ? (
@@ -114,14 +115,14 @@ function InstructorProfileContent() {
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
-      <div className={cn(CARD, "mb-12 p-6 md:p-8")}>
+      <Card variant="panel" className="mb-12 p-6 md:p-8">
         <h2 className={cn(HEADING, "mb-4")}>About {instructor.first_name}</h2>
         <p className="text-lg leading-relaxed whitespace-pre-wrap text-muted-foreground">
           {instructor.bio || "This instructor hasn't added a bio yet."}
         </p>
-      </div>
+      </Card>
 
       {courses.length > 0 && (
         <div className="mb-12">
@@ -130,7 +131,7 @@ function InstructorProfileContent() {
         </div>
       )}
 
-      <div className={cn(CARD, "p-6 md:p-8")}>
+      <Card variant="panel" className="p-6 md:p-8">
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className={cn(HEADING, "m-0")}>Student reviews</h2>
           {reviews.length > 0 && (
@@ -153,7 +154,7 @@ function InstructorProfileContent() {
         ) : (
           <div className="flex flex-col gap-6">
             {reviews.map((r) => (
-              <div key={r.id} className={cn(CARD, "p-6 shadow-none")}>
+              <Card variant="panel" key={r.id} className="p-6 shadow-none">
                 <div className="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
                   <div className="min-w-0">
                     <div className="mb-1 text-base font-semibold text-foreground">
@@ -179,11 +180,11 @@ function InstructorProfileContent() {
                   <StarRating rating={r.rating} />
                 </div>
                 <p className="m-0 leading-[1.6] text-muted-foreground">{r.comment}</p>
-              </div>
+              </Card>
             ))}
           </div>
         )}
-      </div>
+      </Card>
     </PageContainer>
   );
 }

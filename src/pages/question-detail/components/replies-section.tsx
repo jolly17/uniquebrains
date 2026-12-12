@@ -2,8 +2,6 @@ import { type buildTree, type ReplySort } from "@/components/community/replies";
 import { ReplyTree } from "@/components/community/ReplyTree";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { CHIP_PILL } from "@/lib/styles";
-import { cn } from "@/lib/utils";
 
 import { SORTS } from "../constants";
 
@@ -42,7 +40,7 @@ export function RepliesSection({
           aria-label="Sort replies"
         >
           {SORTS.map((s) => (
-            <ToggleGroupItem key={s.value} value={s.value} className={cn(CHIP_PILL, "text-base")}>
+            <ToggleGroupItem key={s.value} value={s.value} variant="chip" className="text-base">
               {s.label}
             </ToggleGroupItem>
           ))}

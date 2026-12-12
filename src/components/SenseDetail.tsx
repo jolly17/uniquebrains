@@ -6,9 +6,8 @@ import {
   FeatureList,
   Pills,
 } from "@/components/article";
-import { CARD } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
 import { SENSE_DATA, SENSE_DEFINITIONS, type Sense } from "@/data/sensoryDifferences";
-import { cn } from "@/lib/utils";
 
 const SIDES = [
   { key: "hypo", title: "Hyposensitivity (under-responsive)", field: "bg-courses" },
@@ -21,9 +20,11 @@ export default function SenseDetail({ sense }: { sense: Sense }) {
   return (
     <>
       {definition && (
-        <p className={cn(CARD, "mb-8 px-6 py-4 text-[0.95em]")}>
-          <strong className="capitalize">{sense}:</strong> {definition}
-        </p>
+        <Card variant="panel" asChild className="mb-8 px-6 py-4 text-[0.95em]">
+          <p>
+            <strong className="capitalize">{sense}:</strong> {definition}
+          </p>
+        </Card>
       )}
       <Comparison>
         {SIDES.map(({ key, ...card }) => {

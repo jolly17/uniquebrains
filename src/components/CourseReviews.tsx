@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useCourseReviews, useSaveReview } from "@/apis/courses";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -19,7 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { CARD, HEADING, PILL, TEXT_LINK } from "@/lib/styles";
+import { HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { courseReviewSchema, type CourseReviewValues } from "@/schema/review";
 
@@ -88,12 +89,7 @@ export default function CourseReviews({ courseId, isEnrolled }: Props) {
           )}
         </div>
         {isEnrolled && user && (
-          <Button
-            type="button"
-            onClick={toggleForm}
-            variant="link"
-            className={cn(TEXT_LINK, "h-auto p-0 text-lg")}
-          >
+          <Button type="button" onClick={toggleForm} variant="text" className="text-lg">
             {mine ? "Edit your review" : "Write a review"}
           </Button>
         )}
@@ -101,74 +97,71 @@ export default function CourseReviews({ courseId, isEnrolled }: Props) {
 
       {open && (
         <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(submit)}
-            className={cn(CARD, "mb-8 flex max-w-2xl flex-col gap-5 p-6")}
-          >
-            <h3 className="text-2xl font-bold">
-              {mine ? "Edit your review" : "Share your experience"}
-            </h3>
-            <FormField
-              control={form.control}
-              name="rating"
-              render={({ field }) => (
-                <div className="flex flex-col gap-2">
-                  <Label className="text-base">Rating</Label>
-                  <div className="flex gap-1">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <Button
-                        key={n}
-                        type="button"
-                        aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
-                        aria-pressed={field.value === n}
-                        onClick={() => field.onChange(n)}
-                        variant="ghost"
-                        size="icon"
-                        className="size-10 rounded-md p-1"
-                      >
-                        <Star
-                          aria-hidden
-                          className={cn("size-8", field.value >= n ? "fill-current" : "opacity-40")}
-                        />
-                      </Button>
-                    ))}
+          <Card variant="panel" asChild className="mb-8 flex max-w-2xl flex-col gap-5 p-6">
+            <form onSubmit={form.handleSubmit(submit)}>
+              <h3 className="text-2xl font-bold">
+                {mine ? "Edit your review" : "Share your experience"}
+              </h3>
+              <FormField
+                control={form.control}
+                name="rating"
+                render={({ field }) => (
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-base">Rating</Label>
+                    <div className="flex gap-1">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <Button
+                          key={n}
+                          type="button"
+                          aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
+                          aria-pressed={field.value === n}
+                          onClick={() => field.onChange(n)}
+                          variant="ghost"
+                          size="icon"
+                          className="size-10 rounded-md p-1"
+                        >
+                          <Star
+                            aria-hidden
+                            className={cn(
+                              "size-8",
+                              field.value >= n ? "fill-current" : "opacity-40",
+                            )}
+                          />
+                        </Button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="comment"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-base">Your review</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      required
-                      rows={4}
-                      placeholder="Share your thoughts about this course..."
-                      className="bg-card text-base md:text-base"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="flex items-center gap-5">
-              <Button type="submit" isLoading={save.isPending} className={PILL}>
-                {save.isPending ? "Submitting..." : mine ? "Update review" : "Submit review"}
-              </Button>
-              <Button
-                type="button"
-                onClick={() => setOpen(false)}
-                variant="link"
-                className={cn(TEXT_LINK, "h-auto p-0")}
-              >
-                Cancel
-              </Button>
-            </div>
-          </form>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="comment"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-base">Your review</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        required
+                        rows={4}
+                        placeholder="Share your thoughts about this course..."
+                        className="bg-card text-base md:text-base"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="flex items-center gap-5">
+                <Button type="submit" isLoading={save.isPending} size="pill">
+                  {save.isPending ? "Submitting..." : mine ? "Update review" : "Submit review"}
+                </Button>
+                <Button type="button" onClick={() => setOpen(false)} variant="text">
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </Card>
         </Form>
       )}
 
@@ -190,31 +183,33 @@ export default function CourseReviews({ courseId, isEnrolled }: Props) {
           {reviews.map((r) => {
             const name = `${r.profiles?.first_name ?? ""} ${r.profiles?.last_name ?? ""}`.trim();
             return (
-              <article key={r.id} className={cn(CARD, "flex flex-col gap-3 p-5")}>
-                <div className="flex items-center gap-3">
-                  <Avatar className="size-10 border-2 border-edge">
-                    <AvatarImage src={r.profiles?.avatar_url ?? undefined} alt="" />
-                    <AvatarFallback className="bg-courses font-bold">
-                      {name
-                        .split(" ")
-                        .map((w) => w[0])
-                        .join("")}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-1 flex-col">
-                    <strong className="text-lg leading-tight">{name || "A student"}</strong>
-                    <span className="text-sm text-muted-foreground">
-                      {new Date(r.created_at).toLocaleDateString("en-US", {
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                      })}
-                    </span>
+              <Card key={r.id} variant="panel" asChild className="flex flex-col gap-3 p-5">
+                <article>
+                  <div className="flex items-center gap-3">
+                    <Avatar className="size-10 border-2 border-edge">
+                      <AvatarImage src={r.profiles?.avatar_url ?? undefined} alt="" />
+                      <AvatarFallback className="bg-courses font-bold">
+                        {name
+                          .split(" ")
+                          .map((w) => w[0])
+                          .join("")}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-1 flex-col">
+                      <strong className="text-lg leading-tight">{name || "A student"}</strong>
+                      <span className="text-sm text-muted-foreground">
+                        {new Date(r.created_at).toLocaleDateString("en-US", {
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                        })}
+                      </span>
+                    </div>
+                    <Stars rating={r.rating} />
                   </div>
-                  <Stars rating={r.rating} />
-                </div>
-                <p className="text-base leading-relaxed">{r.comment}</p>
-              </article>
+                  <p className="text-base leading-relaxed">{r.comment}</p>
+                </article>
+              </Card>
             );
           })}
         </div>

@@ -9,8 +9,8 @@ import SenseDetail from "@/components/SenseDetail";
 import SEO from "@/components/SEO";
 import { ARTICLES } from "@/data/articles";
 import { SENSE_GROUPS } from "@/data/sensoryDifferences";
-import { CARD, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
+import { TEXT_LINK } from "@/lib/styles";
 import { useTopicParam } from "@/lib/topicParam";
 
 const SENSES = SENSE_GROUPS.flatMap((g) => g.topics);
@@ -38,19 +38,19 @@ export default function Content() {
       <div className="mx-auto max-w-page px-6 pt-14 md:px-12">
         <div className="grid gap-8 md:grid-cols-3">
           {ARTICLES.map((a) => (
-            <Link
+            <Card
               key={a.path}
-              to={a.path}
-              className={cn(
-                CARD,
-                "flex flex-col gap-3.5 p-7 transition-transform hover:-translate-y-1 calm:hover:translate-y-0",
-              )}
+              variant="panel"
+              asChild
+              className="flex flex-col gap-3.5 p-7 transition-transform hover:-translate-y-1 calm:hover:translate-y-0"
             >
-              <Emoji icon={a.emoji} size={48} />
-              <h2 className="text-3xl leading-tight font-bold tracking-tight">{a.title}</h2>
-              <p className="flex-1 text-lg text-muted-foreground">{a.description}</p>
-              <span className={TEXT_LINK}>Read article</span>
-            </Link>
+              <Link to={a.path}>
+                <Emoji icon={a.emoji} size={48} />
+                <h2 className="text-3xl leading-tight font-bold tracking-tight">{a.title}</h2>
+                <p className="flex-1 text-lg text-muted-foreground">{a.description}</p>
+                <span className={TEXT_LINK}>Read article</span>
+              </Link>
+            </Card>
           ))}
         </div>
 

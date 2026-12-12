@@ -3,7 +3,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
-import { PILL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 type Provider = "google" | "github";
@@ -41,8 +40,9 @@ export function OAuthButton({
     <Button
       type="button"
       variant="outline"
+      size="pill"
       onClick={signIn}
-      className={cn(PILL, "w-full border-2 border-edge bg-card text-foreground", className)}
+      className={cn("w-full border-2 border-edge bg-card text-foreground", className)}
     >
       {provider === "google" && <GoogleG />}
       {children}

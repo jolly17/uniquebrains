@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { CARD, PILL } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 
 import { BODY_P } from "../constants";
 import { type Review } from "../types";
@@ -20,7 +19,7 @@ export function ReviewsSection({
       {reviews.length > 0 ? (
         <div className="flex flex-col gap-6">
           {reviews.map((r) => (
-            <div key={r.id} className={cn(CARD, "p-6 shadow-none")}>
+            <Card variant="panel" key={r.id} className="p-6 shadow-none">
               <div className="mb-3 flex items-center justify-between">
                 <span className="mb-1 font-semibold">{r.reviewer_name}</span>
               </div>
@@ -32,13 +31,13 @@ export function ReviewsSection({
                   day: "numeric",
                 })}
               </span>
-            </div>
+            </Card>
           ))}
         </div>
       ) : (
         <p className={BODY_P}>No reviews yet. Be the first to review this resource!</p>
       )}
-      <Button onClick={onWrite} disabled={reviewed} className={cn(PILL, "mt-6")}>
+      <Button onClick={onWrite} disabled={reviewed} size="pill" className="mt-6">
         {reviewed ? "You've already reviewed this resource" : "Write a review"}
       </Button>
     </Section>

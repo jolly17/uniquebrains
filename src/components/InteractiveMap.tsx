@@ -8,8 +8,8 @@ import MarkerClusterGroup from "react-leaflet-cluster";
 import LocationSearch, { type FoundLocation } from "@/components/LocationSearch";
 import type { Resource } from "@/components/ResourceCard";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CARD } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 L.Marker.prototype.options.icon = L.icon({
@@ -127,11 +127,11 @@ export default function InteractiveMap({
         />
       </div>
 
-      <div
+      <Card
+        variant="panel"
         role="region"
         aria-label="Interactive resource map"
         className={cn(
-          CARD,
           "relative isolate min-h-0 w-full flex-1 overflow-hidden rounded-2xl print:break-inside-avoid",
           POPUP,
         )}
@@ -163,11 +163,11 @@ export default function InteractiveMap({
             className="z-[1] size-full"
           >
             <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            maxZoom={19}
-          />
-          <ViewController center={mapCenter} zoom={mapCenter.zoom} />
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              maxZoom={19}
+            />
+            <ViewController center={mapCenter} zoom={mapCenter.zoom} />
             <MoveHandler onMapMove={onMapMove} />
 
             {/* one circle per spot, stacked ones would just get darker */}
@@ -241,7 +241,7 @@ export default function InteractiveMap({
             {resources.length} resource{resources.length !== 1 ? "s" : ""} in view
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

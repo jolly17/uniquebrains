@@ -50,14 +50,10 @@ export function QuestionArticle({
             className="h-12 text-xl md:text-xl"
           />
           <div className="flex gap-4">
-            <Button variant="link" className={cn(TEXT_LINK, "p-0 text-base")} onClick={saveTitle}>
+            <Button variant="text" className="text-base" onClick={saveTitle}>
               Save
             </Button>
-            <Button
-              variant="link"
-              className={cn(TEXT_LINK, "p-0 text-base")}
-              onClick={() => setEditing(false)}
-            >
+            <Button variant="text" className="text-base" onClick={() => setEditing(false)}>
               Cancel
             </Button>
           </div>
@@ -84,24 +80,24 @@ export function QuestionArticle({
       )}
 
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-base">
-        <Button variant="link" className={cn(TEXT_LINK, "h-auto p-0 text-base")} onClick={onVote}>
+        <Button variant="text" className="text-base" onClick={onVote}>
           Like ({q.vote_count})
         </Button>
         <ShareMenu url={url} text={q.title} />
-        <Button asChild variant="link" className={cn(TEXT_LINK, "h-auto p-0 text-base")}>
+        <Button asChild variant="text" className="text-base">
           <a href={reportLink(url)}>Report</a>
         </Button>
         {isAsker && !editing && (
           <>
             <Button
-              variant="link"
-              className={cn(TEXT_LINK, "h-auto p-0 text-base")}
+              variant="text"
+              className="text-base"
               onClick={() => (setTitle(q.title), setEditing(true))}
             >
               Edit title
             </Button>
             <ConfirmDelete what="question" onConfirm={onDelete}>
-              <Button variant="link" className={cn(TEXT_LINK, "h-auto p-0 text-base")}>
+              <Button variant="text" className="text-base">
                 Delete
               </Button>
             </ConfirmDelete>

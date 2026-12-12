@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { useCreateQuestion } from "@/apis/community";
 import { Button } from "@/components/ui/button";
+import { Card, cardVariants } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
@@ -20,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { CARD, PILL, TEXT_LINK } from "@/lib/styles";
+import { TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { questionSchema, type QuestionValues } from "@/schema/community";
 
@@ -75,102 +76,107 @@ export function QuestionComposer({ topic }: { topic: { id: string; slug: string 
         placeholder="Ask other parents something..."
         onClick={expand}
         onFocus={expand}
-        className={cn(CARD, "h-14 cursor-text px-5 text-base md:text-base")}
+        className={cn(
+          cardVariants({ variant: "panel" }),
+          "h-14 cursor-text px-5 text-base md:text-base",
+        )}
       />
     );
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(submit)} className={cn(CARD, "space-y-4 p-5")}>
-        <FormField
-          control={form.control}
-          name="title"
-          render={({ field }) => (
-            <FormItem>
-              <FormControl>
-                <Textarea
-                  {...field}
-                  autoFocus
-                  required
-                  rows={4}
-                  maxLength={300}
-                  aria-label="Your question"
-                  placeholder="e.g., How do you deal with meltdowns in public places?"
-                  className="text-base md:text-base"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        {image && (
-          <div className="flex items-center gap-3 text-base">
-            <img
-              src={URL.createObjectURL(image)}
-              alt=""
-              className="size-16 rounded-xl object-cover"
-            />
-            <span className="min-w-0 flex-1 truncate">{image.name}</span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Remove image"
-              onClick={() => form.setValue("image", null)}
-            >
-              <X />
-            </Button>
-          </div>
-        )}
-        <FormField
-          control={form.control}
-          name="anonymous"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="gap-3 text-base font-normal">
+      <Card variant="panel" asChild className="space-y-4 p-5">
+        <form onSubmit={form.handleSubmit(submit)}>
+          <FormField
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem>
                 <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={(v) => field.onChange(v === true)}
+                  <Textarea
+                    {...field}
+                    autoFocus
+                    required
+                    rows={4}
+                    maxLength={300}
+                    aria-label="Your question"
+                    placeholder="e.g., How do you deal with meltdowns in public places?"
+                    className="text-base md:text-base"
                   />
                 </FormControl>
-                Post anonymously (your name will not be shown publicly)
-              </FormLabel>
-            </FormItem>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          {image && (
+            <div className="flex items-center gap-3 text-base">
+              <img
+                src={URL.createObjectURL(image)}
+                alt=""
+                className="size-16 rounded-xl object-cover"
+              />
+              <span className="min-w-0 flex-1 truncate">{image.name}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Remove image"
+                onClick={() => form.setValue("image", null)}
+              >
+                <X />
+              </Button>
+            </div>
           )}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <Label className={cn(TEXT_LINK, "cursor-pointer gap-2 text-base")}>
-            <ImagePlus className="size-5" />
-            Add image (optional)
-            <input
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={(e) => pick(e.target.files?.[0])}
-            />
-          </Label>
-          <div className="flex items-center gap-5">
-            <Button
-              type="button"
-              variant="link"
-              className={cn(TEXT_LINK, "p-0 text-base")}
-              onClick={() => setOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              isLoading={create.isPending}
-              disabled={!title.trim()}
-              className={PILL}
-            >
-              {create.isPending ? "Posting..." : "Post question"}
-            </Button>
+          <FormField
+            control={form.control}
+            name="anonymous"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="gap-3 text-base font-normal">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(v) => field.onChange(v === true)}
+                    />
+                  </FormControl>
+                  Post anonymously (your name will not be shown publicly)
+                </FormLabel>
+              </FormItem>
+            )}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Label className={cn(TEXT_LINK, "cursor-pointer gap-2 text-base")}>
+              <ImagePlus className="size-5" />
+              Add image (optional)
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => pick(e.target.files?.[0])}
+              />
+            </Label>
+            <div className="flex items-center gap-5">
+              <Button
+                type="button"
+                variant="text"
+                className="text-base"
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                isLoading={create.isPending}
+                disabled={!title.trim()}
+                size="pill"
+              >
+                {create.isPending ? "Posting..." : "Post question"}
+              </Button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      </Card>
     </Form>
   );
 }

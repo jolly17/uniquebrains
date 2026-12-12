@@ -12,8 +12,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { PILL, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
 import { replySchema, type ReplyValues } from "@/schema/community";
 
 export function ReplyForm({
@@ -84,12 +82,7 @@ export function ReplyForm({
           />
           <div className="flex items-center gap-4">
             {onCancel && (
-              <Button
-                type="button"
-                variant="link"
-                className={cn(TEXT_LINK, "p-0 text-base")}
-                onClick={onCancel}
-              >
+              <Button type="button" variant="text" className="text-base" onClick={onCancel}>
                 Cancel
               </Button>
             )}
@@ -97,7 +90,8 @@ export function ReplyForm({
               type="submit"
               isLoading={pending}
               disabled={!content.trim()}
-              className={cn(PILL, "py-2")}
+              size="pill"
+              className="py-2"
             >
               {pending ? "Posting..." : submitLabel}
             </Button>

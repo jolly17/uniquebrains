@@ -9,7 +9,6 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
-import { PILL } from "@/lib/styles";
 
 export function QuestionHeader({
   slug,
@@ -42,7 +41,7 @@ export function QuestionHeader({
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <Button asChild className={PILL}>
+        <Button asChild size="pill">
           <Link to={`/community/${slug}/ask`}>Start a discussion</Link>
         </Button>
       </div>

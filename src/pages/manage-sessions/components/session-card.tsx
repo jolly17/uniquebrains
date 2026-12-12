@@ -5,8 +5,7 @@ import { TextField } from "@/components/CourseForm";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { CARD } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 import type { SessionEditValues } from "@/schema/session";
 
 export function SessionCard({
@@ -34,7 +33,7 @@ export function SessionCard({
 }) {
   const at = new Date(s.session_date);
   return (
-    <div className={cn(CARD, "flex flex-col gap-4 p-4 shadow-none md:flex-row md:gap-6")}>
+    <Card variant="panel" className="flex flex-col gap-4 p-4 shadow-none md:flex-row md:gap-6">
       <div className="flex flex-col items-center justify-center gap-1 rounded-xl bg-muted p-3 md:w-36 md:shrink-0">
         <div className="text-center font-semibold">
           {at.toLocaleDateString("en-US", {
@@ -128,6 +127,6 @@ export function SessionCard({
           </div>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

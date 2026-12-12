@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { CARD, CHIP_PILL, PILL, TEXT_LINK } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
+import { TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const SCOPES = [
@@ -62,7 +63,7 @@ export default function Community() {
           </div>
           <Popover>
             <PopoverTrigger asChild>
-              <Button type="button" className={PILL}>
+              <Button type="button" size="pill">
                 Start a discussion
               </Button>
             </PopoverTrigger>
@@ -81,11 +82,7 @@ export default function Community() {
             heading={search ? `Results for "${search}"` : "Latest discussions"}
             headingAction={
               search && (
-                <Button
-                  variant="link"
-                  className={cn(TEXT_LINK, "p-0 text-base")}
-                  onClick={() => setSearch("")}
-                >
+                <Button variant="text" className="text-base" onClick={() => setSearch("")}>
                   Clear search
                 </Button>
               )
@@ -105,41 +102,46 @@ export default function Community() {
         </main>
 
         <aside className="space-y-6" id="topics">
-          <section className={cn(CARD, "p-5")}>
-            <h2 className="text-xl font-bold">Topics</h2>
-            <ToggleGroup
-              type="single"
-              value={scope}
-              onValueChange={(v) => v && setScope(v)}
-              spacing={2}
-              aria-label="Topic order"
-              className="mt-3"
-            >
-              {SCOPES.map((s) => (
-                <ToggleGroupItem
-                  key={s.value}
-                  value={s.value}
-                  className={cn(CHIP_PILL, "text-base")}
-                >
-                  {s.label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <TopicCommand topics={ordered} to={(t) => `/community/${t.slug}`} className="mt-3" />
-          </section>
+          <Card variant="panel" asChild className="p-5">
+            <section>
+              <h2 className="text-xl font-bold">Topics</h2>
+              <ToggleGroup
+                type="single"
+                value={scope}
+                onValueChange={(v) => v && setScope(v)}
+                spacing={2}
+                aria-label="Topic order"
+                className="mt-3"
+              >
+                {SCOPES.map((s) => (
+                  <ToggleGroupItem
+                    key={s.value}
+                    value={s.value}
+                    variant="chip"
+                    className="text-base"
+                  >
+                    {s.label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <TopicCommand topics={ordered} to={(t) => `/community/${t.slug}`} className="mt-3" />
+            </section>
+          </Card>
 
-          <section className={cn(CARD, "p-5")}>
-            <strong className="block text-lg">Can't find the right topic?</strong>
-            <p className="mt-1 text-base text-muted-foreground">
-              Create a new community topic and start the conversation!
-            </p>
-            <Link
-              to="/community/create-topic"
-              className={cn(TEXT_LINK, "mt-3 inline-block text-base")}
-            >
-              Create new topic
-            </Link>
-          </section>
+          <Card variant="panel" asChild className="p-5">
+            <section>
+              <strong className="block text-lg">Can't find the right topic?</strong>
+              <p className="mt-1 text-base text-muted-foreground">
+                Create a new community topic and start the conversation!
+              </p>
+              <Link
+                to="/community/create-topic"
+                className={cn(TEXT_LINK, "mt-3 inline-block text-base")}
+              >
+                Create new topic
+              </Link>
+            </section>
+          </Card>
         </aside>
       </div>
     </>

@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import type { User } from "@supabase/supabase-js";
 
 import { useUpdatePassword } from "@/apis/profile";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
@@ -58,12 +59,9 @@ export function ChangePasswordCard({ user }: { user: User | null }) {
               className="flex max-w-md flex-col gap-5"
             >
               {error && (
-                <p
-                  role="alert"
-                  className="rounded-lg border border-destructive bg-destructive/10 px-4 py-3 text-sm text-destructive"
-                >
+                <Alert variant="destructive" className="text-sm">
                   {error}
-                </p>
+                </Alert>
               )}
               <TextField
                 control={form.control}

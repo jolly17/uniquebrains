@@ -2,8 +2,8 @@ import { Link } from "react-router-dom";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { TabsContent } from "@/components/ui/tabs";
-import { CARD, HEADING } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
+import { HEADING } from "@/lib/styles";
 
 import { type Course } from "../types";
 import { scheduleFacts } from "../utils";
@@ -23,23 +23,22 @@ export function AboutTab({ course }: { course: Course }) {
         <p className="text-xl leading-relaxed whitespace-pre-line">{course.description}</p>
       </div>
 
-      <Link
-        to={`/instructor/${course.instructor_id}`}
-        className={cn(CARD, "flex max-w-lg items-center gap-4 p-5")}
-      >
-        <Avatar className="size-12 border-2 border-edge">
-          <AvatarFallback className="bg-courses font-bold">{initials}</AvatarFallback>
-        </Avatar>
-        <span className="flex flex-col">
-          <span className="text-sm font-semibold text-muted-foreground">Instructor</span>
-          <strong className="text-xl">{course.instructorName}</strong>
-          {!!course.instructorExpertise?.length && (
-            <span className="text-base text-muted-foreground">
-              Specializes in: {course.instructorExpertise.join(", ")}
-            </span>
-          )}
-        </span>
-      </Link>
+      <Card variant="panel" asChild className="flex max-w-lg items-center gap-4 p-5">
+        <Link to={`/instructor/${course.instructor_id}`}>
+          <Avatar className="size-12 border-2 border-edge">
+            <AvatarFallback className="bg-courses font-bold">{initials}</AvatarFallback>
+          </Avatar>
+          <span className="flex flex-col">
+            <span className="text-sm font-semibold text-muted-foreground">Instructor</span>
+            <strong className="text-xl">{course.instructorName}</strong>
+            {!!course.instructorExpertise?.length && (
+              <span className="text-base text-muted-foreground">
+                Specializes in: {course.instructorExpertise.join(", ")}
+              </span>
+            )}
+          </span>
+        </Link>
+      </Card>
 
       <div className="flex flex-col gap-3">
         <h2 className="text-3xl font-bold tracking-tight">Course schedule</h2>
@@ -47,16 +46,20 @@ export function AboutTab({ course }: { course: Course }) {
           <p className="text-lg">Self-paced, learn at your own speed.</p>
         ) : (
           facts.length > 0 && (
-            <dl
-              className={cn(CARD, "grid max-w-xl grid-cols-[auto_1fr] gap-x-9 gap-y-3 p-6 text-lg")}
+            <Card
+              variant="panel"
+              asChild
+              className="grid max-w-xl grid-cols-[auto_1fr] gap-x-9 gap-y-3 p-6 text-lg"
             >
-              {facts.map(([k, v]) => (
-                <div key={k} className="contents">
-                  <dt className="font-semibold text-muted-foreground">{k}</dt>
-                  <dd className="font-bold">{v}</dd>
-                </div>
-              ))}
-            </dl>
+              <dl>
+                {facts.map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt className="font-semibold text-muted-foreground">{k}</dt>
+                    <dd className="font-bold">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
           )
         )}
       </div>

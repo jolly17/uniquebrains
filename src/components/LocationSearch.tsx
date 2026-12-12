@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { Loader2, MapPin, X } from "lucide-react";
 
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PILL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
@@ -209,7 +209,8 @@ export default function LocationSearch({
         onClick={useMyLocation}
         disabled={locating}
         aria-label="Use my current location"
-        className={cn(PILL, "shrink-0", !showGeolocation && "hidden")}
+        size="pill"
+        className={cn("shrink-0", !showGeolocation && "hidden")}
       >
         {locating ? (
           <>
@@ -225,12 +226,12 @@ export default function LocationSearch({
       </Button>
 
       {error && (
-        <p
-          role="alert"
-          className="basis-full rounded-xl border-2 border-destructive bg-card p-3 text-base"
+        <Alert
+          variant="destructive"
+          className="basis-full p-3 text-base leading-[1.8] font-normal text-foreground"
         >
           {error}
-        </p>
+        </Alert>
       )}
 
       {open && suggestions.length > 0 && (

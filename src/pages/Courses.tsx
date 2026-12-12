@@ -14,7 +14,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import COURSE_CATEGORIES from "@/data/categories.json";
 import { useAuth } from "@/context/AuthContext";
 import { section } from "@/lib/sections";
-import { CARD, CHIP_PILL, DISPLAY, PILL, TEXT_LINK } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
+import { DISPLAY, TEXT_LINK } from "@/lib/styles";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +66,7 @@ export default function Courses() {
       >
         {user && (
           <>
-            <Button asChild className={PILL}>
+            <Button asChild size="pill">
               <Link to="/courses/my-courses">My courses</Link>
             </Button>
             <Link to="/teach/create-course" className={TEXT_LINK}>
@@ -100,7 +101,8 @@ export default function Courses() {
               <ToggleGroupItem
                 key={c.value}
                 value={c.value}
-                className={cn(CHIP_PILL, "h-auto text-base")}
+                variant="chip"
+                className="h-auto text-base"
               >
                 <span aria-hidden>{c.icon}</span> {c.label}
               </ToggleGroupItem>
@@ -143,7 +145,10 @@ export default function Courses() {
               ))}
             </div>
           ) : (
-            <div className={cn(CARD, "mx-auto flex max-w-2xl flex-col items-center gap-3 p-8 text-center")}>
+            <Card
+              variant="panel"
+              className="mx-auto flex max-w-2xl flex-col items-center gap-3 p-8 text-center"
+            >
               <span aria-hidden className="text-5xl">
                 🔍
               </span>
@@ -156,11 +161,11 @@ export default function Courses() {
                   : "Try a different search or category."}
               </p>
               {!!data?.length && (
-                <Button className={PILL} onClick={() => setParams({}, { replace: true })}>
+                <Button size="pill" onClick={() => setParams({}, { replace: true })}>
                   Show all courses
                 </Button>
               )}
-            </div>
+            </Card>
           )}
         </div>
       </div>
@@ -176,7 +181,7 @@ export default function Courses() {
               learning styles. Free courses, genuine support, and a community that gets it.
             </p>
             {secondary && (
-              <Button asChild className={cn(PILL, "mt-8")}>
+              <Button asChild size="pill" className="mt-8">
                 <Link to={secondary.to}>{secondary.label}</Link>
               </Button>
             )}

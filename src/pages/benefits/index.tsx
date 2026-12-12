@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BENEFIT_CATEGORIES, BENEFIT_COUNTRIES } from "@/data/benefits";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
-import { CARD, PILL } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { BenefitCard } from "./components/benefit-card";
 import { FilterGroup } from "./components/filter-group";
@@ -65,51 +65,52 @@ export default function Benefits() {
 
       <div className={cn("bg-benefits/30 transition-colors duration-500")}>
         <div className="mx-auto grid max-w-page items-start gap-10 px-6 py-12 md:px-12 lg:grid-cols-[22rem_minmax(0,1fr)] lg:py-16">
-          <aside
-            className={cn(
-              CARD,
-              "flex flex-col gap-6 p-6 lg:sticky lg:top-[var(--site-header-clearance)]",
-            )}
+          <Card
+            variant="panel"
+            asChild
+            className="flex flex-col gap-6 p-6 lg:sticky lg:top-[var(--site-header-clearance)]"
           >
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="benefit-search" className="text-lg font-bold">
-                Search offers
-              </Label>
-              <Input
-                id="benefit-search"
-                type="search"
-                placeholder="Search by company or offer..."
-                value={search}
-                onChange={(e) => setParam("q", e.target.value)}
-                className="h-auto rounded-xl border-2 px-3.5 py-3 text-base md:text-base"
+            <aside>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="benefit-search" className="text-lg font-bold">
+                  Search offers
+                </Label>
+                <Input
+                  id="benefit-search"
+                  type="search"
+                  placeholder="Search by company or offer..."
+                  value={search}
+                  onChange={(e) => setParam("q", e.target.value)}
+                  className="h-auto rounded-xl border-2 px-3.5 py-3 text-base md:text-base"
+                />
+              </div>
+              <FilterGroup
+                label="Country"
+                value={country}
+                onChange={(v) => setParam("country", v)}
+                items={[
+                  { value: "all", label: "All countries" },
+                  ...BENEFIT_COUNTRIES.map((c) => ({
+                    value: c.code,
+                    label: `${c.flag} ${c.name}`,
+                  })),
+                ]}
               />
-            </div>
-            <FilterGroup
-              label="Country"
-              value={country}
-              onChange={(v) => setParam("country", v)}
-              items={[
-                { value: "all", label: "All countries" },
-                ...BENEFIT_COUNTRIES.map((c) => ({
-                  value: c.code,
-                  label: `${c.flag} ${c.name}`,
-                })),
-              ]}
-            />
-            <FilterGroup
-              label="Category"
-              value={category}
-              onChange={(v) => setParam("category", v)}
-              items={[
-                { value: "all", label: "All", icon: sparkles },
-                ...BENEFIT_CATEGORIES.map((c) => ({
-                  value: c.value,
-                  label: c.label,
-                  icon: CATEGORY_EMOJI[c.value],
-                })),
-              ]}
-            />
-          </aside>
+              <FilterGroup
+                label="Category"
+                value={category}
+                onChange={(v) => setParam("category", v)}
+                items={[
+                  { value: "all", label: "All", icon: sparkles },
+                  ...BENEFIT_CATEGORIES.map((c) => ({
+                    value: c.value,
+                    label: c.label,
+                    icon: CATEGORY_EMOJI[c.value],
+                  })),
+                ]}
+              />
+            </aside>
+          </Card>
 
           <div className="flex min-w-0 flex-col gap-5">
             {isLoading ? (
@@ -126,11 +127,11 @@ export default function Benefits() {
                 </ul>
               </>
             ) : error ? (
-              <div className={cn(CARD, "flex flex-col items-start gap-4 p-8")}>
+              <Card variant="panel" className="flex flex-col items-start gap-4 p-8">
                 <h2 className="text-2xl font-bold">Couldn't load the offers</h2>
                 <p className="text-lg">{getUserFriendlyMessage(error)}</p>
                 <Button
-                  className={PILL}
+                  size="pill"
                   onClick={() => {
                     queryClient.resetQueries({ queryKey: ["benefits"] });
                     refetch();
@@ -138,20 +139,20 @@ export default function Benefits() {
                 >
                   Try again
                 </Button>
-              </div>
+              </Card>
             ) : filtered.length === 0 ? (
-              <div className={cn(CARD, "flex flex-col items-start gap-4 p-8")}>
+              <Card variant="panel" className="flex flex-col items-start gap-4 p-8">
                 <p className="text-xl">
                   {benefits.length === 0
                     ? "No offers listed yet. Check back soon!"
                     : "No offers match these filters."}
                 </p>
                 {benefits.length > 0 && (
-                  <Button className={PILL} onClick={() => setParams({}, { replace: true })}>
+                  <Button size="pill" onClick={() => setParams({}, { replace: true })}>
                     Clear filters
                   </Button>
                 )}
-              </div>
+              </Card>
             ) : (
               <>
                 <p className="text-lg" aria-live="polite">

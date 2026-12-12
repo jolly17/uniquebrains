@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { PILL } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
 import { onboardingSchema, type OnboardingValues } from "@/schema/profile";
 
@@ -206,7 +205,7 @@ export default function Onboarding() {
             />
           </div>
 
-          <Button type="submit" isLoading={form.formState.isSubmitting} className={PILL}>
+          <Button type="submit" isLoading={form.formState.isSubmitting} size="pill">
             {form.formState.isSubmitting ? "Saving..." : "Complete setup"}
           </Button>
         </form>

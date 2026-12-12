@@ -16,7 +16,7 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/context/AuthContext";
 import { SECTIONS } from "@/lib/sections";
-import { PILL, TEXT_LINK } from "@/lib/styles";
+import { TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
@@ -63,7 +63,7 @@ export function SiteHeader() {
   const account = user ? (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="secondary" className={cn(PILL, "min-w-24 border-2 border-edge")}>
+        <Button variant="secondary" size="pill" className="min-w-24 border-2 border-edge">
           {profile?.first_name || profile?.full_name?.split(" ")[0] || "Account"}
         </Button>
       </DropdownMenuTrigger>
@@ -83,7 +83,7 @@ export function SiteHeader() {
       <Link to="/login" className={cn(TEXT_LINK, "whitespace-nowrap")}>
         Sign in
       </Link>
-      <Button asChild className={cn(PILL, "whitespace-nowrap")}>
+      <Button asChild size="pill">
         <Link to="/register">Join free</Link>
       </Button>
     </div>
@@ -112,7 +112,12 @@ export function SiteHeader() {
 
         <Sheet>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="ml-auto xl:hidden" aria-label="Open menu">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="ml-auto xl:hidden"
+              aria-label="Open menu"
+            >
               <Menu className="size-6" />
             </Button>
           </SheetTrigger>

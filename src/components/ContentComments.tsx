@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useComments, useCreateComment, useDeleteComment, type Comment } from "@/apis/content";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
@@ -20,8 +21,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { CARD, PILL, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { TEXT_LINK } from "@/lib/styles";
 import { commentSchema, type CommentValues } from "@/schema/community";
 
 const MAX = 2000;
@@ -96,80 +96,81 @@ export default function ContentComments({
 
       {user ? (
         <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(submit)}
-            className={cn(CARD, "flex flex-col gap-3.5 p-5")}
-          >
-            <FormField
-              control={form.control}
-              name="text"
-              render={({ field }) => (
-                <FormItem className="gap-3.5">
-                  <FormLabel className="sr-only">Your comment</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      placeholder="Share your thoughts or experiences..."
-                      rows={4}
-                      maxLength={MAX}
-                      disabled={create.isPending}
-                      className="min-h-32 resize-y text-[length:inherit]"
-                    />
-                  </FormControl>
-                  <FormDescription className="self-end text-base">
-                    {text.length}/{MAX}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <Card variant="panel" asChild className="flex flex-col gap-3.5 p-5">
+            <form onSubmit={form.handleSubmit(submit)}>
               <FormField
                 control={form.control}
-                name="anonymous"
+                name="text"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="cursor-pointer text-[length:inherit]">
-                      <FormControl>
-                        <Checkbox
-                          checked={field.value}
-                          onCheckedChange={(v) => field.onChange(v === true)}
-                          disabled={create.isPending}
-                          className="size-5"
-                        />
-                      </FormControl>
-                      Post anonymously
-                    </FormLabel>
+                  <FormItem className="gap-3.5">
+                    <FormLabel className="sr-only">Your comment</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        placeholder="Share your thoughts or experiences..."
+                        rows={4}
+                        maxLength={MAX}
+                        disabled={create.isPending}
+                        className="min-h-32 resize-y text-[length:inherit]"
+                      />
+                    </FormControl>
+                    <FormDescription className="self-end text-base">
+                      {text.length}/{MAX}
+                    </FormDescription>
+                    <FormMessage />
                   </FormItem>
                 )}
               />
-              <Button
-                type="submit"
-                className={PILL}
-                isLoading={create.isPending}
-                disabled={!text.trim()}
-              >
-                {create.isPending ? "Posting..." : "Post comment"}
-              </Button>
-            </div>
-            {create.error && (
-              <p role="alert" className="text-base font-semibold text-destructive">
-                {create.error.message || "Failed to post comment. Please try again."}
-              </p>
-            )}
-          </form>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <FormField
+                  control={form.control}
+                  name="anonymous"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="cursor-pointer text-[length:inherit]">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={(v) => field.onChange(v === true)}
+                            disabled={create.isPending}
+                            className="size-5"
+                          />
+                        </FormControl>
+                        Post anonymously
+                      </FormLabel>
+                    </FormItem>
+                  )}
+                />
+                <Button
+                  type="submit"
+                  size="pill"
+                  isLoading={create.isPending}
+                  disabled={!text.trim()}
+                >
+                  {create.isPending ? "Posting..." : "Post comment"}
+                </Button>
+              </div>
+              {create.error && (
+                <p role="alert" className="text-base font-semibold text-destructive">
+                  {create.error.message || "Failed to post comment. Please try again."}
+                </p>
+              )}
+            </form>
+          </Card>
         </Form>
       ) : (
-        <p className={cn(CARD, "p-5 text-base")}>
-          <Link to="/login" className={TEXT_LINK}>
-            Log in
-          </Link>{" "}
-          or{" "}
-          <Link to="/signup" className={TEXT_LINK}>
-            sign up
-          </Link>{" "}
-          to join the discussion
-        </p>
+        <Card variant="panel" asChild className="p-5 text-base">
+          <p>
+            <Link to="/login" className={TEXT_LINK}>
+              Log in
+            </Link>{" "}
+            or{" "}
+            <Link to="/signup" className={TEXT_LINK}>
+              sign up
+            </Link>{" "}
+            to join the discussion
+          </p>
+        </Card>
       )}
 
       <p className="mt-4 text-base font-semibold text-muted-foreground">
@@ -189,38 +190,42 @@ export default function ContentComments({
       {isLoading ? (
         <div aria-hidden className="mt-4 flex flex-col gap-4">
           {[0, 1].map((i) => (
-            <div key={i} className={cn(CARD, "space-y-3 p-5")}>
+            <Card key={i} variant="panel" className="space-y-3 p-5">
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-2/3" />
-            </div>
+            </Card>
           ))}
         </div>
       ) : (
         <ul className="mt-4 flex flex-col gap-4">
           {comments.map((c) => (
-            <li key={c.id} className={cn(CARD, "p-5")}>
-              <div className="mb-2 flex flex-wrap items-center gap-3">
-                <Avatar>
-                  <AvatarFallback className="bg-muted font-bold">
-                    {c.is_anonymous ? "?" : displayName(c).charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <strong className="text-base">{displayName(c)}</strong>
-                <span className="text-base text-muted-foreground">{when(c.created_at)}</span>
-              </div>
-              <p className="text-[0.95em] wrap-break-word whitespace-pre-wrap">{c.comment_text}</p>
-              {user && c.user_id === user.id && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => confirmRemove(c.id)}
-                  className="mt-2 text-base text-destructive"
-                >
-                  <Trash2 /> Delete
-                </Button>
-              )}
-            </li>
+            <Card key={c.id} variant="panel" asChild className="p-5">
+              <li>
+                <div className="mb-2 flex flex-wrap items-center gap-3">
+                  <Avatar>
+                    <AvatarFallback className="bg-muted font-bold">
+                      {c.is_anonymous ? "?" : displayName(c).charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <strong className="text-base">{displayName(c)}</strong>
+                  <span className="text-base text-muted-foreground">{when(c.created_at)}</span>
+                </div>
+                <p className="text-[0.95em] wrap-break-word whitespace-pre-wrap">
+                  {c.comment_text}
+                </p>
+                {user && c.user_id === user.id && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => confirmRemove(c.id)}
+                    className="mt-2 text-base text-destructive"
+                  >
+                    <Trash2 /> Delete
+                  </Button>
+                )}
+              </li>
+            </Card>
           ))}
         </ul>
       )}

@@ -3,7 +3,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const TARGETS = [
@@ -41,7 +40,7 @@ export function ShareMenu({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="link" className={cn(TEXT_LINK, "h-auto gap-1.5 p-0 text-base", className)}>
+        <Button variant="text" className={cn("gap-1.5 text-base", className)}>
           <Share2 className="size-4" />
           Share
         </Button>

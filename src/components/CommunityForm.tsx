@@ -2,8 +2,10 @@ import type { FormEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { PageField } from "@/components/page/PageField";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { CARD, PILL, TEXT_LINK } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
+import { TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 // page shell for the ask-question and create-topic forms
@@ -37,27 +39,26 @@ export default function CommunityForm({
         breadcrumbs={[{ label: back.label, path: back.to }, { label: title }]}
       />
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 md:py-10">
-        <form onSubmit={onSubmit} className={cn(CARD, "p-5 sm:p-6 md:p-10")}>
-          {error && (
-            <div
-              role="alert"
-              className="mb-6 rounded-xl border-2 border-destructive px-4 py-3 text-base text-destructive"
-            >
-              {error}
+        <Card variant="panel" asChild className="p-5 sm:p-6 md:p-10">
+          <form onSubmit={onSubmit}>
+            {error && (
+              <Alert variant="destructive" className="mb-6 text-base font-normal">
+                {error}
+              </Alert>
+            )}
+
+            {children}
+
+            <div className="mt-8 flex flex-wrap items-center justify-end gap-x-6 gap-y-3 border-t border-border pt-6">
+              <Link to={cancelTo} className={cn(TEXT_LINK, "text-base")}>
+                Cancel
+              </Link>
+              <Button type="submit" isLoading={isSubmitting} size="pill">
+                {submitLabel}
+              </Button>
             </div>
-          )}
-
-          {children}
-
-          <div className="mt-8 flex flex-wrap items-center justify-end gap-x-6 gap-y-3 border-t border-border pt-6">
-            <Link to={cancelTo} className={cn(TEXT_LINK, "text-base")}>
-              Cancel
-            </Link>
-            <Button type="submit" isLoading={isSubmitting} className={PILL}>
-              {submitLabel}
-            </Button>
-          </div>
-        </form>
+          </form>
+        </Card>
       </div>
     </>
   );

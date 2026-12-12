@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { PageContainer, PageDescription, PageHeader, PageTitle } from "@/components/page";
 import {
-  COURSE_ROW,
+  CourseRow,
   CourseRowActions,
   CourseRowTitle,
   DashboardEmpty,
@@ -17,8 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDeleteTaughtCourse, useInstructorDashboard, type TaughtCourse } from "@/apis/teaching";
 import { useAuth } from "@/context/AuthContext";
-import { CARD, PILL } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 const clip = (text?: string | null) =>
   text && text.length > 150 ? `${text.slice(0, 150)}...` : text;
 
@@ -42,7 +41,7 @@ export default function InstructorDashboard() {
             showLabel={false}
           />
         </div>
-        <Button asChild className={PILL}>
+        <Button asChild size="pill">
           <Link to="/teach/create-course">Create new course</Link>
         </Button>
       </PageHeader>
@@ -56,7 +55,7 @@ export default function InstructorDashboard() {
               specializations
             </p>
           </div>
-          <Button asChild className={cn(PILL, "whitespace-nowrap")}>
+          <Button asChild size="pill">
             <Link to="/profile?section=instructor">Complete profile</Link>
           </Button>
         </div>
@@ -76,12 +75,10 @@ export default function InstructorDashboard() {
             <Skeleton className="mb-6 h-8 w-40" />
             <div className="flex flex-col gap-4">
               {[0, 1, 2].map((i) => (
-                <div
+                <Card
+                  variant="panel"
                   key={i}
-                  className={cn(
-                    CARD,
-                    "flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center md:justify-between",
-                  )}
+                  className="flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center md:justify-between"
                 >
                   <div className="flex flex-1 flex-col gap-3">
                     <Skeleton className="h-7 w-1/2" />
@@ -89,7 +86,7 @@ export default function InstructorDashboard() {
                     <Skeleton className="h-4 w-1/3" />
                   </div>
                   <Skeleton className="h-10 w-full md:w-44" />
-                </div>
+                </Card>
               ))}
             </div>
           </div>
@@ -126,7 +123,7 @@ export default function InstructorDashboard() {
                   const description = clip(course.description);
 
                   return (
-                    <div key={course.id} className={COURSE_ROW}>
+                    <CourseRow key={course.id}>
                       <div className="min-w-0 flex-1 break-words">
                         <CourseRowTitle id={course.id} title={course.title} />
                         {description && (
@@ -167,7 +164,7 @@ export default function InstructorDashboard() {
                           onClick: () => setToDelete(course),
                         }}
                       />
-                    </div>
+                    </CourseRow>
                   );
                 })}
               </div>

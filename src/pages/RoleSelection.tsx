@@ -6,7 +6,6 @@ import { AuthError, AuthShell } from "@/components/AuthShell";
 import { RolePicker, type Role } from "@/components/RolePicker";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
-import { PILL } from "@/lib/styles";
 
 export default function RoleSelection() {
   const navigate = useNavigate();
@@ -48,7 +47,7 @@ export default function RoleSelection() {
         <RolePicker value={role} onChange={setRole} />
       </div>
 
-      <Button onClick={save} isLoading={loading} className={`${PILL} w-full`}>
+      <Button onClick={save} isLoading={loading} size="pill" className="w-full">
         {loading
           ? "Updating..."
           : `Continue as ${role === "instructor" ? "instructor" : "student"}`}

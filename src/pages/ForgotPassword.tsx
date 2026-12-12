@@ -6,7 +6,6 @@ import { AuthError, AuthField, AuthNote, AuthShell } from "@/components/AuthShel
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { resetPassword } from "@/lib/auth";
-import { PILL } from "@/lib/styles";
 import { forgotPasswordSchema, type ForgotPasswordValues } from "@/schema/auth";
 
 export default function ForgotPassword() {
@@ -46,7 +45,8 @@ export default function ForgotPassword() {
         </AuthNote>
         <Button
           variant="secondary"
-          className={`${PILL} w-full`}
+          size="pill"
+          className="w-full"
           onClick={() => {
             setSentTo("");
             form.reset();
@@ -78,7 +78,7 @@ export default function ForgotPassword() {
             autoFocus
             autoComplete="email"
           />
-          <Button type="submit" isLoading={form.formState.isSubmitting} className={PILL}>
+          <Button type="submit" isLoading={form.formState.isSubmitting} size="pill">
             {form.formState.isSubmitting ? "Sending..." : "Send reset link"}
           </Button>
         </form>

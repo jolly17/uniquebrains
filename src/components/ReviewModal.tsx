@@ -5,6 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { useSubmitReview } from "@/apis/care";
 import { useFullName } from "@/apis/profile";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -199,12 +200,9 @@ export default function ReviewModal({ isOpen, onClose, resourceId, resourceName 
           />
 
           {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-            >
+            <Alert variant="destructive" className="p-3 text-sm">
               {error}
-            </div>
+            </Alert>
           )}
 
           <div className={ACTIONS}>

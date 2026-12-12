@@ -1,14 +1,37 @@
 import * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { Slot } from "radix-ui"
 import { cn } from "cn"
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+const cardVariants = cva("text-card-foreground bg-card", {
+  variants: {
+    variant: {
+      default: "flex flex-col gap-6 rounded-xl border py-6 shadow-sm",
+      // white card, ink edge, hard offset shadow, no layout of its own
+      panel: "rounded-3xl border-2 border-edge shadow-hard",
+    },
+  },
+  defaultVariants: {
+    variant: "default",
+  },
+})
+
+function Card({
+  className,
+  variant,
+  asChild = false,
+  ...props
+}: React.ComponentProps<"div"> &
+  VariantProps<typeof cardVariants> & {
+    asChild?: boolean
+  }) {
+  const Comp = asChild ? Slot.Root : "div"
+
   return (
-    <div
-      data-slot="card"
-      className={cn(
-        "flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm",
-        className
-      )}
+    <Comp
+      // no slot on panels, the global preflight keys off it and would eat link underlines
+      data-slot={variant === "panel" ? undefined : "card"}
+      className={cn(cardVariants({ variant, className }))}
       {...props}
     />
   )
@@ -82,6 +105,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
 
 export {
   Card,
+  cardVariants,
   CardHeader,
   CardFooter,
   CardTitle,

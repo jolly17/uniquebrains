@@ -9,7 +9,6 @@ import { Form, FormField } from "@/components/ui/form";
 import { OAuthButton } from "@/components/OAuthButton";
 import { RolePicker } from "@/components/RolePicker";
 import { useAuth } from "@/context/AuthContext";
-import { PILL } from "@/lib/styles";
 import { registerSchema, type RegisterValues } from "@/schema/auth";
 
 export default function Register() {
@@ -67,7 +66,7 @@ export default function Register() {
           email to verify your account. Once verified, you can log in and complete your profile
           setup!
         </AuthNote>
-        <Button asChild className={`${PILL} w-full`}>
+        <Button asChild size="pill" className="w-full">
           <Link to="/login">Go to login</Link>
         </Button>
         <p className="mt-6">
@@ -128,7 +127,7 @@ export default function Register() {
                 Back
               </Button>
             )}
-            <Button type="submit" isLoading={form.formState.isSubmitting} className={PILL}>
+            <Button type="submit" isLoading={form.formState.isSubmitting} size="pill">
               {step === 0 ? "Next" : `Continue as ${role}`}
             </Button>
           </div>

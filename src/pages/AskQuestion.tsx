@@ -22,8 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { CARD } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 import { questionSchema, type QuestionValues } from "@/schema/community";
 
 const PLACEHOLDERS: Record<string, string> = {
@@ -107,13 +106,13 @@ export default function AskQuestion() {
         <div aria-hidden="true" className="mx-auto max-w-[800px]">
           <Skeleton className="mb-3 h-9 w-64" />
           <Skeleton className="mb-8 h-5 w-96 max-w-full" />
-          <div className={cn(CARD, "space-y-4 p-6 md:p-10")}>
+          <Card variant="panel" className="space-y-4 p-6 md:p-10">
             <Skeleton className="h-5 w-32" />
             <Skeleton className="h-11 w-full" />
             <Skeleton className="h-5 w-32" />
             <Skeleton className="h-40 w-full" />
             <Skeleton className="ml-auto h-11 w-40" />
-          </div>
+          </Card>
         </div>
       </div>
     );
@@ -122,14 +121,14 @@ export default function AskQuestion() {
   if (isError && !topic) {
     return (
       <div className={PAGE}>
-        <div className={cn(CARD, "mx-auto flex max-w-2xl flex-col items-start gap-4 p-6")}>
+        <Card variant="panel" className="mx-auto flex max-w-2xl flex-col items-start gap-4 p-6">
           <p role="alert" className="text-destructive">
             Failed to load topic
           </p>
           <Button asChild variant="outline">
             <Link to="/community">Back to Community</Link>
           </Button>
-        </div>
+        </Card>
       </div>
     );
   }

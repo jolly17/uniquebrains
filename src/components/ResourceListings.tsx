@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Pager } from "@/components/common/Pager";
 import ResourceCard, { type Resource } from "@/components/ResourceCard";
 import { Button } from "@/components/ui/button";
+import { cardVariants } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   Select,
@@ -13,7 +14,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CARD, TEXT_LINK } from "@/lib/styles";
 
 type Props = {
   resources: Resource[];
@@ -107,7 +107,7 @@ export default function ResourceListings({
       )}
 
       {!loading && sorted.length === 0 && (
-        <Empty role="status" className={CARD}>
+        <Empty role="status" className={cardVariants({ variant: "panel" })}>
           <EmptyHeader>
             <EmptyTitle className="text-xl">No resources match these filters</EmptyTitle>
             <EmptyDescription className="text-base">
@@ -117,7 +117,7 @@ export default function ResourceListings({
             </EmptyDescription>
           </EmptyHeader>
           {filtering && (
-            <Button type="button" onClick={onClearFilters} variant="link" className={TEXT_LINK}>
+            <Button type="button" onClick={onClearFilters} variant="text">
               Clear filters
             </Button>
           )}

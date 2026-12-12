@@ -10,7 +10,7 @@ import {
   TopicPicker,
 } from "@/components/article";
 import { TOPIC_DATA, TOPIC_GROUPS } from "@/data/hygieneGuide";
-import { CARD } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { CONTENT_PAGES } from "@/services/contentCommentService";
 import { useTopicParam } from "@/lib/topicParam";
@@ -44,7 +44,7 @@ export default function HygieneGuide() {
       commentsPage={CONTENT_PAGES.HYGIENE_GUIDE}
       commentsTitle="Share your tips and experiences"
     >
-      <div className={cn(CARD, "mb-10 flex items-center gap-5 px-7 py-5")}>
+      <Card variant="panel" className="mb-10 flex items-center gap-5 px-7 py-5">
         <span aria-hidden className="text-4xl">
           ⚖️
         </span>
@@ -53,7 +53,7 @@ export default function HygieneGuide() {
           Each hygiene skill requires addressing both sensory barriers (how things feel) and
           cognitive understanding (why and how). Success comes from tackling both sides together.
         </p>
-      </div>
+      </Card>
 
       <Toolbar>
         {TOPIC_GROUPS.map((g) => (
@@ -67,7 +67,7 @@ export default function HygieneGuide() {
         ))}
       </Toolbar>
 
-      <div className={cn(CARD, "mb-8 flex items-center gap-5 px-7 py-5", group.field)}>
+      <Card variant="panel" className={cn("mb-8 flex items-center gap-5 px-7 py-5", group.field)}>
         <span aria-hidden className="text-4xl">
           {data.icon}
         </span>
@@ -78,10 +78,10 @@ export default function HygieneGuide() {
             <span>📅 {data.age}</span>
           </div>
         </div>
-      </div>
+      </Card>
 
       {data.steps.length > 0 && (
-        <div className={cn(CARD, "mb-8 p-6")}>
+        <Card variant="panel" className="mb-8 p-6">
           <h3 className="mb-4 text-2xl font-bold">Recommended progression</h3>
           <ol className="flex flex-wrap gap-3">
             {data.steps.map((step, i) => (
@@ -96,7 +96,7 @@ export default function HygieneGuide() {
               </li>
             ))}
           </ol>
-        </div>
+        </Card>
       )}
 
       <Comparison>

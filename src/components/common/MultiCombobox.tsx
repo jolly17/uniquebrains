@@ -9,7 +9,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CHIP_PILL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 export type ComboOption = { value: string; label: string; count?: number };
@@ -35,7 +34,7 @@ export function MultiCombobox({
         <Button
           type="button"
           variant="outline"
-          className={cn(CHIP_PILL, "h-auto border-2 border-edge px-4 py-2 text-base")}
+          className="h-auto rounded-full border-2 border-edge px-4 py-2 text-base font-bold"
         >
           {label}
           {value.length > 0 && ` (${value.length})`}

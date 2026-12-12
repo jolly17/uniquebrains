@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useDonationLink } from "@/hooks/useDonationLink";
 import { SECTIONS, type Section, type SectionId } from "@/lib/sections";
-import { DISPLAY, HEADING, PILL, TEXT_LINK } from "@/lib/styles";
+import { DISPLAY, HEADING, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 export default function LandingPage() {
@@ -130,7 +130,7 @@ export default function LandingPage() {
                 <h2 className={cn(DISPLAY, "md:text-6xl")}>{s.title}</h2>
                 <p className="text-xl leading-relaxed">{s.about}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-5">
-                  <Button asChild className={cn(PILL, "bg-primary text-primary-foreground")}>
+                  <Button asChild size="pill">
                     <Link to={s.cta.to}>{s.cta.label}</Link>
                   </Button>
                   {second && (
@@ -201,7 +201,7 @@ export default function LandingPage() {
               journey.
             </p>
             <div className="flex flex-wrap items-center gap-5">
-              <Button asChild className={cn(PILL, "bg-care text-foreground")}>
+              <Button asChild size="pill" className="bg-care text-foreground">
                 <a href={donationLink} target="_blank" rel="noopener noreferrer">
                   Donate now
                 </a>
@@ -229,7 +229,7 @@ export default function LandingPage() {
               Connect, learn, and thrive with UniqueBrains today.
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-5">
-              <Button asChild className={cn(PILL, "bg-primary text-primary-foreground")}>
+              <Button asChild size="pill">
                 <Link to="/register">Sign up free</Link>
               </Button>
               <a href={VOLUNTEER} className={TEXT_LINK}>

@@ -4,8 +4,7 @@ import { useUpdateAddress } from "@/apis/care";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { CARD } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 
 import { type AddressForm, type Resource } from "../types";
 
@@ -70,7 +69,7 @@ export function AddressEditor({
       )}
 
       {editing && (
-        <div className={cn(CARD, "mt-4 space-y-4 p-4 shadow-none")}>
+        <Card variant="panel" className="mt-4 space-y-4 p-4 shadow-none">
           <h3 className="m-0 mb-3 text-[1rem] font-bold">📍 Update Address</h3>
           <div className="flex flex-col gap-2">
             <Field label="Address *">
@@ -151,7 +150,7 @@ export function AddressEditor({
               Cancel
             </Button>
           </div>
-        </div>
+        </Card>
       )}
     </>
   );

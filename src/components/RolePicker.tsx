@@ -3,7 +3,7 @@ import teacher from "@iconify-icons/fluent-emoji-flat/teacher";
 
 import Emoji from "@/components/Emoji";
 import { Button } from "@/components/ui/button";
-import { CARD } from "@/lib/styles";
+import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 export type Role = "student" | "instructor";
@@ -25,7 +25,7 @@ export function RolePicker({ value, onChange }: { value: Role; onChange: (r: Rol
           aria-pressed={value === r.id}
           onClick={() => onChange(r.id)}
           className={cn(
-            CARD,
+            cardVariants({ variant: "panel" }),
             "flex h-auto items-center gap-4 px-5 py-4 text-left whitespace-normal",
             value === r.id && "bg-join",
           )}

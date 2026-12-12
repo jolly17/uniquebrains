@@ -17,8 +17,6 @@ import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { PILL } from "@/lib/styles";
-import { cn } from "@/lib/utils";
 
 import { AnswerBox } from "./components/answer-box";
 import { QuestionArticle } from "./components/question-article";
@@ -62,7 +60,7 @@ export default function QuestionDetail() {
     return (
       <div className="mx-auto max-w-page px-6 py-24 text-center md:px-12">
         <h1 className="text-3xl font-bold">Question not found</h1>
-        <Button asChild className={cn(PILL, "mt-6")}>
+        <Button asChild size="pill" className="mt-6">
           <Link to="/community">Back to Community</Link>
         </Button>
       </div>

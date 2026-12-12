@@ -2,7 +2,7 @@ import { Star } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
-import { CARD } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
   generateCourseImage,
@@ -37,47 +37,51 @@ export default function CourseCard({
   const almostFull = spotsLeft !== null && spotsLeft > 0 && spotsLeft <= 3;
 
   return (
-    <Link
-      to={`/courses/${course.id}`}
+    <Card
+      variant="panel"
+      asChild
       className={cn(
-        CARD,
         "flex flex-col overflow-hidden transition-transform hover:-translate-y-1 calm:transition-none calm:hover:translate-y-0",
         className,
       )}
     >
-      <div
-        className="relative grid h-32 place-items-center text-6xl"
-        style={generateCourseImage(course.category).style}
-      >
-        <span aria-hidden>{getCategoryIcon(course.category)}</span>
-        {(isFull || almostFull) && (
-          <Badge className="absolute top-3 right-3 border-2 border-edge bg-card px-3 py-1 text-sm font-bold text-foreground">
-            {isFull ? "Class full" : `${spotsLeft} spots left`}
-          </Badge>
-        )}
-      </div>
+      <Link to={`/courses/${course.id}`}>
+        <div
+          className="relative grid h-32 place-items-center text-6xl"
+          style={generateCourseImage(course.category).style}
+        >
+          <span aria-hidden>{getCategoryIcon(course.category)}</span>
+          {(isFull || almostFull) && (
+            <Badge className="absolute top-3 right-3 border-2 border-edge bg-card px-3 py-1 text-sm font-bold text-foreground">
+              {isFull ? "Class full" : `${spotsLeft} spots left`}
+            </Badge>
+          )}
+        </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-5">
-        <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
-          <Badge variant="secondary" className="bg-muted px-3 py-0.5 text-sm text-foreground">
-            {getCategoryLabel(course.category)}
-          </Badge>
-          {course.age_group && <span className="text-muted-foreground">{course.age_group}</span>}
+        <div className="flex flex-1 flex-col gap-2 p-5">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
+            <Badge variant="secondary" className="bg-muted px-3 py-0.5 text-sm text-foreground">
+              {getCategoryLabel(course.category)}
+            </Badge>
+            {course.age_group && <span className="text-muted-foreground">{course.age_group}</span>}
+          </div>
+          <h3 className="text-xl leading-tight font-bold">{course.title}</h3>
+          <p className="line-clamp-3 text-base leading-snug text-muted-foreground">
+            {course.description}
+          </p>
+          <p className="text-base">By {course.instructorName}</p>
+          <div className="mt-auto flex items-center justify-between pt-2 text-base font-bold">
+            <span className="flex items-center gap-1.5">
+              <Star aria-hidden className="size-4 fill-current" />
+              {(course.averageRating ?? 0).toFixed(1)}
+              <span className="font-normal text-muted-foreground">
+                ({course.totalRatings ?? 0})
+              </span>
+            </span>
+            <span>{course.price === 0 ? "Free" : `$${course.price}`}</span>
+          </div>
         </div>
-        <h3 className="text-xl leading-tight font-bold">{course.title}</h3>
-        <p className="line-clamp-3 text-base leading-snug text-muted-foreground">
-          {course.description}
-        </p>
-        <p className="text-base">By {course.instructorName}</p>
-        <div className="mt-auto flex items-center justify-between pt-2 text-base font-bold">
-          <span className="flex items-center gap-1.5">
-            <Star aria-hidden className="size-4 fill-current" />
-            {(course.averageRating ?? 0).toFixed(1)}
-            <span className="font-normal text-muted-foreground">({course.totalRatings ?? 0})</span>
-          </span>
-          <span>{course.price === 0 ? "Free" : `$${course.price}`}</span>
-        </div>
-      </div>
-    </Link>
+      </Link>
+    </Card>
   );
 }

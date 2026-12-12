@@ -3,6 +3,7 @@ import { useFormContext, type ControllerRenderProps, type FieldValues } from "re
 
 import { FormField as PlainField } from "@/components/common/FormField";
 import TimeInput from "@/components/TimeInput";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   FormControl,
@@ -25,7 +26,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AGE_GROUPS, CATEGORIES, WEEKDAYS } from "@/lib/courseForm";
-import { CHIP_PILL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 type Options = [string, string][];
@@ -36,12 +36,9 @@ export const FIELD_GRID = "grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2";
 
 export function FormError({ children }: { children: ReactNode }) {
   return (
-    <div
-      role="alert"
-      className="mb-6 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive"
-    >
+    <Alert variant="destructive" className="mb-6 p-4">
       {children}
-    </div>
+    </Alert>
   );
 }
 
@@ -212,7 +209,8 @@ export function DaysField({
                 key={day}
                 value={day}
                 aria-label={day}
-                className={cn(CHIP_PILL, "min-w-11 px-4")}
+                variant="chip"
+                className="min-w-11 px-4"
               >
                 {short ? day[0] : day.slice(0, 3)}
               </ToggleGroupItem>

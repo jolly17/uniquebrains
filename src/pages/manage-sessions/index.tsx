@@ -17,7 +17,8 @@ import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { PageContainer } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
-import { CARD, HEADING } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
+import { HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import {
   newSessionSchema,
@@ -132,7 +133,7 @@ export default function ManageSessions() {
 
   return (
     <PageContainer>
-      <div className={cn(CARD, "p-4 sm:p-6")}>
+      <Card variant="panel" className="p-4 sm:p-6">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className={cn(HEADING, "text-2xl")}>Group sessions schedule</h2>
           <Button type="button" onClick={openCreate}>
@@ -157,7 +158,7 @@ export default function ManageSessions() {
             />
           ))}
         </div>
-      </div>
+      </Card>
 
       <CreateSessionDialog
         open={creating}

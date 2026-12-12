@@ -9,7 +9,8 @@ import ReviewModal from "@/components/ReviewModal";
 import StarRating from "@/components/StarRating";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/context/AuthContext";
-import { CARD, HEADING } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
+import { HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 import { AddressEditor } from "./components/address-editor";
@@ -77,7 +78,7 @@ export default function ResourceDetailPage() {
         ]}
       />
       <PageContainer narrow className="max-w-4xl">
-        <div className={cn(CARD, "p-5 sm:p-8 md:p-10")}>
+        <Card variant="panel" className="p-5 sm:p-8 md:p-10">
           {resource.description && (
             <p className="mb-8 text-lg leading-relaxed text-muted-foreground">
               {resource.description}
@@ -111,7 +112,7 @@ export default function ResourceDetailPage() {
           />
 
           <ShareResource name={resource.name} />
-        </div>
+        </Card>
       </PageContainer>
 
       <ReviewModal

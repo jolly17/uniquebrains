@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { PageContainer } from "@/components/page";
 import { PageField } from "@/components/page/PageField";
-import { CARD } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -21,7 +21,9 @@ export default function LegalPage({ title, updated, children }: Props) {
         breadcrumbs={[{ label: "Home", path: "/" }, { label: title }]}
       />
       <PageContainer narrow>
-        <div className={cn(CARD, "p-5 sm:p-8", PROSE)}>{children}</div>
+        <Card variant="panel" className={cn("p-5 sm:p-8", PROSE)}>
+          {children}
+        </Card>
       </PageContainer>
     </>
   );

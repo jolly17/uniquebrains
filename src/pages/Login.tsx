@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { OAuthButton } from "@/components/OAuthButton";
 import { useAuth } from "@/context/AuthContext";
-import { PILL, TEXT_LINK } from "@/lib/styles";
+import { TEXT_LINK } from "@/lib/styles";
 import { loginSchema, type LoginValues } from "@/schema/auth";
 
 const UNCONFIRMED = "Please verify your email address. Check your inbox for the confirmation link.";
@@ -86,7 +86,7 @@ export default function Login() {
           <Link to="/forgot-password" className={TEXT_LINK}>
             Forgot your password?
           </Link>
-          <Button type="submit" isLoading={form.formState.isSubmitting} className={PILL}>
+          <Button type="submit" isLoading={form.formState.isSubmitting} size="pill">
             Sign in
           </Button>
         </form>

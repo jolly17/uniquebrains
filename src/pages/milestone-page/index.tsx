@@ -15,7 +15,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
 import { filterResources } from "@/lib/careFilter";
-import { CHIP_PILL, HEADING } from "@/lib/styles";
+import { HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { MapPanel } from "./components/map-panel";
 import { ResourceFilters } from "./components/resource-filters";
@@ -167,7 +167,8 @@ export default function MilestonePage() {
                   key={c.code}
                   value={c.code}
                   aria-label={`View resources in ${c.name}`}
-                  className={cn(CHIP_PILL, "border-0 px-3 py-1.5 text-sm sm:px-4 sm:text-base")}
+                  variant="chip"
+                  className="border-0 px-3 py-1.5 text-sm sm:px-4 sm:text-base"
                 >
                   {c.flag} {c.name}
                 </ToggleGroupItem>

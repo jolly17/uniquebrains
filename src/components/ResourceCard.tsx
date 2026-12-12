@@ -4,7 +4,8 @@ import { CalendarDays, Star } from "lucide-react";
 import Emoji from "@/components/Emoji";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CARD, TEXT_LINK } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
+import { TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 export type Resource = {
@@ -48,108 +49,114 @@ export default function ResourceCard({
   const reviews = resource.review_count || 0;
 
   return (
-    <article
-      onMouseEnter={onHover}
-      onMouseLeave={onHoverEnd}
+    <Card
+      variant="panel"
+      asChild
       className={cn(
-        CARD,
         "relative flex items-start gap-3 rounded-2xl p-4 transition-colors focus-within:bg-care sm:gap-4 sm:p-5 calm:transition-none",
         isHovered && "bg-care",
       )}
     >
-      {icon && <Emoji icon={icon} size={40} />}
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex min-w-0 items-start justify-between gap-3">
-          {/* the after layer stretches the button over the whole card */}
-          <Button
-            type="button"
-            onClick={() => onClick?.(resource.id)}
-            aria-label={`View details for ${resource.name}`}
-            variant="link"
-            className="h-auto min-w-0 shrink justify-start p-0 text-left text-xl leading-tight font-bold break-words whitespace-normal after:absolute after:inset-0 after:content-['']"
-          >
-            {resource.name}
-          </Button>
-          {resource.verified && (
-            <Badge aria-label="Verified resource" className="shrink-0">
-              ✓ Verified
-            </Badge>
-          )}
-        </div>
-
-        {resource.address && <p className="text-base text-muted-foreground">{resource.address}</p>}
-        {resource.description && <p className="line-clamp-3 text-base">{resource.description}</p>}
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base empty:hidden">
-          {reviews > 0 && (
-            <>
-              <span aria-label={`Rating: ${resource.rating} out of 5 stars`} className="font-bold">
-                <Star className="inline size-4 fill-current text-amber-500" aria-hidden="true" />{" "}
-                {resource.rating}
-              </span>
-              <span aria-label={`${reviews} reviews`} className="text-muted-foreground">
-                ({reviews} reviews)
-              </span>
-            </>
-          )}
-          {!!resource.experienceYears && (
-            <span
-              aria-label={`${resource.experienceYears} years of experience`}
-              className="text-muted-foreground"
+      <article onMouseEnter={onHover} onMouseLeave={onHoverEnd}>
+        {icon && <Emoji icon={icon} size={40} />}
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex min-w-0 items-start justify-between gap-3">
+            {/* the after layer stretches the button over the whole card */}
+            <Button
+              type="button"
+              onClick={() => onClick?.(resource.id)}
+              aria-label={`View details for ${resource.name}`}
+              variant="link"
+              className="h-auto min-w-0 shrink justify-start p-0 text-left text-xl leading-tight font-bold break-words whitespace-normal after:absolute after:inset-0 after:content-['']"
             >
-              <CalendarDays className="mr-1 inline size-4" aria-hidden="true" />
-              {resource.experienceYears} years experience
-            </span>
-          )}
-        </div>
-
-        {(resource.website || resource.coordinates) && (
-          <div className="relative z-10 flex flex-wrap gap-x-5 gap-y-1 text-base">
-            {resource.website && (
-              <a
-                href={resource.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={TEXT_LINK}
-              >
-                Website
-              </a>
-            )}
-            {resource.coordinates && (
-              <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${
-                  resource.radius_m && resource.address
-                    ? encodeURIComponent(resource.address)
-                    : `${resource.coordinates.lat},${resource.coordinates.lng}`
-                }`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={TEXT_LINK}
-              >
-                Get directions
-              </a>
+              {resource.name}
+            </Button>
+            {resource.verified && (
+              <Badge aria-label="Verified resource" className="shrink-0">
+                ✓ Verified
+              </Badge>
             )}
           </div>
-        )}
 
-        {tags.length > 0 && (
-          <div aria-label="Resource tags" className="flex flex-wrap gap-2">
-            {tags.slice(0, 3).map((tag) => (
-              <Badge key={tag} variant="secondary" className="text-sm">
-                {tag}
-              </Badge>
-            ))}
-            {tags.length > 3 && (
+          {resource.address && (
+            <p className="text-base text-muted-foreground">{resource.address}</p>
+          )}
+          {resource.description && <p className="line-clamp-3 text-base">{resource.description}</p>}
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base empty:hidden">
+            {reviews > 0 && (
+              <>
+                <span
+                  aria-label={`Rating: ${resource.rating} out of 5 stars`}
+                  className="font-bold"
+                >
+                  <Star className="inline size-4 fill-current text-amber-500" aria-hidden="true" />{" "}
+                  {resource.rating}
+                </span>
+                <span aria-label={`${reviews} reviews`} className="text-muted-foreground">
+                  ({reviews} reviews)
+                </span>
+              </>
+            )}
+            {!!resource.experienceYears && (
               <span
-                aria-label={`${tags.length - 3} more tags`}
-                className="text-sm text-muted-foreground"
+                aria-label={`${resource.experienceYears} years of experience`}
+                className="text-muted-foreground"
               >
-                +{tags.length - 3} more
+                <CalendarDays className="mr-1 inline size-4" aria-hidden="true" />
+                {resource.experienceYears} years experience
               </span>
             )}
           </div>
-        )}
-      </div>
-    </article>
+
+          {(resource.website || resource.coordinates) && (
+            <div className="relative z-10 flex flex-wrap gap-x-5 gap-y-1 text-base">
+              {resource.website && (
+                <a
+                  href={resource.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={TEXT_LINK}
+                >
+                  Website
+                </a>
+              )}
+              {resource.coordinates && (
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${
+                    resource.radius_m && resource.address
+                      ? encodeURIComponent(resource.address)
+                      : `${resource.coordinates.lat},${resource.coordinates.lng}`
+                  }`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={TEXT_LINK}
+                >
+                  Get directions
+                </a>
+              )}
+            </div>
+          )}
+
+          {tags.length > 0 && (
+            <div aria-label="Resource tags" className="flex flex-wrap gap-2">
+              {tags.slice(0, 3).map((tag) => (
+                <Badge key={tag} variant="secondary" className="text-sm">
+                  {tag}
+                </Badge>
+              ))}
+              {tags.length > 3 && (
+                <span
+                  aria-label={`${tags.length - 3} more tags`}
+                  className="text-sm text-muted-foreground"
+                >
+                  +{tags.length - 3} more
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </article>
+    </Card>
   );
 }

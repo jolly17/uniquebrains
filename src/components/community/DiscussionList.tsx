@@ -5,8 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Pager } from "@/components/common/Pager";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { CHIP_PILL } from "@/lib/styles";
-import { cn } from "@/lib/utils";
 
 import { authorName, isNew, timeAgo } from "./format";
 import { PAGE_SIZE, SORTS, useListParams } from "./useListParams";
@@ -73,7 +71,7 @@ export function DiscussionList({
           className="flex-wrap"
         >
           {SORTS.map((s) => (
-            <ToggleGroupItem key={s.value} value={s.value} className={cn(CHIP_PILL, "text-base")}>
+            <ToggleGroupItem key={s.value} value={s.value} variant="chip" className="text-base">
               {s.label}
             </ToggleGroupItem>
           ))}

@@ -1,9 +1,9 @@
 import { useState } from "react";
 
 import InfoBanner from "@/components/InfoBanner";
+import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { CARD, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { TEXT_LINK } from "@/lib/styles";
 
 type Session = {
   id: string;
@@ -36,7 +36,7 @@ export function SessionList({
 
   return (
     <div className="flex max-w-xl flex-col gap-4">
-      <div className={cn(CARD, "flex flex-col gap-2 p-5")}>
+      <Card variant="panel" className="flex flex-col gap-2 p-5">
         <div className="flex justify-between font-bold">
           <span>Course progress</span>
           <span>{percent}%</span>
@@ -45,37 +45,44 @@ export function SessionList({
         <p className="text-base text-muted-foreground">
           {done} of {sorted.length} sessions completed
         </p>
-      </div>
+      </Card>
       <h3 className="text-2xl font-bold">All sessions</h3>
-      <ul className={cn(CARD, "divide-y divide-border py-1")}>
-        {sorted.map((s) => (
-          <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-            <span className="flex flex-col">
-              <strong className="text-lg break-words">{s.title || "Session"}</strong>
-              <span className="text-base text-muted-foreground">
-                {new Date(s.session_date).toLocaleString("en-US", {
-                  weekday: "short",
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-                {!!s.duration_minutes && `, ${s.duration_minutes} min`}
+      <Card variant="panel" asChild className="divide-y divide-border py-1">
+        <ul>
+          {sorted.map((s) => (
+            <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <span className="flex flex-col">
+                <strong className="text-lg break-words">{s.title || "Session"}</strong>
+                <span className="text-base text-muted-foreground">
+                  {new Date(s.session_date).toLocaleString("en-US", {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                  {!!s.duration_minutes && `, ${s.duration_minutes} min`}
+                </span>
               </span>
-            </span>
-            {endsAt(s) < now ? (
-              <span className="text-base text-muted-foreground">Completed</span>
-            ) : (
-              joinLink && (
-                <a href={joinLink} target="_blank" rel="noopener noreferrer" className={TEXT_LINK}>
-                  Join session
-                </a>
-              )
-            )}
-          </li>
-        ))}
-      </ul>
+              {endsAt(s) < now ? (
+                <span className="text-base text-muted-foreground">Completed</span>
+              ) : (
+                joinLink && (
+                  <a
+                    href={joinLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={TEXT_LINK}
+                  >
+                    Join session
+                  </a>
+                )
+              )}
+            </li>
+          ))}
+        </ul>
+      </Card>
     </div>
   );
 }

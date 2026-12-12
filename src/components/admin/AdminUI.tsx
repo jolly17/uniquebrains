@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { CheckCircle2, X } from "lucide-react";
 
 import { PageDescription, PageHeader as Header, PageTitle } from "@/components/page";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -59,12 +60,9 @@ export function ErrorBanner({
   className?: string;
 }) {
   return (
-    <div
-      role="alert"
-      className={cn(
-        "mb-4 flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive",
-        className,
-      )}
+    <Alert
+      variant="destructive"
+      className={cn("mb-4 flex items-center justify-between gap-3 p-4", className)}
     >
       <span className="min-w-0 break-words">{message}</span>
       <Button
@@ -77,7 +75,7 @@ export function ErrorBanner({
       >
         <X aria-hidden="true" />
       </Button>
-    </div>
+    </Alert>
   );
 }
 

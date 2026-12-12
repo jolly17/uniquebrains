@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useAuth } from "@/context/AuthContext";
 import { AGE_GROUPS, CATEGORIES, DURATIONS, FREQUENCIES, TIMEZONES } from "@/lib/courseForm";
-import { CARD, HEADING } from "@/lib/styles";
+import { Card } from "@/components/ui/card";
+import { HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { courseDetailsSchema, type CourseDetailsValues } from "@/schema/course";
 import type { Course } from "../types";
@@ -100,7 +101,7 @@ export function DetailsTab({ course }: { course: Course }) {
     );
 
   return (
-    <div className={cn(CARD, "p-4 sm:p-6 md:p-8")}>
+    <Card variant="panel" className="p-4 sm:p-6 md:p-8">
       <div className="mb-8 flex flex-col gap-4 border-b-2 border-edge pb-4 sm:flex-row sm:items-center sm:justify-between">
         <h2 className={cn(HEADING, "text-2xl")}>Course information</h2>
         {editing ? (
@@ -221,6 +222,6 @@ export function DetailsTab({ course }: { course: Course }) {
           )}
         </div>
       </Form>
-    </div>
+    </Card>
   );
 }

@@ -7,8 +7,8 @@ import { QuestionComposer } from "@/components/community/QuestionComposer";
 import { PageField } from "@/components/page/PageField";
 import SEO from "@/components/SEO";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CARD, PILL, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
+import { TEXT_LINK } from "@/lib/styles";
 import { Button } from "@/components/ui/button";
 
 const GUIDELINES = [
@@ -28,7 +28,7 @@ export default function TopicDetail() {
     return (
       <div className="mx-auto max-w-page px-6 py-24 text-center md:px-12">
         <h1 className="text-3xl font-bold">Topic not found</h1>
-        <Button asChild className={cn(PILL, "mt-6")}>
+        <Button asChild size="pill" className="mt-6">
           <Link to="/community">Back to Community</Link>
         </Button>
       </div>
@@ -60,7 +60,7 @@ export default function TopicDetail() {
         breadcrumbs={[{ label: "Community", path: "/community" }, { label: name }]}
       >
         <strong className="text-lg">{questions.data?.total ?? 0} discussions</strong>
-        <Button asChild className={PILL}>
+        <Button asChild size="pill">
           <Link to={`/community/${slug}/ask`}>Start a discussion</Link>
         </Button>
       </PageField>
@@ -116,9 +116,11 @@ export default function TopicDetail() {
 
 function Side({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className={cn(CARD, "p-5")}>
-      <h2 className="mb-3 text-xl font-bold">{title}</h2>
-      {children}
-    </section>
+    <Card variant="panel" asChild className="p-5">
+      <section>
+        <h2 className="mb-3 text-xl font-bold">{title}</h2>
+        {children}
+      </section>
+    </Card>
   );
 }

@@ -6,7 +6,7 @@ import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { PageContainer } from "@/components/page";
 
 import {
-  COURSE_ROW,
+  CourseRow,
   CourseRowActions,
   CourseRowTitle,
   DashboardEmpty,
@@ -20,7 +20,6 @@ import StarRating from "@/components/StarRating";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { PILL } from "@/lib/styles";
 
 type Course = {
   id: string;
@@ -106,7 +105,7 @@ export default function MyCourses() {
         }
         actions={
           <div className="flex flex-wrap gap-3">
-            <Button asChild className={PILL}>
+            <Button asChild size="pill">
               <Link to="/courses">Browse more courses</Link>
             </Button>
             <Button asChild variant="outline">
@@ -129,7 +128,7 @@ export default function MyCourses() {
         {courses.length ? (
           <div className="flex flex-col gap-6">
             {courses.map((course) => (
-              <div key={course.id} className={COURSE_ROW}>
+              <CourseRow key={course.id}>
                 <div className="min-w-0 flex-1">
                   <CourseRowTitle id={course.id} title={course.title} />
                   <p className="line-clamp-2 text-sm leading-snug break-words text-muted-foreground">
@@ -159,7 +158,7 @@ export default function MyCourses() {
                     onClick: () => setAsking(course),
                   }}
                 />
-              </div>
+              </CourseRow>
             ))}
           </div>
         ) : (

@@ -82,8 +82,16 @@ export function DashboardEmpty({ text, to, label }: { text: string; to?: string;
   );
 }
 
-export const COURSE_ROW =
-  "flex min-w-0 flex-col gap-4 rounded-3xl border-2 border-edge bg-card p-4 shadow-hard md:flex-row md:items-center md:justify-between md:gap-8 md:p-6";
+export function CourseRow({ children }: { children: ReactNode }) {
+  return (
+    <Card
+      variant="panel"
+      className="flex min-w-0 flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between md:gap-8 md:p-6"
+    >
+      {children}
+    </Card>
+  );
+}
 
 export const META = "text-sm text-muted-foreground";
 

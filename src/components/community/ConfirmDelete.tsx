@@ -10,8 +10,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { PILL, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
 
 export function ConfirmDelete({
   what,
@@ -32,16 +30,12 @@ export function ConfirmDelete({
           <DialogDescription className="text-base">This can't be undone.</DialogDescription>
         </DialogHeader>
         <DialogFooter className="items-center gap-4">
-          <Button
-            variant="link"
-            className={cn(TEXT_LINK, "text-base")}
-            onClick={() => setOpen(false)}
-          >
+          <Button variant="text" className="text-base" onClick={() => setOpen(false)}>
             Keep it
           </Button>
           <Button
             variant="destructive"
-            className={PILL}
+            size="pill"
             onClick={() => {
               setOpen(false);
               onConfirm();

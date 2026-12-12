@@ -4,6 +4,7 @@ import type { Control, FieldPath, FieldValues } from "react-hook-form";
 
 import { ModeToggle } from "@/components/mode-toggle";
 import { SensoryToggle } from "@/components/sensory-toggle";
+import { Alert } from "@/components/ui/alert";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -153,12 +154,9 @@ export function AuthField<T extends FieldValues>({
 export function AuthError({ children }: { children?: ReactNode }) {
   if (!children) return null;
   return (
-    <div
-      role="alert"
-      className="mb-5 rounded-xl border-2 border-destructive bg-card px-4 py-3 font-medium text-destructive"
-    >
+    <Alert variant="destructive" className="mb-5">
       {children}
-    </div>
+    </Alert>
   );
 }
 

@@ -24,7 +24,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { addBreadcrumb } from "@/lib/sentry";
 import { section } from "@/lib/sections";
-import { HEADING, PILL } from "@/lib/styles";
+import { HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getCategoryLabel } from "@/utils/courseImageGenerator";
 import { resetMetaTags, updateCourseMetaTags } from "@/utils/metaTags";
@@ -116,7 +116,7 @@ function CourseDetailContent() {
   };
 
   const enrollButton = (
-    <Button className={PILL} onClick={onEnroll} disabled={enroll.isPending || isFull}>
+    <Button size="pill" onClick={onEnroll} disabled={enroll.isPending || isFull}>
       {isFull ? "Class full" : "Enroll now"}
     </Button>
   );

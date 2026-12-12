@@ -9,8 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { CARD } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
 
 type Student = {
   id: string;
@@ -58,19 +57,17 @@ export default function CourseStudents({
           </div>
           <div className="flex flex-col gap-4">
             {[0, 1, 2].map((i) => (
-              <div
+              <Card
+                variant="panel"
                 key={i}
-                className={cn(
-                  CARD,
-                  "flex flex-col gap-4 p-4 shadow-none sm:flex-row sm:items-center sm:justify-between sm:p-6",
-                )}
+                className="flex flex-col gap-4 p-4 shadow-none sm:flex-row sm:items-center sm:justify-between sm:p-6"
               >
                 <div className="flex flex-1 flex-col gap-2">
                   <Skeleton className="h-6 w-48" />
                   <Skeleton className="h-4 w-32" />
                 </div>
                 <Skeleton className="h-9 w-40" />
-              </div>
+              </Card>
             ))}
           </div>
         </div>
@@ -107,12 +104,10 @@ export default function CourseStudents({
       {students.length > 0 ? (
         <div className="flex flex-col gap-4">
           {students.map((s) => (
-            <div
+            <Card
+              variant="panel"
               key={s.id}
-              className={cn(
-                CARD,
-                "flex flex-col gap-4 p-4 shadow-none sm:flex-row sm:items-center sm:justify-between sm:p-6",
-              )}
+              className="flex flex-col gap-4 p-4 shadow-none sm:flex-row sm:items-center sm:justify-between sm:p-6"
             >
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="text-lg font-semibold break-words">
@@ -145,7 +140,7 @@ export default function CourseStudents({
               >
                 Remove from course
               </Button>
-            </div>
+            </Card>
           ))}
         </div>
       ) : (
