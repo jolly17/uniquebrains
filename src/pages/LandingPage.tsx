@@ -39,7 +39,7 @@ export default function LandingPage() {
   const secondary = (s: Section) =>
     s.id === "courses"
       ? {
-          label: s.secondary!.label,
+          label: user ? "My courses" : s.secondary!.label,
           to: user ? "/courses/my-courses" : "/register?role=instructor",
         }
       : (s.secondary ?? EXTRA_SECONDARY[s.id]);
@@ -49,7 +49,7 @@ export default function LandingPage() {
       <SEO />
 
       <section className="relative overflow-hidden">
-        <div className="relative mx-auto max-w-page px-6 py-14 md:px-12 md:py-16">
+        <div className="relative mx-auto max-w-page px-6 py-8 md:px-12 md:py-10">
           <img
             src="/Uniquebrains-mascot.png"
             alt=""
@@ -68,9 +68,21 @@ export default function LandingPage() {
             className="top-[330px] right-10 hidden lg:block"
           />
           <div className="relative max-w-3xl">
-            <h1 className={cn(DISPLAY, "md:text-8xl")}>
+            <h1 className={cn(DISPLAY, "max-sm:text-4xl")}>
               Where the neurodiverse community connects and thrives
             </h1>
+            {!user && (
+              <Button asChild size="pill" className="mt-7">
+                <Link
+                  to="/register"
+                  onClick={() =>
+                    trackEvent("cta_click", { location: "hero", label: "Sign up free" })
+                  }
+                >
+                  Sign up free
+                </Link>
+              </Button>
+            )}
             <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground md:text-2xl">
               A platform built for neurodivergent individuals and their families. Learn, connect,
               share, and find the care you need, all in one place.
@@ -249,16 +261,18 @@ export default function LandingPage() {
               Connect, learn, and thrive with UniqueBrains today.
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-5">
-              <Button asChild size="pill">
-                <Link
-                  to="/register"
-                  onClick={() =>
-                    trackEvent("cta_click", { location: "footer", label: "Sign up free" })
-                  }
-                >
-                  Sign up free
-                </Link>
-              </Button>
+              {!user && (
+                <Button asChild size="pill">
+                  <Link
+                    to="/register"
+                    onClick={() =>
+                      trackEvent("cta_click", { location: "footer", label: "Sign up free" })
+                    }
+                  >
+                    Sign up free
+                  </Link>
+                </Button>
+              )}
               <a
                 href={VOLUNTEER}
                 className={TEXT_LINK}
