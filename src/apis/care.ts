@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 
 import type { Resource } from "@/components/ResourceCard";
 import {
-  getFilterValues,
   getResourcesByMilestoneAndLocation,
   getResourcesInBounds,
 } from "@/services/careResourceService";
@@ -35,10 +34,3 @@ export const useCareResourcesInBounds = (milestone: string, bounds: Bounds | nul
     placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[2] === milestone ? prev : undefined),
   });
 };
-
-export const useCareFilterValues = (milestone: string, column: "tags" | "condition") =>
-  useQuery({
-    queryKey: ["care", "filters", milestone, column],
-    queryFn: () => getFilterValues(milestone, column),
-    enabled: !!milestone,
-  });

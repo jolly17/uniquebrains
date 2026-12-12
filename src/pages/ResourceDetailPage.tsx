@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import BackButton from "@/components/BackButton";
@@ -37,6 +37,7 @@ type Resource = {
   tags?: string[];
   lat?: number;
   lng?: number;
+  radius_m?: number | null;
 };
 
 type Review = {
@@ -84,6 +85,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 export default function ResourceDetailPage() {
   const { milestone = "", resourceId = "" } = useParams();
+  const [params] = useSearchParams();
   const { user, profile } = useAuth();
   const isAdmin = profile?.role === "admin";
   const [resource, setResource] = useState<Resource | null>(null);
@@ -173,7 +175,7 @@ export default function ResourceDetailPage() {
       <div className={PAGE}>
         <div className="px-8 py-16 text-center">
           <h2 className={cn(HEADING, "mb-8")}>Resource not found</h2>
-          <BackButton to={`/care/${milestone}`} label={`Back to ${milestone}`} />
+          <BackButton to={`/care/${milestone}?${params}`} label={`Back to ${milestone}`} />
         </div>
       </div>
     );
@@ -181,6 +183,10 @@ export default function ResourceDetailPage() {
 
   const coords =
     resource.lat != null && resource.lng != null ? { lat: resource.lat, lng: resource.lng } : null;
+
+  // someone landing here from a shared link has no query, so take the listing's country
+  const back = new URLSearchParams(params);
+  if (!back.has("country") && resource.country) back.set("country", resource.country);
 
   return (
     <>
@@ -198,8 +204,8 @@ export default function ResourceDetailPage() {
           </span>
         }
         breadcrumbs={[
-          { label: "Care journey", path: "/care" },
-          { label: milestone, path: `/care/${milestone}` },
+          { label: "Care journey", path: `/care?country=${back.get("country") ?? ""}` },
+          { label: milestone, path: `/care/${milestone}?${back}` },
           { label: resource.name },
         ]}
       />
@@ -364,19 +370,28 @@ export default function ResourceDetailPage() {
 
           {coords && (
             <Section title="Location">
+              {!!resource.radius_m && (
+                <p className="mb-3 text-base">
+                  The exact spot isn't known, so this map shows the general area.
+                </p>
+              )}
               <div className="relative">
                 <iframe
                   width="100%"
                   height="300"
                   scrolling="no"
-                  src={`https://www.openstreetmap.org/export/embed.html?bbox=${coords.lng - 0.01},${coords.lat - 0.01},${coords.lng + 0.01},${coords.lat + 0.01}&layer=mapnik&marker=${coords.lat},${coords.lng}`}
+                  src={`https://www.openstreetmap.org/export/embed.html?bbox=${coords.lng - 0.01},${coords.lat - 0.01},${coords.lng + 0.01},${coords.lat + 0.01}&layer=mapnik${resource.radius_m ? "" : `&marker=${coords.lat},${coords.lng}`}`}
                   title="Resource location map"
                   className="border-0"
                 />
               </div>
               <Button asChild variant="link" className="mt-3 h-auto p-0">
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`}
+                  href={`https://www.google.com/maps/search/?api=1&query=${
+                    resource.radius_m
+                      ? encodeURIComponent(resource.address ?? "")
+                      : `${coords.lat},${coords.lng}`
+                  }`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

@@ -1,10 +1,12 @@
 import lotus from "@iconify-icons/fluent-emoji-flat/lotus";
 import sunflower from "@iconify-icons/fluent-emoji-flat/sunflower";
+import { X } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { useCareFilterValues, useCareResources, useCareResourcesInBounds } from "@/apis/care";
+import { useCareResources, useCareResourcesInBounds } from "@/apis/care";
+import { MultiCombobox } from "@/components/common/MultiCombobox";
 import Emoji from "@/components/Emoji";
 import type { Bounds, MapCenter } from "@/components/InteractiveMap";
 import type { FoundLocation } from "@/components/LocationSearch";
@@ -16,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
+import { countValues, filterLabel, filterResources } from "@/lib/careFilter";
 import { section } from "@/lib/sections";
 import { CHIP_PILL, HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -23,8 +26,8 @@ import { cn } from "@/lib/utils";
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
 const FILTERS = [
-  { param: "tag", label: "Filter by tags", column: "tags" },
-  { param: "condition", label: "Filter by condition", column: "condition" },
+  { param: "tag", label: "Services", column: "tags" },
+  { param: "condition", label: "Conditions", column: "condition" },
 ] as const;
 
 export default function MilestonePage() {
@@ -51,56 +54,70 @@ export default function MilestonePage() {
 
   const list = useCareResources(info.id);
   const inBounds = useCareResourcesInBounds(info.id, bounds);
-  const filterValues = {
-    tag: useCareFilterValues(info.id, "tags").data ?? [],
-    condition: useCareFilterValues(info.id, "condition").data ?? [],
-  };
-  const resources = inBounds.data ?? list.data ?? [];
+  // before the map has moved, show the picked country
+  const inCountry = list.data?.filter((r) => r.country === country.code) ?? [];
+  // one filtered set, so the list and the map always agree
+  const resources = filterResources(
+    inBounds.data ?? inCountry,
+    search,
+    picked.tag,
+    picked.condition,
+  );
   const error = list.error ?? inBounds.error;
 
   useEffect(() => {
     if (error) toast.error(error.message || "Failed to load resources");
   }, [error]);
 
-  // one place that edits the url, so nothing clobbers the other params
-  const update = (fn: (p: URLSearchParams) => void) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        fn(next);
-        return next;
-      },
-      { replace: true },
-    );
+  // builds on window.location, not the router's prev: two writes in one tick (or a stale
+  // map handler) would otherwise drop the country
+  const update = (fn: (p: URLSearchParams) => void) => {
+    const next = new URLSearchParams(window.location.search);
+    fn(next);
+    setParams(next, { replace: true });
+  };
+
+  const setView = (p: URLSearchParams, c: MapCenter) => {
+    p.set("lat", `${c.lat}`);
+    p.set("lng", `${c.lng}`);
+    p.set("zoom", `${c.zoom || 13}`);
+  };
 
   const moveTo = (c: MapCenter) => {
     setMapCenter(c);
-    update((p) => {
-      p.set("lat", `${c.lat}`);
-      p.set("lng", `${c.lng}`);
-      p.set("zoom", `${c.zoom || 13}`);
-    });
+    update((p) => setView(p, c));
   };
 
   const pickCountry = (code: string) => {
     const c = COUNTRIES.find((c) => c.code === code);
     if (!c) return;
-    update((p) => p.set("country", code));
-    moveTo({ lat: c.center[0], lng: c.center[1], zoom: c.zoom });
+    const view = { lat: c.center[0], lng: c.center[1], zoom: c.zoom };
+    update((p) => {
+      p.set("country", code);
+      p.delete("page");
+      setView(p, view);
+    });
+    // the old country's bounds would otherwise linger until the map settles
+    setBounds(null);
+    setMapCenter(view);
   };
 
   const setPicked = (param: string, values: string[]) =>
     update((p) => {
       p.delete(param);
+      p.delete("page");
       values.forEach((v) => p.append(param, v));
     });
 
   const clearFilters = () =>
     update((p) => {
-      ["q", "tag", "condition"].forEach((k) => p.delete(k));
+      ["q", "tag", "condition", "page"].forEach((k) => p.delete(k));
     });
 
-  const openResource = (id: string) => navigate(`/care/${info.id}/${id}`);
+  // the query goes along so "back" lands on the same country, spot and filters
+  const filtering = !!search || picked.tag.length > 0 || picked.condition.length > 0;
+
+  const openResource = (id: string) => navigate(`/care/${info.id}/${id}?${params}`);
 
   return (
     <>
@@ -173,9 +190,13 @@ export default function MilestonePage() {
                 type="search"
                 value={search}
                 onChange={(e) =>
-                  update((p) => (e.target.value ? p.set("q", e.target.value) : p.delete("q")))
+                  update((p) => {
+                    p.delete("page");
+                    if (e.target.value) p.set("q", e.target.value);
+                    else p.delete("q");
+                  })
                 }
-                placeholder="Search resources..."
+                placeholder="Search resources by name, description, or tags..."
                 aria-label="Search resources"
                 className="h-auto rounded-full border-2 border-border bg-card px-5 py-2.5 text-base md:text-base"
               />
@@ -200,35 +221,49 @@ export default function MilestonePage() {
             </ToggleGroup>
           </div>
 
-          {FILTERS.map(({ param, label }) =>
-            filterValues[param].length > 0 ? (
-              <div key={param} className="flex flex-wrap items-center gap-3">
-                <strong className="text-base">{label}</strong>
-                <ToggleGroup
-                  type="multiple"
+          <div className="flex flex-wrap items-center gap-3">
+            {FILTERS.map(({ param, label, column }) => {
+              const options = countValues(inCountry, column).map(([value, count]) => ({
+                value,
+                count,
+                label: filterLabel(value),
+              }));
+              return options.length ? (
+                <MultiCombobox
+                  key={param}
+                  label={label}
+                  options={options}
                   value={picked[param]}
                   onValueChange={(v) => setPicked(param, v)}
-                  aria-label={label}
-                  className="flex-wrap gap-2"
+                />
+              ) : null;
+            })}
+            {FILTERS.flatMap(({ param }) =>
+              picked[param].map((v) => (
+                <Button
+                  key={v}
+                  type="button"
+                  variant="secondary"
+                  aria-label={`Remove filter ${v}`}
+                  onClick={() =>
+                    setPicked(
+                      param,
+                      picked[param].filter((x) => x !== v),
+                    )
+                  }
+                  className="h-auto rounded-full py-1.5 text-base whitespace-normal"
                 >
-                  {filterValues[param].map((v) => (
-                    <ToggleGroupItem
-                      key={v}
-                      value={v}
-                      className={cn(CHIP_PILL, "border-2 border-edge px-3.5 py-1 text-base")}
-                    >
-                      {v}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              </div>
-            ) : null,
-          )}
-          {(search || picked.tag.length > 0 || picked.condition.length > 0) && (
-            <Button type="button" onClick={clearFilters} variant="link" className="w-fit text-base">
-              Clear filters
-            </Button>
-          )}
+                  {filterLabel(v)}
+                  <X aria-hidden="true" />
+                </Button>
+              )),
+            )}
+            {filtering && (
+              <Button type="button" onClick={clearFilters} variant="link" className="text-base">
+                Clear filters
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:gap-10">
@@ -237,17 +272,22 @@ export default function MilestonePage() {
             loading={list.isLoading && !inBounds.data}
             icon={info.icon}
             onResourceClick={openResource}
-            searchQuery={search}
-            selectedTags={picked.tag}
-            selectedConditions={picked.condition}
+            filtering={filtering}
             hoveredResourceId={hoveredId}
             onResourceHover={setHoveredId}
             onClearFilters={clearFilters}
+            page={Math.max(1, Number(params.get("page")) || 1)}
+            onPageChange={(n) => update((p) => p.set("page", `${n}`))}
+            pageHref={(n) => {
+              const next = new URLSearchParams(params);
+              next.set("page", `${n}`);
+              return `?${next}`;
+            }}
           />
 
           <aside
             aria-label="Interactive map"
-            className="h-[480px] min-w-0 max-lg:order-first lg:sticky lg:top-[var(--site-header-clearance)] lg:h-[680px]"
+            className="h-[520px] min-w-0 max-lg:order-first lg:sticky lg:top-[var(--site-header-clearance)] lg:h-[min(720px,calc(100dvh-var(--site-header-clearance)-1rem))]"
           >
             <Suspense
               fallback={

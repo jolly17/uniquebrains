@@ -487,14 +487,17 @@ th {
 .marker-cluster-small,
 .marker-cluster-medium,
 .marker-cluster-large {
-  background-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  background-color: color-mix(in srgb, var(--care) 45%, transparent);
 }
+/* map tiles stay light in every theme, so the number needs its own solid disc and ring */
 .marker-cluster-small div,
 .marker-cluster-medium div,
 .marker-cluster-large div {
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-  font-weight: 600;
+  background-color: var(--care);
+  color: var(--foreground);
+  border: 2px solid var(--foreground);
+  font-weight: 700;
+  line-height: 26px;
 }
 .leaflet-control-zoom {
   border: none;

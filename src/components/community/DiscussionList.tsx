@@ -2,15 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import { Pager } from "@/components/common/Pager";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CHIP_PILL } from "@/lib/styles";
@@ -131,56 +123,9 @@ export function DiscussionList({
           <span className="text-base text-muted-foreground">
             Showing {first} to {Math.min(page * PAGE_SIZE, total)} of {total}
           </span>
-          <Pagination className="mx-0 w-auto">
-            <PaginationContent className="list-none">
-              <PaginationItem>
-                <PaginationPrevious
-                  href={pageHref(page - 1)}
-                  aria-disabled={page <= 1}
-                  className={cn(page <= 1 && "pointer-events-none opacity-50")}
-                  onClick={(e) => (e.preventDefault(), setPage(page - 1))}
-                />
-              </PaginationItem>
-              {pageItems(page, pages).map((p, i) => (
-                <PaginationItem key={i}>
-                  {p === null ? (
-                    <PaginationEllipsis />
-                  ) : (
-                    <PaginationLink
-                      href={pageHref(p)}
-                      isActive={p === page}
-                      onClick={(e) => (e.preventDefault(), setPage(p))}
-                    >
-                      {p}
-                    </PaginationLink>
-                  )}
-                </PaginationItem>
-              ))}
-              <PaginationItem>
-                <PaginationNext
-                  href={pageHref(page + 1)}
-                  aria-disabled={page >= pages}
-                  className={cn(page >= pages && "pointer-events-none opacity-50")}
-                  onClick={(e) => (e.preventDefault(), setPage(page + 1))}
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
+          <Pager page={page} pages={pages} pageHref={pageHref} onPageChange={setPage} />
         </div>
       )}
     </div>
   );
-}
-
-// 1 ... 4 5 6 ... 9, null is a gap
-function pageItems(page: number, pages: number): (number | null)[] {
-  const keep = new Set([1, pages, page - 1, page, page + 1].filter((p) => p >= 1 && p <= pages));
-  const out: (number | null)[] = [];
-  [...keep]
-    .sort((a, b) => a - b)
-    .forEach((p, i, all) => {
-      if (i && p - all[i - 1] > 1) out.push(null);
-      out.push(p);
-    });
-  return out;
 }

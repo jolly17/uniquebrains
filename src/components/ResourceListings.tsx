@@ -1,6 +1,7 @@
 import type { IconifyIcon } from "@iconify/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+import { Pager } from "@/components/common/Pager";
 import ResourceCard, { type Resource } from "@/components/ResourceCard";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -19,13 +20,16 @@ type Props = {
   loading?: boolean;
   icon?: IconifyIcon;
   onResourceClick?: (id: string) => void;
-  searchQuery?: string;
-  selectedTags?: string[];
-  selectedConditions?: string[];
+  filtering?: boolean;
   hoveredResourceId?: string | null;
   onResourceHover?: ((id: string | null) => void) | null;
   onClearFilters?: () => void;
+  page?: number;
+  onPageChange?: (page: number) => void;
+  pageHref?: (page: number) => string;
 };
+
+const PAGE_SIZE = 10;
 
 const SORTS = {
   name: "Name",
@@ -39,38 +43,35 @@ export default function ResourceListings({
   loading = false,
   icon,
   onResourceClick,
-  searchQuery = "",
-  selectedTags = [],
-  selectedConditions = [],
+  filtering = false,
   hoveredResourceId = null,
   onResourceHover = null,
   onClearFilters,
+  page = 1,
+  onPageChange,
+  pageHref = (p) => `?page=${p}`,
 }: Props) {
+  const top = useRef<HTMLDivElement>(null);
   const [sortBy, setSortBy] = useState<SortBy>("name");
 
-  const query = searchQuery.toLowerCase();
-  const filtered = resources.filter((r) => {
-    if (selectedTags.length && !selectedTags.some((t) => r.tags?.includes(t))) return false;
-    if (selectedConditions.length && !selectedConditions.some((c) => r.condition?.includes(c)))
-      return false;
-    if (!query) return true;
-    return (
-      r.name.toLowerCase().includes(query) ||
-      r.description?.toLowerCase().includes(query) ||
-      r.tags?.some((t) => t.toLowerCase().includes(query))
-    );
-  });
-
-  const sorted = [...filtered].sort((a, b) => {
+  const sorted = [...resources].sort((a, b) => {
     if (sortBy === "rating") return (b.rating || 0) - (a.rating || 0);
     if (sortBy === "distance") return (a.distance || 0) - (b.distance || 0);
     return a.name.localeCompare(b.name);
   });
 
-  const filtering = !!searchQuery || selectedTags.length > 0 || selectedConditions.length > 0;
+  const pages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  // the map can shrink the list under us
+  const current = Math.min(page, pages);
+  const shown = sorted.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
+  const goTo = (p: number) => {
+    onPageChange?.(p);
+    top.current?.scrollIntoView({ block: "start" });
+  };
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <div ref={top} className="flex min-w-0 scroll-mt-[var(--site-header-clearance)] flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className="text-base text-muted-foreground">
           {loading ? "Loading..." : `${sorted.length} resource${sorted.length === 1 ? "" : "s"}`}
@@ -108,7 +109,7 @@ export default function ResourceListings({
       {!loading && sorted.length === 0 && (
         <Empty role="status" className={CARD}>
           <EmptyHeader>
-            <EmptyTitle className="text-xl">No resources found</EmptyTitle>
+            <EmptyTitle className="text-xl">No resources match these filters</EmptyTitle>
             <EmptyDescription className="text-base">
               {filtering
                 ? "Try another tag or condition, or clear the filters."
@@ -124,8 +125,8 @@ export default function ResourceListings({
       )}
 
       {!loading && sorted.length > 0 && (
-        <ul className="flex flex-col gap-5">
-          {sorted.map((r) => (
+        <ul className="m-0 flex list-none flex-col gap-5 p-0">
+          {shown.map((r) => (
             <li key={r.id}>
               <ResourceCard
                 resource={r}
@@ -138,6 +139,10 @@ export default function ResourceListings({
             </li>
           ))}
         </ul>
+      )}
+
+      {!loading && pages > 1 && (
+        <Pager page={current} pages={pages} pageHref={pageHref} onPageChange={goTo} />
       )}
     </div>
   );

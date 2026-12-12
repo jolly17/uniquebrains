@@ -19,8 +19,6 @@ type ResourceQuery = {
   radiusMiles?: number;
   tags?: string[];
   verifiedOnly?: boolean;
-  limit?: number;
-  offset?: number;
 };
 
 // filtering by distance happens client side, the rpc had type matching issues
@@ -31,8 +29,6 @@ export async function getResourcesByMilestoneAndLocation({
   radiusMiles = 50,
   tags = [],
   verifiedOnly = false,
-  limit = 50,
-  offset = 0,
 }: ResourceQuery) {
   if (!milestone) throw new Error("Milestone is required");
 
@@ -40,9 +36,7 @@ export async function getResourcesByMilestoneAndLocation({
   if (tags.length) query = query.contains("tags", tags);
   if (verifiedOnly) query = query.eq("verified", true);
 
-  const { data, error } = await query
-    .range(offset, offset + limit - 1)
-    .order("name", { ascending: true });
+  const { data, error } = await query.order("name", { ascending: true });
   if (error) {
     throw handleSupabaseError(error, {
       operation: "getResourcesByMilestoneAndLocation",
@@ -90,19 +84,6 @@ export async function getResourcesInBounds(milestone: string, b: Bounds) {
   }));
 }
 
-// distinct tags or conditions used by a milestone's resources, for the filter chips
-export async function getFilterValues(milestone: string, column: "tags" | "condition") {
-  const { data, error } = await supabase
-    .from("care_resources")
-    .select(column)
-    .eq("milestone", milestone);
-  if (error) {
-    throw handleSupabaseError(error, { operation: "getFilterValues", table: "care_resources" });
-  }
-  const rows = data as unknown as Record<string, string[] | null>[];
-  return [...new Set(rows.flatMap((r) => r[column] ?? []))].sort();
-}
-
 type AddressFields = {
   address: string;
   city?: string | null;
@@ -138,6 +119,7 @@ export async function updateResourceAddress(resourceId: string, fields: AddressF
       coordinates: `POINT(${coords.lng} ${coords.lat})`,
       lat: coords.lat,
       lng: coords.lng,
+      radius_m: null,
     })
     .eq("id", resourceId)
     .select()
