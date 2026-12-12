@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { AuthError, AuthField, AuthShell, Divider } from "@/components/AuthShell";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Form } from "@/components/ui/form";
 import { OAuthButton } from "@/components/OAuthButton";
 import { ResendEmail } from "@/components/ResendEmail";
 import { useAuth } from "@/context/AuthContext";
+import { useNext } from "@/hooks/useNext";
 import { TEXT_LINK } from "@/lib/styles";
 import { loginSchema, type LoginValues } from "@/schema/auth";
 
@@ -23,14 +24,7 @@ export default function Login() {
   const [unconfirmed, setUnconfirmed] = useState("");
   const { login } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from;
-
-  // OAuth reads this after the round trip
-  useEffect(() => {
-    const redirectTo = new URLSearchParams(location.search).get("redirect") || from;
-    if (redirectTo) sessionStorage.setItem("redirectAfterLogin", redirectTo);
-  }, [location, from]);
+  const { next, withNext } = useNext();
 
   const submit = async ({ email, password }: LoginValues) => {
     setError("");
@@ -45,9 +39,7 @@ export default function Login() {
       if (result.error) {
         fail(result.error.message);
       } else if (result.profile) {
-        const redirectTo = from || sessionStorage.getItem("redirectAfterLogin");
-        sessionStorage.removeItem("redirectAfterLogin");
-        navigate(redirectTo || "/");
+        navigate(next || "/");
       }
     } catch (err) {
       fail((err as Error).message);
@@ -58,16 +50,18 @@ export default function Login() {
     <AuthShell
       title="Welcome back"
       subtitle="Sign in to continue your learning journey"
-      switchTo={{ text: "Don't have an account?", label: "Sign up", to: "/register" }}
+      switchTo={{ text: "Don't have an account?", label: "Sign up", to: withNext("/register") }}
     >
       <AuthError>{error}</AuthError>
       {unconfirmed && (
         <div className="mb-5">
-          <ResendEmail key={unconfirmed} email={unconfirmed} />
+          <ResendEmail key={unconfirmed} email={unconfirmed} next={next} />
         </div>
       )}
 
-      <OAuthButton provider="google">Continue with Google</OAuthButton>
+      <OAuthButton provider="google" next={next}>
+        Continue with Google
+      </OAuthButton>
 
       <Divider />
 

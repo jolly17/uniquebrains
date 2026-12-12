@@ -11,8 +11,21 @@ const caught = (label: string, err: unknown) => {
   return err as Failure;
 };
 
-// where the confirmation email link lands
-const confirmRedirect = () => `${window.location.origin}/auth/callback`;
+// same-site paths only, anyone can edit the url
+export const safeNext = (next?: string | null) => {
+  if (!next?.startsWith("/")) return null;
+  const url = new URL(next, window.location.origin);
+  const path = url.pathname + url.search + url.hash;
+  return url.origin === window.location.origin && !path.startsWith("//") ? path : null;
+};
+
+// where google and the confirmation email land. supabase's allow list has to cover the query
+export const callbackUrl = (next?: string | null, role?: string) => {
+  const url = new URL("/auth/callback", window.location.origin);
+  if (next) url.searchParams.set("next", next);
+  if (role === "instructor") url.searchParams.set("role", role);
+  return url.toString();
+};
 
 type SignUpInput = {
   email: string;
@@ -20,6 +33,7 @@ type SignUpInput = {
   firstName: string;
   lastName: string;
   role?: string;
+  next?: string | null;
 };
 
 export async function signUp({
@@ -28,6 +42,7 @@ export async function signUp({
   firstName,
   lastName,
   role = "student",
+  next,
 }: SignUpInput) {
   const none = { user: null, session: null };
   try {
@@ -49,7 +64,7 @@ export async function signUp({
       password,
       options: {
         data: { first_name: firstName, last_name: lastName, role },
-        emailRedirectTo: confirmRedirect(),
+        emailRedirectTo: callbackUrl(next),
       },
     });
     if (error) return { ...none, error };
@@ -73,11 +88,11 @@ export async function signUp({
   }
 }
 
-export async function resendConfirmation(email: string) {
+export async function resendConfirmation(email: string, next?: string | null) {
   const { error } = await supabase.auth.resend({
     type: "signup",
     email,
-    options: { emailRedirectTo: confirmRedirect() },
+    options: { emailRedirectTo: callbackUrl(next) },
   });
   if (error) throw error;
 }

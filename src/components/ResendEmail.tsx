@@ -7,10 +7,12 @@ import { resendConfirmation } from "@/lib/auth";
 // supabase allows one email a minute
 const COOLDOWN = 60;
 
-export function ResendEmail({ email, justSent }: { email: string; justSent?: boolean }) {
+type Props = { email: string; next?: string | null; justSent?: boolean };
+
+export function ResendEmail({ email, next, justSent }: Props) {
   const [wait, setWait] = useState(justSent ? COOLDOWN : 0);
   const resend = useMutation({
-    mutationFn: () => resendConfirmation(email),
+    mutationFn: () => resendConfirmation(email, next),
     onSuccess: () => setWait(COOLDOWN),
   });
 

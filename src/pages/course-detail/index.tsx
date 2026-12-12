@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -48,7 +48,7 @@ function CourseDetailContent() {
   const studentId = activeStudent?.id ?? user?.id;
   const { data, isLoading, error, refetch } = useCourse(courseId);
   const course = data as Course | undefined;
-  const { data: enrolled = false } = useEnrollment(courseId, studentId);
+  const { data: enrolled = false, isSuccess: checked } = useEnrollment(courseId, studentId);
   const { data: moreData } = usePublishedCourses(course?.instructor_id, !!course?.instructor_id);
   const otherCourses = ((moreData ?? []) as CourseSummary[]).filter((c) => c.id !== courseId);
   const enroll = useEnroll(courseId);
@@ -65,6 +65,31 @@ function CourseDetailContent() {
     return resetMetaTags;
   }, [courseId]);
   useEffect(() => updateCourseMetaTags(course ?? null), [course]);
+
+  const join = () => {
+    const event = { course_id: courseId, paid: (course?.price ?? 0) > 0 };
+    enroll.mutate(studentId!, {
+      onSuccess: () => {
+        trackEvent("enroll_success", event);
+        setShowSuccess(true);
+      },
+      onError: (err) => toast.error(err.message || "Failed to enroll in course. Please try again."),
+    });
+  };
+
+  // finishes an "Enroll now" clicked while signed out. kept in storage so a link can't fake it
+  const intent = `enroll:${courseId}`;
+  const resume = useEffectEvent(() => {
+    const at = Number(localStorage.getItem(intent));
+    localStorage.removeItem(intent);
+    const full = !!course!.enrollmentLimit && course!.currentEnrollment! >= course!.enrollmentLimit;
+    const own = course!.instructor_id === user!.id;
+    if (!enrolled && !full && !own && Date.now() - at < 60 * 60 * 1000) join();
+  });
+  const ready = !!user && !!course && checked;
+  useEffect(() => {
+    if (ready) resume();
+  }, [ready, courseId]);
 
   if (isLoading) {
     return <CourseDetailSkeleton />;
@@ -90,16 +115,11 @@ function CourseDetailContent() {
     trackEvent("enroll_click", event);
     if (!user) {
       trackEvent("enroll_blocked_login", event);
+      localStorage.setItem(intent, String(Date.now()));
       return navigate("/login", { state: { from: `/courses/${courseId}` } });
     }
     if (isFull) return toast.error("Sorry, this class is full!");
-    enroll.mutate(studentId!, {
-      onSuccess: () => {
-        trackEvent("enroll_success", event);
-        setShowSuccess(true);
-      },
-      onError: (err) => toast.error(err.message || "Failed to enroll in course. Please try again."),
-    });
+    join();
   };
 
   const onUnenroll = () => {
