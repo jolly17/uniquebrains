@@ -36,3 +36,9 @@ dist-ssr
 # supabase cli state
 scripts/data/*.blocked.*.json
 supabase/.temp/
+
+# scraper cache holds real usernames
+.forum-cache/
+
+# scraped seed data, never publish from this public repo
+scripts/data/forum/*.jsonl
