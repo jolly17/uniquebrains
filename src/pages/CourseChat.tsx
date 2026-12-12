@@ -1,8 +1,15 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import { Paperclip, X } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  useAppendMessage,
+  useAttachmentUrls,
+  useMessages,
+  useSendMessage,
+  useThreads,
+} from "@/apis/chat";
 import { ChatComposer, ChatMessage, ChatPane, OnlineDot } from "@/components/chat/Chat";
 import BackButton from "@/components/BackButton";
 import InfoBanner from "@/components/InfoBanner";
@@ -12,13 +19,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { type Message, senderName, subscribeToChat } from "@/lib/chat";
-import { supabase } from "@/lib/supabase";
-import {
-  getConversation,
-  getConversationThreads,
-  getCourseMessages,
-  sendMessage,
-} from "@/services/messageService";
 
 type Thread = {
   student: { id: string; full_name: string };
@@ -39,6 +39,7 @@ function relativeTime(ts?: string) {
   return new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+const NO_MESSAGES: Message[] = [];
 const ROOT = "flex min-w-0 flex-col py-4";
 const H2 = "mb-4 text-2xl font-bold break-words";
 
@@ -49,46 +50,33 @@ export default function CourseChat({
 }) {
   const { courseId = "" } = useParams();
   const { user } = useAuth();
-  const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [sending, setSending] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState("");
   const [student, setStudent] = useState<string | null>(null);
-  const [threads, setThreads] = useState<Thread[]>([]);
   const [online, setOnline] = useState<Set<string>>(new Set());
   const [file, setFile] = useState<File | null>(null);
-  const [urls, setUrls] = useState<Record<string, string>>({});
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const group = course?.course_type === "group";
+  const inChat = group || !!student;
 
-  const load = useCallback(async () => {
-    // wait for the course, the chat type decides what to load
-    if (!user || !course) return;
-    setLoading(true);
-    setError("");
-    try {
-      const data = group
-        ? await getCourseMessages(courseId, user.id)
-        : student
-          ? await getConversation(courseId, user.id, student)
-          : [];
-      setMessages(data || []);
-    } catch (err) {
-      console.error("Error loading messages:", err);
-      setError("Failed to load messages");
-    } finally {
-      setLoading(false);
-    }
-  }, [courseId, user, course, group, student]);
+  // wait for the course, the chat type decides what to load
+  const query = useMessages({
+    courseId,
+    userId: user?.id,
+    otherId: group ? null : student,
+    group,
+    enabled: !!course && inChat,
+  });
+  const messages = query.data ?? NO_MESSAGES;
+  const threadsQuery = useThreads(courseId, user?.id, !group);
+  const threads = (threadsQuery.data ?? []) as unknown as Thread[];
+  const urls = useAttachmentUrls(messages.flatMap((m) => m.attachment_url || []));
+  const append = useAppendMessage(courseId, user?.id);
+  const sendMutation = useSendMessage(courseId, user?.id);
+  const sending = sendMutation.isPending;
 
   useEffect(() => {
     if (!courseId || !user) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-
     return subscribeToChat({
       courseId,
       userId: user.id,
@@ -96,41 +84,14 @@ export default function CourseChat({
         group
           ? !m.recipient_id
           : !!student && m.sender_id === student && m.recipient_id === user.id,
-      onMessage: (m) => setMessages((prev) => [...prev, m]),
+      onMessage: (m) => append(m, group ? null : student),
       onOnline: setOnline,
     });
-  }, [courseId, user, group, student, load]);
-
-  // attachments live in a private bucket, so each one needs a short-lived signed url
-  useEffect(() => {
-    const missing = messages
-      .map((m) => m.attachment_url)
-      .filter((p): p is string => !!p && !urls[p]);
-    if (!missing.length) return;
-    let live = true;
-    (async () => {
-      const found: Record<string, string> = {};
-      const { data } = await supabase.storage
-        .from("course-attachments")
-        .createSignedUrls(missing, 3600);
-      for (const d of data ?? []) if (d.path && d.signedUrl) found[d.path] = d.signedUrl;
-      if (live && Object.keys(found).length) setUrls((prev) => ({ ...prev, ...found }));
-    })();
-    return () => {
-      live = false;
-    };
-  }, [messages, urls]);
+  }, [courseId, user, group, student, append]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
-
-  useEffect(() => {
-    if (group || !courseId || !user) return;
-    getConversationThreads(courseId, user.id)
-      .then((t) => setThreads((t || []) as unknown as Thread[]))
-      .catch((err: unknown) => console.error("Error loading conversation threads:", err));
-  }, [group, courseId, user, messages]);
 
   if (!user) return null;
 
@@ -146,41 +107,25 @@ export default function CourseChat({
     setFile(f);
   };
 
-  const send = async (e?: FormEvent) => {
+  const send = (e?: FormEvent) => {
     e?.preventDefault();
     if ((!text.trim() && !file) || sending) return;
-    setSending(true);
-    setUploading(true);
-    try {
-      let attachment: string | null = null;
-      if (file) {
-        const path = `course-chat/${courseId}/${Math.random()}.${file.name.split(".").pop()}`;
-        const { error } = await supabase.storage.from("course-attachments").upload(path, file);
-        if (error) throw error;
-        attachment = path;
-      }
-      const sent = await sendMessage(
-        courseId,
-        {
-          content: text.trim() || (file ? `Shared a file: ${file.name}` : ""),
-          recipient_id: !group && student ? student : null,
-          attachment_url: attachment,
+    sendMutation.mutate(
+      {
+        content: text.trim() || (file ? `Shared a file: ${file.name}` : ""),
+        recipientId: !group && student ? student : null,
+        file,
+      },
+      {
+        onSuccess: () => {
+          setText("");
+          clearFile();
         },
-        user.id,
-      );
-      if (sent) setMessages((prev) => [...prev, sent]);
-      setText("");
-      clearFile();
-    } catch (err) {
-      console.error("Error sending message:", err);
-      toast.error("Failed to send message. Please try again.");
-    } finally {
-      setSending(false);
-      setUploading(false);
-    }
+      },
+    );
   };
 
-  if (loading) {
+  if (!course || (inChat && query.isPending)) {
     return (
       <div className={ROOT}>
         <p role="status" className="sr-only">
@@ -195,14 +140,14 @@ export default function CourseChat({
     );
   }
 
-  if (error) {
+  if (query.isError && !query.data) {
     return (
       <div className={ROOT}>
         <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-xl border border-border p-8 text-center">
           <p role="alert" className="text-destructive">
-            {error}
+            Failed to load messages
           </p>
-          <Button type="button" onClick={load}>
+          <Button type="button" onClick={() => query.refetch()}>
             Try again
           </Button>
         </div>
@@ -280,7 +225,13 @@ export default function CourseChat({
           </>
         ) : (
           <>
-            <BackButton label="Back to Messages" onClick={() => setStudent(null)} />
+            <BackButton
+              label="Back to Messages"
+              onClick={() => {
+                setStudent(null);
+                threadsQuery.refetch();
+              }}
+            />
             <h2 className={H2}>
               💬 Chat with {studentName}
               {student && online.has(student) && <OnlineDot />}
@@ -309,7 +260,7 @@ export default function CourseChat({
               onChange={setText}
               onSubmit={send}
               sending={sending}
-              sendLabel={uploading ? "Uploading..." : sending ? "Sending..." : "Send"}
+              sendLabel={sending ? "Uploading..." : "Send"}
               canSend={!!text.trim() || !!file}
               above={
                 file && (

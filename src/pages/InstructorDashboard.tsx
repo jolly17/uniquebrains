@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { PageContainer, PageDescription, PageHeader, PageTitle } from "@/components/page";
@@ -16,96 +15,20 @@ import {
 import NeurodiversityBadges from "@/components/NeurodiversityBadges";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDeleteTaughtCourse, useInstructorDashboard, type TaughtCourse } from "@/apis/teaching";
 import { useAuth } from "@/context/AuthContext";
 import { CARD, PILL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import { deleteCourse, getInstructorCourses } from "@/services/courseService";
-import { getEnrollmentStats } from "@/services/enrollmentService";
-import { getCourseSessions } from "@/services/sessionService";
-
-type Course = {
-  id: string;
-  title: string;
-  description?: string | null;
-  enrollment_limit?: number | null;
-  is_self_paced?: boolean;
-  session_duration?: number | null;
-  is_published?: boolean;
-  meeting_link?: string | null;
-};
-type Stats = {
-  activeEnrollments?: number;
-  enrollmentsByCourse?: Record<string, { active?: number }>;
-};
-
 const clip = (text?: string | null) =>
   text && text.length > 150 ? `${text.slice(0, 150)}...` : text;
 
 export default function InstructorDashboard() {
   const { user, profile } = useAuth();
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [sessionsDone, setSessionsDone] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [deleting, setDeleting] = useState<string | null>(null);
-  const [toDelete, setToDelete] = useState<Course | null>(null);
-
-  const load = useCallback(async () => {
-    if (!user) return;
-    try {
-      setLoading(true);
-      setError("");
-      const [found, enrollStats] = await Promise.all([
-        getInstructorCourses(user.id),
-        getEnrollmentStats(user.id),
-      ]);
-      const mine: Course[] = found || [];
-      setCourses(mine);
-      setStats(enrollStats);
-
-      // sessions already in the past, summed over every course
-      const now = new Date();
-      const counts = await Promise.all(
-        mine.map(async (course) => {
-          try {
-            const sessions: { session_date: string }[] =
-              (await getCourseSessions(course.id, user.id)) || [];
-            return sessions.filter((s) => new Date(s.session_date) < now).length;
-          } catch (err) {
-            console.error(`Error fetching sessions for course ${course.id}:`, err);
-            return 0;
-          }
-        }),
-      );
-      setSessionsDone(counts.reduce((a, b) => a + b, 0));
-    } catch (err) {
-      console.error("Error fetching dashboard data:", err);
-      setError("Failed to load dashboard data");
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount and on retry
-    load();
-  }, [load]);
-
-  const remove = async (course: Course) => {
-    if (!user) return;
-    try {
-      setDeleting(course.id);
-      await deleteCourse(course.id, user.id);
-      setCourses((all) => all.filter((c) => c.id !== course.id));
-      setStats(await getEnrollmentStats(user.id));
-    } catch (err) {
-      console.error("Error deleting course:", err);
-      toast.error("Failed to delete course. Please try again.");
-    } finally {
-      setDeleting(null);
-    }
-  };
+  const [toDelete, setToDelete] = useState<TaughtCourse | null>(null);
+  const { data, isPending, refetch } = useInstructorDashboard(user?.id);
+  const remove = useDeleteTaughtCourse(user?.id);
+  const courses = data?.courses ?? [];
+  const stats = data?.stats;
 
   return (
     <PageContainer>
@@ -139,7 +62,7 @@ export default function InstructorDashboard() {
         </div>
       )}
 
-      {loading ? (
+      {isPending ? (
         <>
           <p role="status" className="sr-only">
             Loading dashboard...
@@ -155,7 +78,10 @@ export default function InstructorDashboard() {
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
-                  className={cn(CARD, "flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center md:justify-between")}
+                  className={cn(
+                    CARD,
+                    "flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center md:justify-between",
+                  )}
                 >
                   <div className="flex flex-1 flex-col gap-3">
                     <Skeleton className="h-7 w-1/2" />
@@ -168,10 +94,10 @@ export default function InstructorDashboard() {
             </div>
           </div>
         </>
-      ) : error ? (
+      ) : !data ? (
         <div className="flex flex-col items-center gap-4 p-12 text-center">
-          <p>{error}</p>
-          <Button type="button" onClick={load} className="mt-4">
+          <p>Failed to load dashboard data</p>
+          <Button type="button" onClick={() => refetch()} className="mt-4">
             Retry
           </Button>
         </div>
@@ -181,7 +107,7 @@ export default function InstructorDashboard() {
             stats={[
               [courses.length, "Total Courses"],
               [stats?.activeEnrollments || 0, "Active Students"],
-              [sessionsDone, "Sessions Completed"],
+              [data.sessionsDone, "Sessions Completed"],
             ]}
           />
 
@@ -237,7 +163,7 @@ export default function InstructorDashboard() {
                         sessionsTo={`/teach/course/${course.id}/sessions`}
                         remove={{
                           title: "Delete course",
-                          busy: deleting === course.id,
+                          busy: remove.isPending && remove.variables === course.id,
                           onClick: () => setToDelete(course),
                         }}
                       />
@@ -254,7 +180,7 @@ export default function InstructorDashboard() {
           title={`Delete "${toDelete.title}"?`}
           onCancel={() => setToDelete(null)}
           onConfirm={() => {
-            remove(toDelete);
+            remove.mutate(toDelete.id);
             setToDelete(null);
           }}
         >

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { toast } from "sonner";
 
+import { useLeaveCourse, useMyCourses } from "@/apis/learning";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { PageContainer } from "@/components/page";
 
@@ -21,10 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { PILL } from "@/lib/styles";
-import { getStudentEnrollments, withdrawStudent } from "@/services/enrollmentService";
-import { getCourseById } from "@/services/courseService";
 
-type Enrollment = { course_id: string; progress?: number | null };
 type Course = {
   id: string;
   title: string;
@@ -42,67 +39,23 @@ const capitalize = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCa
 
 export default function MyCourses() {
   const { user, profile, activeStudent } = useAuth();
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [leaving, setLeaving] = useState<string | null>(null);
   const [asking, setAsking] = useState<Course | null>(null);
 
   const studentId = activeStudent?.id ?? user?.id;
+  const { data, isError, isPending } = useMyCourses(studentId, !!activeStudent);
+  const leave = useLeaveCourse(studentId);
 
-  useEffect(() => {
-    if (!studentId) return;
-    let live = true;
-
-    (async () => {
-      try {
-        const rows: Enrollment[] = await getStudentEnrollments(studentId, !!activeStudent);
-        const found: Course[] = await Promise.all(rows.map((e) => getCourseById(e.course_id)));
-        if (!live) return;
-        setEnrollments(rows);
-        setCourses(found);
-        setError("");
-      } catch (err) {
-        console.error("Error fetching enrolled courses:", err);
-        if (live) setError("Failed to load your courses");
-      } finally {
-        if (live) setLoading(false);
-      }
-    })();
-
-    return () => {
-      live = false;
-    };
-  }, [studentId, activeStudent]);
-
-  const unenroll = async (course: Course) => {
-    try {
-      setLeaving(course.id);
-      if (!enrollments.some((e) => e.course_id === course.id))
-        throw new Error("Enrollment not found");
-      await withdrawStudent(course.id, studentId ?? "");
-      setCourses((all) => all.filter((c) => c.id !== course.id));
-      setEnrollments((all) => all.filter((e) => e.course_id !== course.id));
-    } catch (err) {
-      console.error("Error unenrolling:", err);
-      toast.error("Failed to unenroll. Please try again.");
-    } finally {
-      setLeaving(null);
-    }
-  };
-
-  if (error) {
+  if (isError && !data) {
     return (
       <PageContainer>
         <p role="alert" className="p-12 text-center text-destructive">
-          {error}
+          Failed to load your courses
         </p>
       </PageContainer>
     );
   }
 
-  if (loading) {
+  if (isPending) {
     return (
       <PageContainer>
         <p role="status" className="sr-only">
@@ -128,6 +81,8 @@ export default function MyCourses() {
     );
   }
 
+  const { enrollments } = data;
+  const courses: Course[] = data.courses;
   const name = activeStudent ? capitalize(activeStudent.first_name) : "";
   const neuro = activeStudent
     ? activeStudent.neurodiversity_profile
@@ -200,7 +155,7 @@ export default function MyCourses() {
                   sessionsTo={`/learn/course/${course.id}/sessions`}
                   remove={{
                     title: "Unenroll",
-                    busy: leaving === course.id,
+                    busy: leave.isPending && leave.variables === course.id,
                     onClick: () => setAsking(course),
                   }}
                 />
@@ -222,7 +177,7 @@ export default function MyCourses() {
           confirmLabel="Unenroll"
           onCancel={() => setAsking(null)}
           onConfirm={() => {
-            unenroll(asking);
+            leave.mutate(asking.id);
             setAsking(null);
           }}
         >

@@ -105,6 +105,13 @@ export async function countQuestionView(questionId: string) {
   return true;
 }
 
+export async function uploadQuestionImage(userId: string, file: File) {
+  const path = `community/${userId}-${Date.now()}.${file.name.split(".").pop()}`;
+  const { error } = await supabase.storage.from("course-materials").upload(path, file);
+  if (error) throw new Error("Failed to upload image");
+  return supabase.storage.from("course-materials").getPublicUrl(path).data.publicUrl;
+}
+
 export async function createQuestion(question: Row & { topic_id: string }) {
   const { data, error } = await supabase.from("questions").insert([question]).select().single();
   if (error) throw error;

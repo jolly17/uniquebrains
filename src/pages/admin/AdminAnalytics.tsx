@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Bar,
   BarChart,
@@ -12,24 +12,14 @@ import {
   type TooltipContentProps,
 } from "recharts";
 
+import { useAnalytics, type Point, type SeriesKey } from "@/apis/admin";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ADMIN_CARD, PageHeader } from "@/components/admin/AdminUI";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { cn } from "@/lib/utils";
-import {
-  calculatePercentageChange,
-  fetchActiveStudents,
-  fetchCareResourcesOverTime,
-  fetchCommunityAnswers,
-  fetchCommunityQuestions,
-  fetchCoursesCreated,
-  fetchEnrollmentsOverTime,
-  fetchUserSignups,
-} from "@/services/analyticsService";
-
-type Point = { date: string; value: number };
+import { calculatePercentageChange } from "@/services/analyticsService";
 
 const RANGES = [
   ["7d", "7 days"],
@@ -39,14 +29,14 @@ const RANGES = [
   ["all", "All time"],
 ] as const;
 
-const METRICS = [
-  { title: "User signups", fetch: fetchUserSignups, color: "var(--primary)", bar: false },
-  { title: "Courses created", fetch: fetchCoursesCreated, color: "var(--chart-2)", bar: true },
-  { title: "Enrollments over time", fetch: fetchEnrollmentsOverTime, color: "var(--chart-3)", bar: false },
-  { title: "Active students", fetch: fetchActiveStudents, color: "var(--chart-4)", bar: false },
-  { title: "Care resources added", fetch: fetchCareResourcesOverTime, color: "var(--chart-5)", bar: true },
-  { title: "Community questions", fetch: fetchCommunityQuestions, color: "var(--primary)", bar: true },
-  { title: "Community answers", fetch: fetchCommunityAnswers, color: "var(--chart-2)", bar: true },
+const METRICS: { key: SeriesKey; title: string; color: string; bar: boolean }[] = [
+  { key: "signups", title: "User signups", color: "var(--primary)", bar: false },
+  { key: "courses", title: "Courses created", color: "var(--chart-2)", bar: true },
+  { key: "enrollments", title: "Enrollments over time", color: "var(--chart-3)", bar: false },
+  { key: "activeStudents", title: "Active students", color: "var(--chart-4)", bar: false },
+  { key: "care", title: "Care resources added", color: "var(--chart-5)", bar: true },
+  { key: "questions", title: "Community questions", color: "var(--primary)", bar: true },
+  { key: "answers", title: "Community answers", color: "var(--chart-2)", bar: true },
 ];
 
 // second half of the range against the first
@@ -119,26 +109,8 @@ const STATE =
 
 export default function AdminAnalytics() {
   const [range, setRange] = useState<(typeof RANGES)[number][0]>("30d");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [series, setSeries] = useState<Point[][]>([]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setSeries((await Promise.all(METRICS.map((m) => m.fetch(range)))) as Point[][]);
-    } catch {
-      setError("Failed to load analytics data. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, [range]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [load]);
+  const { data: series, isFetching: loading, isError, refetch } = useAnalytics(range);
+  const error = isError ? "Failed to load analytics data. Please try again." : null;
 
   return (
     <div className="mx-auto w-full max-w-page">
@@ -163,10 +135,7 @@ export default function AdminAnalytics() {
           <p role="status" className="sr-only">
             Loading analytics data...
           </p>
-          <div
-            aria-hidden="true"
-            className="grid grid-cols-1 gap-6 lg:grid-cols-2"
-          >
+          <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {METRICS.map((m) => (
               <Skeleton key={m.title} className="h-72 rounded-xl" />
             ))}
@@ -175,17 +144,17 @@ export default function AdminAnalytics() {
       ) : error ? (
         <div className={cn(STATE, "text-destructive")}>
           <p className="text-[1.125rem]">{error}</p>
-          <Button type="button" onClick={load}>
+          <Button type="button" onClick={() => refetch()}>
             Retry
           </Button>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {METRICS.map((m, i) => (
+          {METRICS.map((m) => (
             <MetricCard
               key={m.title}
               title={m.title}
-              data={series[i] ?? []}
+              data={series?.[m.key] ?? []}
               color={m.color}
               bar={m.bar}
             />

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
+import { useCourse } from "@/apis/courses";
+import { useCourseSessions } from "@/apis/learning";
 import BackButton from "@/components/BackButton";
 import StudentChat from "@/components/chat/StudentChat";
 import ComingSoonBanner from "@/components/ComingSoonBanner";
@@ -12,8 +13,6 @@ import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
-import { getCourseById } from "@/services/courseService";
-import { getCourseSessions } from "@/services/sessionService";
 import { convertToLocalTime, formatTimeWithTimezone } from "@/utils/timezoneUtils";
 
 type Course = {
@@ -30,12 +29,6 @@ type Course = {
   end_date?: string | null;
   has_end_date?: boolean | null;
   meeting_link?: string | null;
-};
-type Session = {
-  id: string;
-  title?: string | null;
-  session_date: string;
-  duration_minutes?: number | null;
 };
 const TABS = [
   ["sessions", "📅 Sessions"],
@@ -59,40 +52,16 @@ export default function StudentCourseView() {
   const { courseId = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const { user, activeStudent } = useAuth();
-  const [course, setCourse] = useState<Course | null>(null);
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const tab = params.get("tab") || "sessions";
-  const uid = user?.id;
-
-  useEffect(() => {
-    if (!courseId || !uid) return;
-    let live = true;
-    (async () => {
-      try {
-        const [c, s] = await Promise.all([
-          getCourseById(courseId),
-          getCourseSessions(courseId, activeStudent?.id || uid),
-        ]);
-        if (!live) return;
-        setCourse(c);
-        setSessions(s || []);
-      } catch (err) {
-        console.error("Error fetching course:", err);
-        if (live) setError("Failed to load course");
-      } finally {
-        if (live) setLoading(false);
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [courseId, uid, activeStudent]);
+  const courseQuery = useCourse(courseId);
+  const sessionsQuery = useCourseSessions(courseId, activeStudent?.id || user?.id);
+  const course: Course | undefined = courseQuery.data;
+  const sessions = sessionsQuery.data;
+  const failed = (courseQuery.isError && !course) || (sessionsQuery.isError && !sessions);
 
   if (!user) return null;
 
-  if (loading) {
+  if (!failed && (courseQuery.isPending || sessionsQuery.isPending)) {
     return (
       <PageContainer>
         <p role="status" className="sr-only">
@@ -108,13 +77,13 @@ export default function StudentCourseView() {
     );
   }
 
-  if (error || !course) {
+  if (failed || !course || !sessions) {
     return (
       <PageContainer>
         <Empty className="border">
           <EmptyHeader>
             <EmptyDescription role="alert" className="text-destructive">
-              {error || "Course not found"}
+              {failed ? "Failed to load course" : "Course not found"}
             </EmptyDescription>
           </EmptyHeader>
           <Button asChild>

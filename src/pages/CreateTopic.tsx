@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { useCreateTopic } from "@/apis/community";
 import CommunityForm from "@/components/CommunityForm";
 import { FormField } from "@/components/common/FormField";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { createTopic } from "@/services/communityService";
 
 const DEFAULT_COVER_IMAGE = "https://uniquebrains.org/uniquebrains-logo.png.png";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,8 +22,8 @@ const toSlug = (name: string) =>
 export default function CreateTopic() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const create = useCreateTopic();
+  const [formError, setFormError] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
@@ -31,36 +31,39 @@ export default function CreateTopic() {
     if (!user) navigate("/login", { state: { from: "/community/create-topic" } });
   }, [user, navigate]);
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !description.trim()) return setError("Please fill in all required fields");
-    if (!user?.id) return setError("You must be logged in to create a topic");
+    create.reset();
+    if (!name.trim() || !description.trim())
+      return setFormError("Please fill in all required fields");
+    if (!user?.id) return setFormError("You must be logged in to create a topic");
     if (!UUID.test(user.id)) {
       console.error("Invalid user ID format:", user.id);
-      return setError("Invalid user session. Please log out and log back in.");
+      return setFormError("Invalid user session. Please log out and log back in.");
     }
 
-    setSubmitting(true);
-    setError("");
-    try {
-      const topic = await createTopic({
+    setFormError("");
+    create.mutate(
+      {
         name: name.trim(),
         slug: toSlug(name),
         description: description.trim(),
         cover_image_url: DEFAULT_COVER_IMAGE,
         created_by: user.id,
         is_featured: false,
-      });
-      navigate(`/community/${topic.slug}`);
-    } catch (err) {
-      console.error("Error creating topic:", err);
-      setError(
-        (err as Error).message || "Failed to create topic. The topic name might already exist.",
-      );
-    } finally {
-      setSubmitting(false);
-    }
+      },
+      {
+        onSuccess: (topic) => navigate(`/community/${topic.slug}`),
+        onError: (err) => console.error("Error creating topic:", err),
+      },
+    );
   };
+
+  const error =
+    formError ||
+    (create.error
+      ? create.error.message || "Failed to create topic. The topic name might already exist."
+      : "");
 
   return (
     <CommunityForm
@@ -70,8 +73,8 @@ export default function CreateTopic() {
       error={error}
       onSubmit={submit}
       cancelTo="/community"
-      submitLabel={submitting ? "Creating..." : "Create topic"}
-      submitDisabled={submitting}
+      submitLabel={create.isPending ? "Creating..." : "Create topic"}
+      submitDisabled={create.isPending}
     >
       <FormField id="name" label="Topic name *" hint={`${name.length}/100`}>
         <Input

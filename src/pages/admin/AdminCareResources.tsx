@@ -1,7 +1,16 @@
 import { useRef, useState, type DragEvent } from "react";
 import { toast } from "sonner";
-import { ChartNoAxesCombined, CircleCheck, CircleX, Download, FileSpreadsheet, SkipForward, Upload } from "lucide-react";
+import {
+  ChartNoAxesCombined,
+  CircleCheck,
+  CircleX,
+  Download,
+  FileSpreadsheet,
+  SkipForward,
+  Upload,
+} from "lucide-react";
 
+import { useBulkUpload } from "@/apis/admin";
 import { ADMIN_CARD, PageHeader } from "@/components/admin/AdminUI";
 import { StatCard } from "@/components/common/StatCard";
 import { Button } from "@/components/ui/button";
@@ -17,16 +26,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { MILESTONES } from "@/data/milestones";
 import { cn } from "@/lib/utils";
-import { bulkUploadResources, generateErrorReport } from "@/services/bulkUploadService";
-
-type UploadError = { row: number; name: string; address: string; error: string };
-type Results = {
-  successful: number;
-  failed: number;
-  skipped: number;
-  total: number;
-  errors: UploadError[];
-};
+import { generateErrorReport } from "@/services/bulkUploadService";
 
 const STATS = [
   { key: "successful", label: "Successful", icon: CircleCheck },
@@ -49,9 +49,10 @@ function download(href: string, name: string) {
 export default function AdminCareResources() {
   const { user } = useAuth();
   const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const bulk = useBulkUpload();
+  const uploading = bulk.isPending;
+  const results = bulk.data;
   const [progress, setProgress] = useState({ current: 0, total: 0 });
-  const [results, setResults] = useState<Results | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -67,7 +68,7 @@ export default function AdminCareResources() {
       return;
     }
     setFile(f);
-    setResults(null);
+    bulk.reset();
   };
 
   const onDrag = (e: DragEvent) => {
@@ -84,23 +85,13 @@ export default function AdminCareResources() {
     if (!uploading && e.dataTransfer.files?.[0]) pick(e.dataTransfer.files[0]);
   };
 
-  const upload = async () => {
+  const upload = () => {
     if (!file) return toast.warning("Please select a file first");
-    setUploading(true);
     setProgress({ current: 0, total: 0 });
-    setResults(null);
-    try {
-      setResults(
-        (await bulkUploadResources(file, user!, (current: number, total: number) =>
-          setProgress({ current, total }),
-        )) as Results,
-      );
-      clearFile();
-    } catch (err) {
-      toast.error(`Upload failed: ${(err as Error).message}`);
-    } finally {
-      setUploading(false);
-    }
+    bulk.mutate(
+      { file, user: user!, onProgress: (current, total) => setProgress({ current, total }) },
+      { onSuccess: clearFile },
+    );
   };
 
   const downloadErrors = () => {
@@ -163,7 +154,7 @@ export default function AdminCareResources() {
               }
             }}
             className={cn(
-              "mb-6 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors focus-visible:ring-2 sm:p-12 focus-visible:ring-ring focus-visible:outline-none",
+              "mb-6 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:p-12",
               file
                 ? "border-primary bg-primary/10"
                 : dragActive
@@ -185,9 +176,7 @@ export default function AdminCareResources() {
               <div className="mx-auto flex w-fit max-w-full items-center gap-4 rounded-xl border border-border bg-card px-5 py-4 text-left">
                 <FileSpreadsheet aria-hidden="true" className="size-8 text-primary" />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold break-all text-foreground">
-                    {file.name}
-                  </p>
+                  <p className="text-sm font-semibold break-all text-foreground">{file.name}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {(file.size / 1024).toFixed(2)} KB
                   </p>
@@ -236,8 +225,7 @@ export default function AdminCareResources() {
 
           {results && (
             <div className="mt-8 border-t border-border pt-8">
-              <h3 className="mb-6 text-xl font-semibold text-foreground">Upload results
-              </h3>
+              <h3 className="mb-6 text-xl font-semibold text-foreground">Upload results</h3>
 
               <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {STATS.map((st) => (
@@ -251,12 +239,7 @@ export default function AdminCareResources() {
                     <h4 className="font-semibold text-destructive">
                       Errors ({results.errors.length})
                     </h4>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={downloadErrors}
-                    >
+                    <Button type="button" variant="outline" size="sm" onClick={downloadErrors}>
                       <Download aria-hidden="true" />
                       Download error report
                     </Button>
@@ -315,9 +298,7 @@ export default function AdminCareResources() {
             "[&_li]:mb-1 [&_p]:my-2 [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_ul]:mt-2 [&_ul]:ml-6 [&_ul]:list-disc [&_ul]:text-muted-foreground",
           )}
         >
-          <h3 className="mb-4 text-xl font-semibold text-foreground">
-            About geocoding
-          </h3>
+          <h3 className="mb-4 text-xl font-semibold text-foreground">About geocoding</h3>
           <p>
             You don&apos;t need to provide coordinates! The system automatically converts addresses
             to coordinates using geocoding services.

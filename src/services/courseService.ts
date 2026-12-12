@@ -303,6 +303,31 @@ export async function getAllPublishedCourses(instructorId?: string) {
   }));
 }
 
+export type CourseReview = {
+  id: string;
+  course_id: string;
+  rating: number;
+  comment: string;
+  created_at: string;
+  profiles: { first_name: string | null; last_name: string | null } | null;
+  courses: { title: string } | null;
+};
+
+// reviews are a nice-to-have, so an error just means none
+export async function getReviewsForCourses(courseIds: string[]) {
+  if (!courseIds.length) return [];
+  const { data, error } = await supabase
+    .from("reviews")
+    .select(
+      "*, profiles:student_id (id, first_name, last_name, avatar_url), courses:course_id (id, title)",
+    )
+    .in("course_id", courseIds)
+    .eq("is_published", true)
+    .order("created_at", { ascending: false });
+  if (error) return [];
+  return (data ?? []) as unknown as CourseReview[];
+}
+
 export async function getCourseById(courseId: string) {
   if (!courseId) throw new Error("Course ID is required");
 

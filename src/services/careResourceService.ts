@@ -61,6 +61,40 @@ export async function getResourcesByMilestoneAndLocation({
   return resources;
 }
 
+export async function getResourceById(resourceId: string) {
+  const { data, error } = await supabase
+    .from("care_resources")
+    .select("*")
+    .eq("id", resourceId)
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function getResourceReviews(resourceId: string) {
+  const { data, error } = await supabase
+    .from("care_reviews")
+    .select("*")
+    .eq("resource_id", resourceId)
+    .eq("is_approved", true)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+type NewReview = {
+  resource_id: string;
+  user_id: string;
+  reviewer_name: string;
+  rating: number;
+  review_text: string;
+};
+
+export async function createResourceReview(review: NewReview) {
+  const { error } = await supabase.from("care_reviews").insert({ ...review, is_approved: true });
+  if (error) throw error;
+}
+
 type Bounds = { north: number; south: number; east: number; west: number };
 
 export async function getResourcesInBounds(milestone: string, b: Bounds) {

@@ -1,10 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import type { Resource } from "@/components/ResourceCard";
 import {
+  createResourceReview,
+  getResourceById,
+  getResourceReviews,
   getResourcesByMilestoneAndLocation,
   getResourcesInBounds,
+  updateResourceAddress,
 } from "@/services/careResourceService";
 
 type Bounds = { north: number; south: number; east: number; west: number };
@@ -34,3 +39,42 @@ export const useCareResourcesInBounds = (milestone: string, bounds: Bounds | nul
     placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[2] === milestone ? prev : undefined),
   });
 };
+
+export const useCareResource = (id: string) =>
+  useQuery({
+    queryKey: ["care", "resource", id],
+    queryFn: () => getResourceById(id),
+    enabled: !!id,
+  });
+
+export const useCareReviews = (resourceId: string) =>
+  useQuery({
+    queryKey: ["care", "reviews", resourceId],
+    queryFn: () => getResourceReviews(resourceId),
+    enabled: !!resourceId,
+  });
+
+// errors show inline on the page
+export function useUpdateAddress(resourceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (fields: Parameters<typeof updateResourceAddress>[1]) =>
+      updateResourceAddress(resourceId, fields),
+    onSuccess: (resource) => {
+      qc.setQueryData(["care", "resource", resourceId], resource);
+      qc.invalidateQueries({ queryKey: ["care", "resources"] });
+    },
+  });
+}
+
+export function useSubmitReview() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createResourceReview,
+    onSuccess: (_, { resource_id }) => {
+      qc.invalidateQueries({ queryKey: ["care", "reviews", resource_id] });
+      toast.success("Thank you! Your review has been submitted.");
+    },
+    onError: (error) => console.error("Error submitting review:", error),
+  });
+}

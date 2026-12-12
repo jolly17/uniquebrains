@@ -1,6 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Mail } from "lucide-react";
 
+import {
+  useAdminBanner,
+  useAdminEnrollments,
+  useSendBulkEmail,
+  useUpdateEnrollmentStatus,
+} from "@/apis/admin";
 import { ADMIN_CARD, ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import { FormDialog } from "@/components/common/FormDialog";
@@ -13,11 +19,6 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import {
-  fetchCourseEnrollments,
-  sendBulkEmailToStudents,
-  updateEnrollmentStatus,
-} from "@/services/adminService";
 
 type Enrollment = Row & {
   id: string;
@@ -89,42 +90,25 @@ const COLUMNS: Column<Enrollment>[] = [
   },
 ];
 
-const INFO = "rounded-xl border border-border bg-muted p-4 leading-relaxed break-words text-foreground";
+const INFO =
+  "rounded-xl border border-border bg-muted p-4 leading-relaxed break-words text-foreground";
 
 export default function AdminEnrollments() {
-  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const { data, isPending, error: loadError } = useAdminEnrollments();
+  const updateStatus = useUpdateEnrollmentStatus();
+  const bulkEmail = useSendBulkEmail();
+  const { error, success, setError, flash, dismiss } = useAdminBanner(
+    loadError,
+    "Failed to load enrollments",
+  );
   const [emailCourse, setEmailCourse] = useState<string | null>(null);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
-  const [sending, setSending] = useState(false);
   const [changing, setChanging] = useState<Enrollment | null>(null);
   const [newStatus, setNewStatus] = useState("");
-  const [updating, setUpdating] = useState(false);
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      setEnrollments((await fetchCourseEnrollments()) as Enrollment[]);
-      setError("");
-    } catch {
-      setError("Failed to load enrollments");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, []);
-
-  const flash = (msg: string) => {
-    setSuccess(msg);
-    setTimeout(() => setSuccess(""), 3000);
-  };
+  const enrollments = (data ?? []) as Enrollment[];
+  const sending = bulkEmail.isPending;
+  const updating = updateStatus.isPending;
 
   const courses = [...new Set(enrollments.map((e) => e.course_title))].filter(Boolean) as string[];
   const inCourse = (title: string | null) => enrollments.filter((e) => e.course_title === title);
@@ -153,7 +137,6 @@ export default function AdminEnrollments() {
   const sendEmail = async () => {
     if (!subject.trim() || !message.trim())
       return setError("Please fill in both subject and message");
-    setSending(true);
     setError("");
     try {
       const courseId = inCourse(emailCourse)[0]?.course_id;
@@ -162,7 +145,7 @@ export default function AdminEnrollments() {
         return;
       }
       // the function looks up who's actively enrolled
-      const result = (await sendBulkEmailToStudents({ courseId, subject, message })) as {
+      const result = (await bulkEmail.mutateAsync({ courseId, subject, message })) as {
         emailsSent?: number;
       };
       if (!result.emailsSent) {
@@ -175,25 +158,19 @@ export default function AdminEnrollments() {
       setTimeout(() => setEmailCourse(null), 1500);
     } catch {
       setError("Failed to send emails. Please try again.");
-    } finally {
-      setSending(false);
     }
   };
 
   const confirmStatus = async () => {
     if (!changing || !newStatus) return;
     if (newStatus === changing.status) return setChanging(null);
-    setUpdating(true);
     setError("");
     try {
-      await updateEnrollmentStatus(changing.id, newStatus);
-      await load();
+      await updateStatus.mutateAsync({ id: changing.id, status: newStatus });
       setChanging(null);
       flash(`Enrollment status updated to "${newStatus}" successfully!`);
     } catch {
       setError("Failed to update enrollment status. Please try again.");
-    } finally {
-      setUpdating(false);
     }
   };
 
@@ -205,7 +182,7 @@ export default function AdminEnrollments() {
       />
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
-      {error && <ErrorBanner message={error} onDismiss={() => setError("")} />}
+      {error && <ErrorBanner message={error} onDismiss={dismiss} />}
 
       {courses.length > 0 && (
         <div className={cn(ADMIN_CARD, "mb-6 p-4 sm:p-6")}>
@@ -246,7 +223,7 @@ export default function AdminEnrollments() {
           setNewStatus(e.status || "active");
           setError("");
         }}
-        loading={loading}
+        loading={isPending}
         filters={filters}
         exportFilename="enrollments"
       />

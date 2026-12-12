@@ -1,7 +1,14 @@
-import { useEffect, useState, type DragEvent } from "react";
+import { useState, type DragEvent } from "react";
 
 import { ChevronDown, ChevronUp, GripVertical, ArrowUpDown, Check } from "lucide-react";
 
+import {
+  useAdminBanner,
+  useAdminCourses,
+  useDeleteAdminCourse,
+  useReorderCourses,
+  useUpdateAdminCourse,
+} from "@/apis/admin";
 import {
   ADMIN_CARD,
   ErrorBanner,
@@ -15,12 +22,6 @@ import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import EditModal, { type Field } from "@/components/admin/EditModal";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-  deleteCourse,
-  fetchAllCourses,
-  updateCourse,
-  updateCourseOrder,
-} from "@/services/adminService";
 
 type Course = Row & {
   id: string;
@@ -43,9 +44,7 @@ const COLUMNS: Column<Course>[] = [
   {
     key: "is_published",
     label: "Status",
-    render: (v) => (
-      <StatusBadge tone={published(v)}>{v ? "Published" : "Draft"}</StatusBadge>
-    ),
+    render: (v) => <StatusBadge tone={published(v)}>{v ? "Published" : "Draft"}</StatusBadge>,
   },
   { key: "enrollment_count", label: "Enrollments" },
   {
@@ -79,38 +78,20 @@ const FIELDS: Field[] = [
 ];
 
 export default function AdminCourses() {
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const { data, isPending, error: loadError } = useAdminCourses();
+  const update = useUpdateAdminCourse();
+  const remove = useDeleteAdminCourse();
+  const reorder = useReorderCourses();
+  const { error, success, setError, flash, dismiss } = useAdminBanner(
+    loadError,
+    "Failed to load courses",
+  );
   const [editing, setEditing] = useState<Course | null>(null);
   const [toDelete, setToDelete] = useState<Course | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [order, setOrder] = useState<Course[] | null>(null);
-  const [savingOrder, setSavingOrder] = useState(false);
   const [dragged, setDragged] = useState<number | null>(null);
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      setCourses((await fetchAllCourses()) as Course[]);
-      setError("");
-    } catch {
-      setError("Failed to load courses");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, []);
-
-  const flash = (msg: string) => {
-    setSuccess(msg);
-    setTimeout(() => setSuccess(""), 3000);
-  };
+  const courses = (data ?? []) as Course[];
+  const savingOrder = reorder.isPending;
 
   const filters = [
     {
@@ -132,13 +113,15 @@ export default function AdminCourses() {
   const save = async (form: Row) => {
     if (!editing) return;
     try {
-      await updateCourse(editing.id, {
-        title: form.title,
-        description: form.description,
-        category: form.category,
-        is_published: form.status === "published",
+      await update.mutateAsync({
+        id: editing.id,
+        updates: {
+          title: form.title,
+          description: form.description,
+          category: form.category,
+          is_published: form.status === "published",
+        },
       });
-      await load();
       setEditing(null);
       flash("Course updated successfully!");
     } catch {
@@ -148,11 +131,9 @@ export default function AdminCourses() {
 
   const confirmDelete = async () => {
     if (!toDelete) return;
-    setDeleting(true);
     setError("");
     try {
-      await deleteCourse(toDelete.id);
-      await load();
+      await remove.mutateAsync(toDelete.id);
       flash("Course deleted successfully!");
     } catch (err) {
       const msg = (err as Error).message || "";
@@ -163,7 +144,6 @@ export default function AdminCourses() {
       );
     } finally {
       setToDelete(null);
-      setDeleting(false);
     }
   };
 
@@ -176,19 +156,15 @@ export default function AdminCourses() {
 
   const saveOrder = async () => {
     if (!order) return;
-    setSavingOrder(true);
     setError("");
     try {
-      await updateCourseOrder(order.map((c, i) => ({ id: c.id, display_order: i + 1 })));
-      setCourses(order.map((c, i) => ({ ...c, display_order: i + 1 })));
+      await reorder.mutateAsync(order.map((c, i) => ({ id: c.id, display_order: i + 1 })));
       setOrder(null);
       flash(
         "Course order saved successfully! This order will be reflected on the public courses page.",
       );
     } catch {
       setError("Failed to save course order. Please try again.");
-    } finally {
-      setSavingOrder(false);
     }
   };
 
@@ -209,13 +185,8 @@ export default function AdminCourses() {
   return (
     <div className="mx-auto w-full max-w-page">
       <PageHeader title="Courses management" subtitle="Manage all courses on the platform">
-        {!order && !loading && courses.length > 1 && (
-          <Button
-            type="button"
-            onClick={() => setOrder([...courses])}
-            variant="outline"
-            size="sm"
-          >
+        {!order && !isPending && courses.length > 1 && (
+          <Button type="button" onClick={() => setOrder([...courses])} variant="outline" size="sm">
             <ArrowUpDown aria-hidden="true" />
             Reorder courses
           </Button>
@@ -223,7 +194,7 @@ export default function AdminCourses() {
       </PageHeader>
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
-      {error && <ErrorBanner message={error} onDismiss={() => setError("")} />}
+      {error && <ErrorBanner message={error} onDismiss={dismiss} />}
 
       {order ? (
         <div className={cn(ADMIN_CARD, "overflow-hidden")}>
@@ -251,10 +222,10 @@ export default function AdminCourses() {
               <Button
                 type="button"
                 onClick={saveOrder}
-                disabled={savingOrder}
+                isLoading={savingOrder}
                 className="flex-1 sm:flex-none"
               >
-                <Check aria-hidden="true" />
+                {!savingOrder && <Check aria-hidden="true" />}
                 {savingOrder ? "Saving..." : "Save order"}
               </Button>
             </div>
@@ -274,8 +245,7 @@ export default function AdminCourses() {
                 onDragEnd={() => setDragged(null)}
                 className={cn(
                   "my-1 flex cursor-grab items-center gap-2 rounded-xl border border-border bg-card px-3 py-3 transition-colors select-none hover:border-primary/50 hover:bg-muted sm:gap-3 sm:px-4",
-                  dragged === i &&
-                    "border-primary bg-primary/10 opacity-50",
+                  dragged === i && "border-primary bg-primary/10 opacity-50",
                 )}
               >
                 <GripVertical
@@ -298,7 +268,12 @@ export default function AdminCourses() {
                 <div className="flex shrink-0 gap-1">
                   {[
                     { to: i - 1, icon: ChevronUp, title: "Move up", off: i === 0 },
-                    { to: i + 1, icon: ChevronDown, title: "Move down", off: i === order.length - 1 },
+                    {
+                      to: i + 1,
+                      icon: ChevronDown,
+                      title: "Move down",
+                      off: i === order.length - 1,
+                    },
                   ].map((b) => (
                     <Button
                       key={b.title}
@@ -327,7 +302,7 @@ export default function AdminCourses() {
             setToDelete(c);
             setError("");
           }}
-          loading={loading}
+          loading={isPending}
           filters={filters}
           exportFilename="courses"
         />
@@ -347,7 +322,7 @@ export default function AdminCourses() {
       {toDelete && (
         <ConfirmDialog
           title="Delete course?"
-          busy={deleting}
+          busy={remove.isPending}
           onCancel={() => setToDelete(null)}
           onConfirm={confirmDelete}
         >
@@ -356,8 +331,8 @@ export default function AdminCourses() {
           </p>
           {(toDelete.enrollment_count ?? 0) > 0 && (
             <p className={WARNING_TEXT}>
-              This course has {toDelete.enrollment_count} enrollment(s). Deleting may fail if
-              there are active enrollments or sessions.
+              This course has {toDelete.enrollment_count} enrollment(s). Deleting may fail if there
+              are active enrollments or sessions.
             </p>
           )}
           <p className={WARNING_TEXT}>This action cannot be undone.</p>

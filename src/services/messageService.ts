@@ -70,6 +70,22 @@ async function broadcast(courseId: string, payload: unknown) {
   }
 }
 
+const BUCKET = "course-attachments";
+
+export async function uploadAttachment(courseId: string, file: File) {
+  const path = `course-chat/${courseId}/${Math.random()}.${file.name.split(".").pop()}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, file);
+  if (error) throw error;
+  return path;
+}
+
+// the bucket is private, so attachments need a short-lived signed url
+export async function getAttachmentUrl(path: string) {
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
 // group messages, oldest first
 export async function getCourseMessages(
   courseId: string,

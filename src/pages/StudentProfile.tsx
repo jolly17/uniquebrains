@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 
+import { useUpdatePassword, useUpdateProfile } from "@/apis/profile";
 import { CheckboxGrid } from "@/components/common/CheckboxGrid";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { FormField } from "@/components/common/FormField";
@@ -14,8 +15,6 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { updatePassword } from "@/lib/auth";
-import { supabase } from "@/lib/supabase";
 
 const NEURODIVERSITY = [
   { value: "none", label: "None / neurotypical" },
@@ -69,9 +68,13 @@ const sameList = (a: string[], b: string[]) => JSON.stringify(a) === JSON.string
 function ChangePasswordCard({ user }: { user: User | null }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
   const [open, setOpen] = useState(false);
+  const change = useUpdatePassword();
+  const loading = change.isPending;
+  const error =
+    formError ||
+    (change.error && (change.error.message || "Failed to update password. Please try again."));
 
   const providers = user?.app_metadata?.providers as string[] | undefined;
   const provider = user?.app_metadata?.provider;
@@ -84,26 +87,17 @@ function ChangePasswordCard({ user }: { user: User | null }) {
     setOpen(false);
     setPassword("");
     setConfirm("");
-    setError("");
+    setFormError("");
+    change.reset();
   };
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    setError("");
-    if (password !== confirm) return setError("Passwords do not match.");
-    if (password.length < 8) return setError("Password must be at least 8 characters long.");
-
-    setLoading(true);
-    try {
-      const { error } = await updatePassword(password);
-      if (error) return setError(error.message || "Failed to update password. Please try again.");
-      toast.success("Password updated");
-      close();
-    } catch {
-      setError("An unexpected error occurred. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+    setFormError("");
+    change.reset();
+    if (password !== confirm) return setFormError("Passwords do not match.");
+    if (password.length < 8) return setFormError("Password must be at least 8 characters long.");
+    change.mutate(password, { onSuccess: close });
   };
 
   return (
@@ -153,7 +147,7 @@ function ChangePasswordCard({ user }: { user: User | null }) {
               <Button type="button" variant="outline" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={loading}>
+              <Button type="submit" isLoading={loading}>
                 {loading ? "Updating..." : googleOnly ? "Set password" : "Update password"}
               </Button>
             </div>
@@ -203,6 +197,7 @@ function DeleteAccountCard() {
 
 export default function StudentProfile() {
   const { user, profile } = useAuth();
+  const update = useUpdateProfile();
 
   const fromProfile = useMemo<Form>(
     () => ({
@@ -244,34 +239,28 @@ export default function StudentProfile() {
         : [...form[key], value],
     });
 
-  const save = async (e: FormEvent) => {
+  const save = (e: FormEvent) => {
     e.preventDefault();
     if (!user) return toast.error("You must be logged in to update your profile");
-    try {
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          first_name: form.firstName,
-          last_name: form.lastName,
-          email: form.email,
-          bio: form.bio,
-          age: form.age ? parseInt(form.age) : null,
-          expertise: swapOther(form.expertise, form.otherExpertise),
-          neurodiversity_profile: form.neurodiversityProfile,
-          interests: swapOther(form.interests, form.otherInterest),
-        })
-        .eq("id", user.id);
-      if (error) {
-        console.error("Error updating profile:", error);
-        return toast.error("Failed to update profile. Please try again.");
-      }
-      toast.success("Profile updated");
-      setSaved(form);
-      setDraft(null);
-    } catch (err) {
-      console.error("Error updating profile:", err);
-      toast.error("An error occurred. Please try again.");
-    }
+    const updates = {
+      first_name: form.firstName,
+      last_name: form.lastName,
+      email: form.email,
+      bio: form.bio,
+      age: form.age ? parseInt(form.age) : null,
+      expertise: swapOther(form.expertise, form.otherExpertise),
+      neurodiversity_profile: form.neurodiversityProfile,
+      interests: swapOther(form.interests, form.otherInterest),
+    };
+    update.mutate(
+      { userId: user.id, updates },
+      {
+        onSuccess: () => {
+          setSaved(form);
+          setDraft(null);
+        },
+      },
+    );
   };
 
   const isInstructor = profile?.role === "instructor";

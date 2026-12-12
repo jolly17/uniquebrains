@@ -65,6 +65,60 @@ export async function createSessions(
   return data ?? [];
 }
 
+export const DAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+type CourseSchedule = {
+  selected_days?: string[] | null;
+  session_time?: string | null;
+  session_duration?: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  has_end_date?: boolean | null;
+  meeting_link?: string | null;
+};
+
+// sessions from the course schedule, open ended courses get the first 5
+export async function createScheduledSessions(
+  courseId: string,
+  c: CourseSchedule,
+  instructorId: string,
+) {
+  const [h, m] = (c.session_time ?? "").split(":");
+  const end = c.has_end_date && c.end_date ? new Date(c.end_date) : null;
+  const max = end ? 1000 : 5;
+  const dates: Date[] = [];
+  const day = new Date(c.start_date ?? "");
+  for (let scanned = 0; dates.length < max && scanned < 730 && (!end || day <= end); scanned++) {
+    if (c.selected_days?.includes(DAY_NAMES[day.getDay()])) {
+      const at = new Date(day);
+      at.setHours(parseInt(h), parseInt(m), 0, 0);
+      dates.push(at);
+    }
+    day.setDate(day.getDate() + 1);
+  }
+  if (!dates.length) return [];
+  return createSessions(
+    courseId,
+    dates.map((at, i) => ({
+      title: `Session ${i + 1} Topics`,
+      description: "",
+      session_date: at.toISOString(),
+      duration: c.session_duration || 60,
+      meeting_link: c.meeting_link || "",
+      student_id: null,
+    })),
+    instructorId,
+  );
+}
+
 type Instructor = { full_name?: string; email?: string } | null;
 
 export async function updateSession(

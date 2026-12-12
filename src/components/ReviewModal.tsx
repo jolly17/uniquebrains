@@ -1,14 +1,14 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Star } from "lucide-react";
-import { toast } from "sonner";
 
+import { useSubmitReview } from "@/apis/care";
+import { useFullName } from "@/apis/profile";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -16,10 +16,9 @@ type Props = {
   onClose: () => void;
   resourceId: string;
   resourceName: string;
-  onSubmitSuccess?: () => void;
 };
 
-const EMPTY = { rating: 5, reviewText: "", reviewerName: "", isAnonymous: false };
+const EMPTY = { rating: 5, reviewText: "", isAnonymous: false };
 
 const ACTIONS = "mt-6 flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:justify-end";
 
@@ -44,29 +43,14 @@ function Shell({
   );
 }
 
-export default function ReviewModal({
-  isOpen,
-  onClose,
-  resourceId,
-  resourceName,
-  onSubmitSuccess,
-}: Props) {
+export default function ReviewModal({ isOpen, onClose, resourceId, resourceName }: Props) {
   const { user } = useAuth();
   const [form, setForm] = useState(EMPTY);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!user || !isOpen) return;
-    supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", user.id)
-      .single()
-      .then(({ data, error }) => {
-        if (!error && data?.full_name) setForm((f) => ({ ...f, reviewerName: data.full_name }));
-      });
-  }, [user, isOpen]);
+  const reviewerName = useFullName(user?.id, isOpen).data ?? "";
+  const review = useSubmitReview();
+  const submitting = review.isPending;
+  const error =
+    review.error && (review.error.message || "Failed to submit review. Please try again.");
 
   if (!isOpen) return null;
 
@@ -91,30 +75,23 @@ export default function ReviewModal({
     );
   }
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    try {
-      const { error: submitError } = await supabase.from("care_reviews").insert({
+    review.mutate(
+      {
         resource_id: resourceId,
         user_id: user.id,
-        reviewer_name: form.isAnonymous ? "Anonymous" : form.reviewerName.trim(),
+        reviewer_name: form.isAnonymous ? "Anonymous" : reviewerName.trim(),
         rating: form.rating,
         review_text: form.reviewText.trim(),
-        is_approved: true,
-      });
-      if (submitError) throw submitError;
-      toast.success("Thank you! Your review has been submitted.");
-      onSubmitSuccess?.();
-      setForm(EMPTY);
-      onClose();
-    } catch (err) {
-      console.error("Error submitting review:", err);
-      setError((err as Error).message || "Failed to submit review. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
+      },
+      {
+        onSuccess: () => {
+          setForm(EMPTY);
+          onClose();
+        },
+      },
+    );
   };
 
   const required = <span className="text-destructive">*</span>;
@@ -204,11 +181,8 @@ export default function ReviewModal({
           </Button>
           <Button
             type="submit"
-            disabled={
-              submitting ||
-              (!form.isAnonymous && !form.reviewerName.trim()) ||
-              !form.reviewText.trim()
-            }
+            isLoading={submitting}
+            disabled={(!form.isAnonymous && !reviewerName.trim()) || !form.reviewText.trim()}
           >
             {submitting ? "Submitting..." : "Submit review"}
           </Button>

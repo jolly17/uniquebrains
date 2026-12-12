@@ -1,7 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { MessageSquare, Star } from "lucide-react";
 
+import {
+  useAdminBanner,
+  useAdminTopics,
+  useDeleteAdminTopic,
+  useUpdateAdminTopic,
+} from "@/apis/admin";
 import { ADMIN_CARD, ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { FormDialog } from "@/components/common/FormDialog";
@@ -11,17 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-
-type Topic = {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  cover_image_url: string | null;
-  is_featured: boolean;
-};
+import type { Topic } from "@/services/adminTopicService";
 
 const FALLBACK_IMG = "https://uniquebrains.org/uniquebrains-logo.png.png";
 
@@ -34,43 +31,25 @@ const slugify = (s: string) =>
     .replace(/-+/g, "-");
 
 export default function AdminTopics() {
-  const [topics, setTopics] = useState<Topic[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const { data: topics = [], isPending, error: loadError } = useAdminTopics();
+  const updateTopic = useUpdateAdminTopic();
+  const removeTopic = useDeleteAdminTopic();
+  const { error, success, setError, setSuccess, flash, dismiss } = useAdminBanner(
+    loadError,
+    "Failed to load topics",
+  );
   const [editing, setEditing] = useState<{ topic: Topic; mode: "image" | "details" } | null>(null);
   const [imageUrl, setImageUrl] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [updating, setUpdating] = useState(false);
   const [deletingTopic, setDeletingTopic] = useState<Topic | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [previewOk, setPreviewOk] = useState(true);
+  const updating = updateTopic.isPending;
 
-  const flash = (msg: string) => {
-    setSuccess(msg);
-    setError("");
-    setTimeout(() => setSuccess(""), 3000);
-  };
   const fail = (msg: string) => {
     setError(msg);
     setSuccess("");
   };
-
-  useEffect(() => {
-    (async () => {
-      const { data, error } = await supabase
-        .from("topics")
-        .select("*")
-        .order("created_at", { ascending: false });
-      if (error) fail("Failed to load topics");
-      else setTopics((data as Topic[]) || []);
-      setLoading(false);
-    })();
-  }, []);
-
-  const patchLocal = (id: string, patch: Partial<Topic>) =>
-    setTopics((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
 
   const closeEdit = () => {
     setEditing(null);
@@ -81,13 +60,13 @@ export default function AdminTopics() {
 
   const update = async (patch: Partial<Topic>, ok: string, bad: string) => {
     if (!editing) return;
-    setUpdating(true);
-    const { error } = await supabase.from("topics").update(patch).eq("id", editing.topic.id);
-    setUpdating(false);
-    if (error) return fail(bad);
-    patchLocal(editing.topic.id, patch);
-    flash(ok);
-    closeEdit();
+    try {
+      await updateTopic.mutateAsync({ id: editing.topic.id, patch });
+      flash(ok);
+      closeEdit();
+    } catch {
+      fail(bad);
+    }
   };
 
   const saveImage = () => {
@@ -110,36 +89,32 @@ export default function AdminTopics() {
 
   const confirmDelete = async () => {
     if (!deletingTopic) return;
-    setDeleting(true);
     setError("");
-    const { error } = await supabase.from("topics").delete().eq("id", deletingTopic.id);
-    setDeleting(false);
-    if (error) {
-      const msg = error.message || "";
+    try {
+      await removeTopic.mutateAsync(deletingTopic.id);
+      flash("Topic deleted successfully!");
+    } catch (err) {
+      const msg = (err as Error).message || "";
       fail(
         /foreign key|violates|referenced/.test(msg)
           ? "Cannot delete this topic because it has associated questions. Please delete the questions first."
           : `Failed to delete topic: ${msg || "It may have associated questions that must be removed first."}`,
       );
-    } else {
-      setTopics((ts) => ts.filter((t) => t.id !== deletingTopic.id));
-      flash("Topic deleted successfully!");
     }
     setDeletingTopic(null);
   };
 
   const toggleFeatured = async (t: Topic) => {
     setError("");
-    const { error } = await supabase
-      .from("topics")
-      .update({ is_featured: !t.is_featured })
-      .eq("id", t.id);
-    if (error) return fail("Failed to update featured status");
-    patchLocal(t.id, { is_featured: !t.is_featured });
-    flash(`Topic ${!t.is_featured ? "featured" : "unfeatured"} successfully!`);
+    try {
+      await updateTopic.mutateAsync({ id: t.id, patch: { is_featured: !t.is_featured } });
+      flash(`Topic ${!t.is_featured ? "featured" : "unfeatured"} successfully!`);
+    } catch {
+      fail("Failed to update featured status");
+    }
   };
 
-  if (loading) {
+  if (isPending) {
     return (
       <div className="mx-auto w-full max-w-page">
         <p role="status" className="sr-only">
@@ -149,7 +124,10 @@ export default function AdminTopics() {
           {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className={cn(ADMIN_CARD, "flex flex-col items-start gap-4 p-4 sm:p-6 md:flex-row md:gap-6")}
+              className={cn(
+                ADMIN_CARD,
+                "flex flex-col items-start gap-4 p-4 sm:p-6 md:flex-row md:gap-6",
+              )}
             >
               <Skeleton className="h-36 w-full shrink-0 rounded-lg md:h-24 md:w-48" />
               <div className="flex flex-1 flex-col gap-3">
@@ -176,7 +154,7 @@ export default function AdminTopics() {
       />
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
-      {error && <ErrorBanner message={error} onDismiss={() => setError("")} />}
+      {error && <ErrorBanner message={error} onDismiss={dismiss} />}
 
       {topics.length === 0 && !error ? (
         <div className="flex flex-col items-center gap-3 p-12 text-center text-muted-foreground">
@@ -188,7 +166,10 @@ export default function AdminTopics() {
           {topics.map((t) => (
             <div
               key={t.id}
-              className={cn(ADMIN_CARD, "flex flex-col items-start gap-4 p-4 sm:p-6 md:flex-row md:gap-6")}
+              className={cn(
+                ADMIN_CARD,
+                "flex flex-col items-start gap-4 p-4 sm:p-6 md:flex-row md:gap-6",
+              )}
             >
               <div className="h-36 w-full shrink-0 overflow-hidden rounded-lg md:h-24 md:w-48">
                 <img
@@ -343,7 +324,7 @@ export default function AdminTopics() {
       {deletingTopic && (
         <ConfirmDialog
           title="Delete topic?"
-          busy={deleting}
+          busy={removeTopic.isPending}
           confirmLabel="Delete topic"
           onCancel={() => setDeletingTopic(null)}
           onConfirm={confirmDelete}

@@ -1,12 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import {
+  useAdminBanner,
+  useAdminInstructors,
+  useSuspendInstructor,
+  useUpdateInstructor,
+} from "@/apis/admin";
 import { ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import EditModal, { type Field } from "@/components/admin/EditModal";
 import { Button } from "@/components/ui/button";
-import { fetchAllInstructors, suspendInstructor, updateInstructor } from "@/services/adminService";
 
 type Instructor = Row & {
   id: string;
@@ -30,47 +35,29 @@ const joined = (v?: string) =>
     : "-";
 
 export default function AdminInstructors() {
-  const [instructors, setInstructors] = useState<Instructor[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const { data, isPending, error: loadError } = useAdminInstructors();
+  const update = useUpdateInstructor();
+  const suspend = useSuspendInstructor();
+  const { error, success, setError, flash, dismiss } = useAdminBanner(
+    loadError,
+    "Failed to load instructors",
+  );
   const [editing, setEditing] = useState<Instructor | null>(null);
   const [toSuspend, setToSuspend] = useState<Instructor | null>(null);
-  const [suspending, setSuspending] = useState(false);
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      setInstructors((await fetchAllInstructors()) as Instructor[]);
-      setError("");
-    } catch {
-      setError("Failed to load instructors");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, []);
-
-  const flash = (msg: string) => {
-    setSuccess(msg);
-    setError("");
-    setTimeout(() => setSuccess(""), 3000);
-  };
+  const instructors = (data ?? []) as Instructor[];
 
   const save = async (form: Row) => {
     if (!editing) return;
     try {
-      await updateInstructor(editing.id, {
-        first_name: form.first_name,
-        last_name: form.last_name,
-        bio: form.bio,
-        expertise: form.expertise,
+      await update.mutateAsync({
+        id: editing.id,
+        updates: {
+          first_name: form.first_name,
+          last_name: form.last_name,
+          bio: form.bio,
+          expertise: form.expertise,
+        },
       });
-      await load();
       setEditing(null);
       flash("Instructor profile updated successfully!");
     } catch {
@@ -80,11 +67,9 @@ export default function AdminInstructors() {
 
   const confirmSuspend = async () => {
     if (!toSuspend) return;
-    setSuspending(true);
     setError("");
     try {
-      await suspendInstructor(toSuspend.id);
-      await load();
+      await suspend.mutateAsync(toSuspend.id);
       flash(
         `Instructor "${toSuspend.first_name} ${toSuspend.last_name}" has been suspended. All their courses have been unpublished.`,
       );
@@ -92,7 +77,6 @@ export default function AdminInstructors() {
       setError("Failed to suspend instructor. Please try again.");
     } finally {
       setToSuspend(null);
-      setSuspending(false);
     }
   };
 
@@ -105,9 +89,7 @@ export default function AdminInstructors() {
           <span className="font-semibold text-foreground">
             {row.first_name} {row.last_name}
           </span>
-          {row.is_suspended && (
-            <StatusBadge tone="bad">Suspended</StatusBadge>
-          )}
+          {row.is_suspended && <StatusBadge tone="bad">Suspended</StatusBadge>}
         </div>
       ),
     },
@@ -150,13 +132,13 @@ export default function AdminInstructors() {
       />
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
-      {error && <ErrorBanner message={error} onDismiss={() => setError("")} />}
+      {error && <ErrorBanner message={error} onDismiss={dismiss} />}
 
       <DataTable
         columns={columns}
         data={instructors}
         onEdit={setEditing}
-        loading={loading}
+        loading={isPending}
         exportFilename="instructors"
       />
 
@@ -174,7 +156,7 @@ export default function AdminInstructors() {
       {toSuspend && (
         <ConfirmDialog
           title="Suspend instructor?"
-          busy={suspending}
+          busy={suspend.isPending}
           confirmLabel="Suspend instructor"
           busyLabel="Suspending..."
           onCancel={() => setToSuspend(null)}

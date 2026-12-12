@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { useCreateCourse } from "@/apis/teaching";
 import BackButton from "@/components/BackButton";
 import { FormField } from "@/components/common/FormField";
 import {
@@ -29,7 +30,6 @@ import { Input } from "@/components/ui/input";
 import { PageContainer, PageDescription, PageHeader, PageTitle } from "@/components/page";
 import { useAuth } from "@/context/AuthContext";
 import { DURATIONS, FREQUENCIES, TIMEZONES } from "@/lib/courseForm";
-import { createCourse } from "@/services/courseService";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -45,8 +45,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export default function CreateCourse() {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const create = useCreateCourse();
+  const [invalid, setInvalid] = useState("");
   const [askProfile, setAskProfile] = useState(false);
   const [form, setForm] = useState({
     title: "",
@@ -67,35 +67,33 @@ export default function CreateCourse() {
 
   const change: Change = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!user) return setError("You must be logged in to create a course");
-    if (!form.sessionTime) return setError("Session time is required");
+  const error =
+    invalid ||
+    (create.error && (create.error.message || "Failed to create course. Please try again."));
 
-    setLoading(true);
-    setError("");
-    try {
-      const result = await createCourse(
-        {
-          ...form,
-          // every instructor gets one standing jitsi room
-          meetingLink: `https://meet.jit.si/UB-${user.id.split("-")[0]}`,
-          endDate: form.endDate || null,
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    create.reset();
+    if (!user) return setInvalid("You must be logged in to create a course");
+    if (!form.sessionTime) return setInvalid("Session time is required");
+    setInvalid("");
+
+    const input = {
+      ...form,
+      // every instructor gets one standing jitsi room
+      meetingLink: `https://meet.jit.si/UB-${user.id.split("-")[0]}`,
+      endDate: form.endDate || null,
+    };
+    create.mutate(
+      { input, user },
+      {
+        onSuccess: (result) => {
+          if (!profile?.expertise?.length) return setAskProfile(true);
+          toast.success(result.message);
+          navigate("/teach/dashboard");
         },
-        user,
-      );
-      if (!profile?.expertise?.length) {
-        setAskProfile(true);
-      } else {
-        toast.success(result.message);
-        navigate("/teach/dashboard");
-      }
-    } catch (err) {
-      console.error("Error creating course:", err);
-      setError((err as Error).message || "Failed to create course. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+      },
+    );
   };
 
   return (
@@ -192,7 +190,7 @@ export default function CreateCourse() {
 
         <FormActions
           onCancel={() => navigate(-1)}
-          busy={loading}
+          busy={create.isPending}
           label="Create course"
           busyLabel="Creating..."
         />

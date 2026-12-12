@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { useCreateQuestion, useTopic, useUploadQuestionImage } from "@/apis/community";
 import CommunityForm from "@/components/CommunityForm";
 import { toast } from "sonner";
 
@@ -11,12 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { supabase } from "@/lib/supabase";
 import { CARD } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import { createQuestion, getTopicBySlug } from "@/services/communityService";
-
-type Topic = { id: string; name: string; slug: string };
 
 const PLACEHOLDERS: Record<string, string> = {
   "food-recipes": "e.g., What are some easy lunch ideas for picky eaters?",
@@ -33,11 +30,12 @@ export default function AskQuestion() {
   const { slug = "" } = useParams();
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const [topic, setTopic] = useState<Topic | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState("");
+  const { data: topic, isError, isPending } = useTopic(slug);
+  const upload = useUploadQuestionImage();
+  const create = useCreateQuestion();
+  const uploading = upload.isPending;
+  const submitting = uploading || create.isPending;
+  const [formError, setFormError] = useState("");
   const [title, setTitle] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -45,22 +43,8 @@ export default function AskQuestion() {
   const imageInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      navigate("/login", { state: { from: `/community/${slug}/ask` } });
-      return;
-    }
-    let live = true;
-    getTopicBySlug(slug)
-      .then((t) => live && setTopic(t))
-      .catch((err) => {
-        console.error("Error fetching topic:", err);
-        if (live) setError("Failed to load topic");
-      })
-      .finally(() => live && setLoading(false));
-    return () => {
-      live = false;
-    };
+    if (authLoading || user) return;
+    navigate("/login", { state: { from: `/community/${slug}/ask` } });
   }, [slug, user, authLoading, navigate]);
 
   const pickImage = (e: ChangeEvent<HTMLInputElement>) => {
@@ -81,42 +65,34 @@ export default function AskQuestion() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return setError("Please enter a question");
+    upload.reset();
+    create.reset();
+    if (!title.trim()) return setFormError("Please enter a question");
     if (!user || !topic) return;
 
-    setSubmitting(true);
-    setError("");
+    setFormError("");
     try {
-      let imageUrl = null;
-      if (imageFile) {
-        setUploading(true);
-        const path = `community/${user.id}-${Date.now()}.${imageFile.name.split(".").pop()}`;
-        const { error: uploadError } = await supabase.storage
-          .from("course-materials")
-          .upload(path, imageFile);
-        if (uploadError) throw new Error("Failed to upload image");
-        imageUrl = supabase.storage.from("course-materials").getPublicUrl(path).data.publicUrl;
-        setUploading(false);
-      }
-
-      const question = await createQuestion({
+      const image_url = imageFile
+        ? await upload.mutateAsync({ userId: user.id, file: imageFile })
+        : null;
+      const question = await create.mutateAsync({
         topic_id: topic.id,
         author_id: user.id,
         title: title.trim(),
-        image_url: imageUrl,
+        image_url,
         is_anonymous: anonymous,
       });
       navigate(`/community/${slug}/question/${question.id}`);
     } catch (err) {
       console.error("Error creating question:", err);
-      setError("Failed to create question. Please try again.");
-      setUploading(false);
-    } finally {
-      setSubmitting(false);
     }
   };
 
-  if (loading) {
+  const error =
+    formError ||
+    (upload.isError || create.isError ? "Failed to create question. Please try again." : "");
+
+  if (authLoading || !user || isPending) {
     return (
       <div className={PAGE}>
         <p role="status" className="sr-only">
@@ -137,12 +113,12 @@ export default function AskQuestion() {
     );
   }
 
-  if (error && !topic) {
+  if (isError && !topic) {
     return (
       <div className={PAGE}>
         <div className={cn(CARD, "mx-auto flex max-w-2xl flex-col items-start gap-4 p-6")}>
           <p role="alert" className="text-destructive">
-            {error}
+            Failed to load topic
           </p>
           <Button asChild variant="outline">
             <Link to="/community">Back to Community</Link>
@@ -161,7 +137,7 @@ export default function AskQuestion() {
       onSubmit={submit}
       cancelTo={`/community/${slug}`}
       submitLabel={uploading ? "Uploading image..." : submitting ? "Posting..." : "Post question"}
-      submitDisabled={submitting || uploading}
+      submitDisabled={submitting}
     >
       <FormField
         id="title"

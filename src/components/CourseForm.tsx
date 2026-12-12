@@ -236,7 +236,7 @@ export function FormActions({
       <Button type="button" onClick={onCancel} variant="outline" className="sm:min-w-32">
         Cancel
       </Button>
-      <Button type="submit" disabled={busy} className="sm:min-w-32">
+      <Button type="submit" isLoading={busy} className="sm:min-w-32">
         {busy ? busyLabel : label}
       </Button>
     </div>

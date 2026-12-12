@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { useCourse } from "@/apis/courses";
+import { useCourseEnrollments, useCourseSessions, useSaveCourseDetails } from "@/apis/teaching";
 import BackButton from "@/components/BackButton";
 import ComingSoonBanner from "@/components/ComingSoonBanner";
 import { FormField } from "@/components/common/FormField";
@@ -15,19 +17,9 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import {
-  AGE_GROUPS,
-  CATEGORIES,
-  DURATIONS,
-  FREQUENCIES,
-  TIMEZONES,
-} from "@/lib/courseForm";
+import { AGE_GROUPS, CATEGORIES, DURATIONS, FREQUENCIES, TIMEZONES } from "@/lib/courseForm";
 import { CARD, HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import { getCourseById, updateCourse } from "@/services/courseService";
-import { getCourseSessions } from "@/services/sessionService";
-import { getCourseEnrollments } from "@/services/enrollmentService";
-
 import ManageSessions from "./ManageSessions";
 import CourseStudents from "./CourseStudents";
 import CourseChat from "./CourseChat";
@@ -75,17 +67,12 @@ const toDraft = (c: Course) => ({
 type Draft = ReturnType<typeof toDraft>;
 
 const Value = ({ children }: { children: ReactNode }) => (
-  <p className="break-words text-base text-muted-foreground">{children}</p>
+  <p className="text-base break-words text-muted-foreground">{children}</p>
 );
 
-function DetailsTab({
-  course,
-  onSaved,
-}: {
-  course: Course;
-  onSaved: (course: Course, scheduleChanged: boolean) => Promise<void>;
-}) {
+function DetailsTab({ course }: { course: Course }) {
   const { user } = useAuth();
+  const update = useSaveCourseDetails(course.id);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Draft>(() => toDraft(course));
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
@@ -93,52 +80,40 @@ function DetailsTab({
   const change = (e: { target: { name: string; value: string } }) =>
     set({ [e.target.name]: e.target.value });
 
-  const save = async () => {
-    if (!user) return;
-    if (!draft.title || !draft.description) return toast.error("Please fill in title and description");
-    try {
-      const scheduleChanged =
-        draft.sessionTime !== course.session_time ||
-        draft.sessionDuration !== course.session_duration ||
-        JSON.stringify(draft.selectedDays) !== JSON.stringify(course.selected_days) ||
-        draft.endDate !== course.end_date ||
-        draft.frequency !== course.frequency;
+  const edit = () => {
+    setDraft(toDraft(course));
+    setEditing(true);
+  };
 
-      const fields = {
-        title: draft.title,
-        description: draft.description,
-        category: draft.category,
-        age_group: draft.ageGroup,
-        session_duration: draft.sessionDuration,
-        session_time: draft.sessionTime,
-        selected_days: draft.selectedDays,
-        timezone: draft.timezone,
-        meeting_link: draft.meetingLink,
-        frequency: draft.frequency,
-      };
-      await updateCourse(
-        course.id,
-        {
-          ...fields,
-          enrollment_limit: draft.enrollmentLimit || null,
-          end_date: draft.endDate || null,
-        },
-        user.id,
-      );
-      await onSaved(
-        { ...course, ...fields, enrollment_limit: draft.enrollmentLimit, end_date: draft.endDate },
-        scheduleChanged,
-      );
-      setEditing(false);
-      toast.success(
-        scheduleChanged
-          ? "Course details updated. All future sessions now match the new schedule."
-          : "Course details updated",
-      );
-    } catch (err) {
-      console.error("Error updating course details:", err);
-      toast.error("Failed to update course details");
-    }
+  const save = () => {
+    if (!user) return;
+    if (!draft.title || !draft.description)
+      return toast.error("Please fill in title and description");
+    const scheduleChanged =
+      draft.sessionTime !== course.session_time ||
+      draft.sessionDuration !== course.session_duration ||
+      JSON.stringify(draft.selectedDays) !== JSON.stringify(course.selected_days) ||
+      draft.endDate !== course.end_date ||
+      draft.frequency !== course.frequency;
+
+    const updates = {
+      title: draft.title,
+      description: draft.description,
+      category: draft.category,
+      age_group: draft.ageGroup,
+      session_duration: draft.sessionDuration,
+      session_time: draft.sessionTime,
+      selected_days: draft.selectedDays,
+      timezone: draft.timezone,
+      meeting_link: draft.meetingLink,
+      frequency: draft.frequency,
+      enrollment_limit: draft.enrollmentLimit || null,
+      end_date: draft.endDate || null,
+    };
+    update.mutate(
+      { updates, userId: user.id, scheduleChanged },
+      { onSuccess: () => setEditing(false) },
+    );
   };
 
   const cancel = () => {
@@ -181,12 +156,17 @@ function DetailsTab({
             <Button type="button" onClick={save} className="flex-1 sm:flex-none">
               Save changes
             </Button>
-            <Button type="button" onClick={cancel} variant="outline" className="flex-1 sm:flex-none">
+            <Button
+              type="button"
+              onClick={cancel}
+              variant="outline"
+              className="flex-1 sm:flex-none"
+            >
               Cancel
             </Button>
           </div>
         ) : (
-          <Button type="button" onClick={() => setEditing(true)}>
+          <Button type="button" onClick={edit}>
             Edit details
           </Button>
         )}
@@ -328,44 +308,18 @@ export default function ManageCourse() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
-  const [course, setCourse] = useState<Course | null>(null);
-  const [sessions, setSessions] = useState<{ session_date: string }[]>([]);
-  const [enrolled, setEnrolled] = useState<unknown[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const courseQuery = useCourse(courseId);
+  const sessionsQuery = useCourseSessions(courseId, user?.id);
+  const enrollmentsQuery = useCourseEnrollments(courseId, user?.id);
   const tab = params.get("tab") || "details";
 
-  const loadSessions = useCallback(
-    async () => setSessions((await getCourseSessions(courseId, user?.id ?? "")) || []),
-    [courseId, user],
-  );
+  const course: Course | undefined = courseQuery.data;
+  const { data: sessions } = sessionsQuery;
+  const { data: enrolled } = enrollmentsQuery;
+  // enrollments only load for the owner, so nothing shows before they do
+  const failed = [courseQuery, sessionsQuery, enrollmentsQuery].some((q) => q.isError && !q.data);
 
-  useEffect(() => {
-    if (!courseId || !user) return;
-    let live = true;
-    (async () => {
-      try {
-        const [c, , students] = await Promise.all([
-          getCourseById(courseId),
-          loadSessions(),
-          getCourseEnrollments(courseId, user.id),
-        ]);
-        if (!live) return;
-        setCourse(c);
-        setEnrolled(students || []);
-      } catch (err) {
-        console.error("Error fetching course:", err);
-        if (live) setError("Failed to load course");
-      } finally {
-        if (live) setLoading(false);
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [courseId, user, loadSessions]);
-
-  if (loading) {
+  if (!failed && (!course || !sessions || !enrolled)) {
     return (
       <PageContainer>
         <p role="status" className="sr-only">
@@ -397,11 +351,11 @@ export default function ManageCourse() {
     );
   }
 
-  if (error || !course) {
+  if (failed || !course || !sessions || !enrolled) {
     return (
       <PageContainer>
         <div className="flex flex-col items-center gap-4 p-12 text-center">
-          <p>{error || "Course not found"}</p>
+          <p>{failed ? "Failed to load course" : "Course not found"}</p>
           <Button type="button" onClick={() => navigate("/instructor/dashboard")}>
             Back to dashboard
           </Button>
@@ -435,15 +389,7 @@ export default function ManageCourse() {
       <CourseTabs tabs={TABS} active={tab} onChange={(next) => setParams({ tab: next })} />
 
       <div className="min-h-[400px]">
-        {tab === "details" && (
-          <DetailsTab
-            course={course}
-            onSaved={async (next, scheduleChanged) => {
-              setCourse(next);
-              if (scheduleChanged) await loadSessions();
-            }}
-          />
-        )}
+        {tab === "details" && <DetailsTab course={course} />}
         {tab === "sessions" && <ManageSessions />}
         {tab === "students" && <CourseStudents course={course} />}
         {tab === "homework" && (

@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   BookOpen,
   CalendarDays,
@@ -12,16 +11,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { useRecentActivities } from "@/apis/admin";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fetchRecentActivities } from "@/services/adminService";
-
-type Activity = {
-  id: string;
-  type: string;
-  description: string;
-  user_name: string;
-  timestamp: string;
-};
 
 const ICONS: Record<string, LucideIcon> = {
   course_created: BookOpen,
@@ -55,26 +46,8 @@ function ago(ts: string) {
 
 // recent platform events, refreshed every 30s
 export default function ActivityFeed() {
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        setActivities(await fetchRecentActivities());
-      } catch {
-        setError("Failed to load recent activities");
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-    const id = setInterval(load, 30000);
-    return () => clearInterval(id);
-  }, []);
+  const { data: activities = [], isPending: loading, isError } = useRecentActivities();
+  const error = isError ? "Failed to load recent activities" : "";
 
   return (
     <div className="min-h-[200px] overflow-hidden rounded-xl border border-border bg-background">

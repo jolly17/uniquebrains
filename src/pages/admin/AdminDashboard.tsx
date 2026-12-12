@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BarChart3,
@@ -18,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { useDashboardStats } from "@/apis/admin";
 import ActivityFeed from "@/components/admin/ActivityFeed";
 import { PageHeader } from "@/components/admin/AdminUI";
 import { StatCard } from "@/components/common/StatCard";
@@ -25,7 +25,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { fetchDashboardStats } from "@/services/adminService";
 
 type Stats = Record<
   | "total_courses"
@@ -65,31 +64,13 @@ const ACTIONS: { icon: LucideIcon; label: string; to: string }[] = [
 ];
 
 export default function AdminDashboard() {
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      setStats((await fetchDashboardStats()) as Stats);
-    } catch {
-      setError("Failed to load dashboard statistics");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [load]);
+  const { data: stats, isFetching: loading, isError, refetch } = useDashboardStats();
+  const error = isError ? "Failed to load dashboard statistics" : "";
 
   return (
     <div className="mx-auto w-full max-w-page space-y-8">
       <PageHeader title="Admin dashboard" subtitle="A quick overview of your platform">
-        <Button type="button" variant="outline" onClick={load} disabled={loading}>
+        <Button type="button" variant="outline" onClick={() => refetch()} disabled={loading}>
           <RefreshCw aria-hidden="true" className={cn(loading && "animate-spin")} />
           Refresh
         </Button>
@@ -104,7 +85,7 @@ export default function AdminDashboard() {
       ) : error ? (
         <Card role="alert" className="items-center gap-4 p-8 text-center">
           <p className="text-destructive">{error}</p>
-          <Button type="button" variant="outline" onClick={load}>
+          <Button type="button" variant="outline" onClick={() => refetch()}>
             Try again
           </Button>
         </Card>

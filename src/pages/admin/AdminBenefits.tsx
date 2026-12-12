@@ -1,6 +1,14 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { useAdminBanner } from "@/apis/admin";
+import {
+  useAddBenefitSource,
+  useBenefitsByStatus,
+  useBenefitSources,
+  useReviewBenefit,
+  useUpdateBenefit,
+} from "@/apis/benefits";
 import { ADMIN_CARD, ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import { FormField } from "@/components/common/FormField";
 import EditModal, { type Field } from "@/components/admin/EditModal";
@@ -32,12 +40,6 @@ import {
 } from "@/data/benefits";
 import { cn } from "@/lib/utils";
 import {
-  addSource,
-  approveBenefit,
-  getBenefitsByStatus,
-  getSources,
-  rejectBenefit,
-  updateBenefit,
   type Benefit,
   type BenefitFields,
   type BenefitSource,
@@ -133,59 +135,38 @@ const fromForm = (f: Row) => ({
 export default function AdminBenefits() {
   const [params, setParams] = useSearchParams();
   const tab = (TABS.find((t) => t.value === params.get("tab"))?.value ?? "pending") as Tab;
-  const [benefits, setBenefits] = useState<Benefit[]>([]);
-  const [sources, setSources] = useState<BenefitSource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const byStatus = useBenefitsByStatus(tab === "sources" ? null : tab);
+  const sources = useBenefitSources(tab === "sources");
+  const current = tab === "sources" ? sources : byStatus;
+  const review = useReviewBenefit();
+  const update = useUpdateBenefit();
+  const { error, success, setError, flash, dismiss } = useAdminBanner(
+    current.error,
+    current.error?.message || "Failed to load",
+  );
   const [editing, setEditing] = useState<Benefit | null>(null);
   const editForm = useMemo(() => editing && toForm(editing), [editing]);
-
-  const flash = (msg: string) => {
-    setSuccess(msg);
-    setError("");
-    setTimeout(() => setSuccess(""), 3000);
-  };
-
-  useEffect(() => {
-    let live = true;
-    const load =
-      tab === "sources"
-        ? getSources().then((d) => live && setSources(d))
-        : getBenefitsByStatus(tab).then((d) => live && setBenefits(d));
-    load
-      .catch((err: Error) => live && setError(err.message || "Failed to load"))
-      .finally(() => live && setLoading(false));
-    return () => {
-      live = false;
-    };
-  }, [tab]);
+  const benefits = byStatus.data ?? [];
+  const busyId = review.isPending ? review.variables.benefit.id : null;
 
   const switchTab = (t: Tab) => {
     if (t === tab) return;
-    setLoading(true);
     setError("");
     setParams({ tab: t }, { replace: true });
   };
 
-  const act = async (b: Benefit, run: () => Promise<unknown>, msg: string) => {
-    setBusyId(b.id);
+  const act = async (benefit: Benefit, approve: boolean, msg: string) => {
     try {
-      await run();
-      setBenefits((bs) => bs.filter((x) => x.id !== b.id));
+      await review.mutateAsync({ benefit, approve });
       flash(msg);
     } catch (err) {
       setError((err as Error).message || "Something went wrong");
-    } finally {
-      setBusyId(null);
     }
   };
 
   const saveEdit = async (form: Row) => {
     if (!editing) return;
-    const updated = await updateBenefit(editing.id, fromForm(form));
-    setBenefits((bs) => bs.map((x) => (x.id === updated.id ? updated : x)));
+    await update.mutateAsync({ id: editing.id, fields: fromForm(form) });
     setEditing(null);
     flash("Offer saved");
   };
@@ -210,15 +191,19 @@ export default function AdminBenefits() {
       </Tabs>
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
-      {error && <ErrorBanner message={error} onDismiss={() => setError("")} />}
+      {error && <ErrorBanner message={error} onDismiss={dismiss} />}
 
-      {loading ? (
+      {current.isPending ? (
         <div className="flex flex-col gap-4">
           <p role="status" className="sr-only">
             Loading...
           </p>
           {[0, 1, 2].map((i) => (
-            <div key={i} aria-hidden="true" className={cn(ADMIN_CARD, "flex flex-col gap-3 p-4 sm:p-6")}>
+            <div
+              key={i}
+              aria-hidden="true"
+              className={cn(ADMIN_CARD, "flex flex-col gap-3 p-4 sm:p-6")}
+            >
               <Skeleton className="h-5 w-1/3" />
               <Skeleton className="h-4 w-2/3" />
               <Skeleton className="h-4 w-1/2" />
@@ -227,16 +212,11 @@ export default function AdminBenefits() {
         </div>
       ) : tab === "sources" ? (
         <Sources
-          sources={sources}
-          onAdded={(s) => {
-            setSources((ss) => [...ss, s].sort((a, b) => a.company.localeCompare(b.company)));
-            flash("Source added. It will be checked on the next scrape run.");
-          }}
+          sources={sources.data ?? []}
+          onAdded={() => flash("Source added. It will be checked on the next scrape run.")}
         />
       ) : benefits.length === 0 ? (
-        <p className="p-12 text-center text-muted-foreground">
-          Nothing here right now.
-        </p>
+        <p className="p-12 text-center text-muted-foreground">Nothing here right now.</p>
       ) : (
         <div className="flex flex-col gap-4">
           {benefits.map((b) => (
@@ -244,8 +224,8 @@ export default function AdminBenefits() {
               key={b.id}
               benefit={b}
               busy={busyId === b.id}
-              onApprove={() => act(b, () => approveBenefit(b), `Published "${b.title}"`)}
-              onReject={() => act(b, () => rejectBenefit(b.id), `Rejected "${b.title}"`)}
+              onApprove={() => act(b, true, `Published "${b.title}"`)}
+              onReject={() => act(b, false, `Rejected "${b.title}"`)}
               onEdit={() => setEditing(b)}
             />
           ))}
@@ -285,7 +265,12 @@ function BenefitRow({
       <div className="flex flex-col items-start justify-between gap-4 md:flex-row">
         <div className="min-w-0">
           <p className="mb-1 text-sm font-semibold break-words text-muted-foreground">
-            {[b.company, categoryLabel(b.category), b.country, b.requires_membership && "needs membership"]
+            {[
+              b.company,
+              categoryLabel(b.category),
+              b.country,
+              b.requires_membership && "needs membership",
+            ]
               .filter(Boolean)
               .join(", ")}
           </p>
@@ -384,35 +369,26 @@ function BenefitRow({
   );
 }
 
-function Sources({
-  sources,
-  onAdded,
-}: {
-  sources: BenefitSource[];
-  onAdded: (s: BenefitSource) => void;
-}) {
+function Sources({ sources, onAdded }: { sources: BenefitSource[]; onAdded: () => void }) {
   const [form, setForm] = useState({
     company: "",
     url: "",
     category: BENEFIT_CATEGORIES[0].value,
     country: "GB",
   });
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState("");
+  const add = useAddBenefitSource();
+  const formError = add.error && (add.error.message || "Couldn't add that source");
 
   const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setSaving(true);
-    setFormError("");
     try {
-      onAdded(await addSource({ ...form, company: form.company.trim(), url: form.url.trim() }));
+      await add.mutateAsync({ ...form, company: form.company.trim(), url: form.url.trim() });
+      onAdded();
       setForm((f) => ({ ...f, company: "", url: "" }));
-    } catch (err) {
-      setFormError((err as Error).message || "Couldn't add that source");
-    } finally {
-      setSaving(false);
+    } catch {
+      // shown under the form from add.error
     }
   };
 
@@ -470,8 +446,8 @@ function Sources({
         </div>
         {formError && <p className="text-sm text-destructive">{formError}</p>}
         <div>
-          <Button type="submit" disabled={saving} className="max-sm:w-full">
-            {saving ? "Adding..." : "Add source"}
+          <Button type="submit" isLoading={add.isPending} className="max-sm:w-full">
+            {add.isPending ? "Adding..." : "Add source"}
           </Button>
         </div>
       </form>
@@ -503,7 +479,7 @@ function Sources({
                   href={s.url}
                   target="_blank"
                   rel="noopener"
-                  className="break-all text-sm text-primary underline underline-offset-2"
+                  className="text-sm break-all text-primary underline underline-offset-2"
                 >
                   {s.url}
                 </a>
@@ -520,9 +496,7 @@ function Sources({
                   </span>
                 </p>
                 {s.last_error && (
-                  <p className="text-sm break-words text-destructive">
-                    Last error: {s.last_error}
-                  </p>
+                  <p className="text-sm break-words text-destructive">Last error: {s.last_error}</p>
                 )}
               </li>
             );

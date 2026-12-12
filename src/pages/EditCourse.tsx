@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { toast } from "sonner";
 
+import { useCourseForEdit, useUpdateCourse } from "@/apis/teaching";
 import { FormField } from "@/components/common/FormField";
 import {
   CourseBasicsFields,
@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { COURSE_TYPES, TIMEZONES } from "@/lib/courseForm";
-import { getCourseById, updateCourse } from "@/services/courseService";
+import type { getCourseById } from "@/services/courseService";
 
 type Form = {
   title: string;
@@ -59,61 +59,34 @@ function badLink(link: string) {
   return /^https?:\/\//.test(link) ? "" : "Meeting link must start with http:// or https://";
 }
 
+type Course = Awaited<ReturnType<typeof getCourseById>>;
+
+const toForm = (c: Course): Form => ({
+  title: c.title || "",
+  description: c.description || "",
+  category: c.category || "performing-arts",
+  ageGroup: c.age_group || "All ages",
+  courseType: c.course_type || "group",
+  sessionDuration: c.session_duration || "",
+  sessionTime: c.session_time || "",
+  timezone: c.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+  enrollmentLimit: c.enrollment_limit || "",
+  meetingLink: c.meeting_link || "",
+  startDate: c.start_date || "",
+  repeatEvery: 1,
+  repeatUnit: "week",
+  selectedDays: c.selected_days || [],
+  endDate: c.end_date || "",
+  hasEndDate: c.has_end_date || false,
+});
+
 export default function EditCourse() {
   const { courseId = "" } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [form, setForm] = useState<Form | null>(null);
+  const { data: course, isPending, error: loadError } = useCourseForEdit(courseId, !!user);
 
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      if (!user) {
-        setError("You must be logged in to edit courses");
-        setLoading(false);
-        return;
-      }
-      try {
-        const c = await getCourseById(courseId);
-        if (!live) return;
-        if (c.instructor_id !== user.id) {
-          setError("You do not have permission to edit this course");
-          return;
-        }
-        setForm({
-          title: c.title || "",
-          description: c.description || "",
-          category: c.category || "performing-arts",
-          ageGroup: c.age_group || "All ages",
-          courseType: c.course_type || "group",
-          sessionDuration: c.session_duration || "",
-          sessionTime: c.session_time || "",
-          timezone: c.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
-          enrollmentLimit: c.enrollment_limit || "",
-          meetingLink: c.meeting_link || "",
-          startDate: c.start_date || "",
-          repeatEvery: 1,
-          repeatUnit: "week",
-          selectedDays: c.selected_days || [],
-          endDate: c.end_date || "",
-          hasEndDate: c.has_end_date || false,
-        });
-      } catch (err) {
-        console.error("Error loading course:", err);
-        if (live) setError((err as Error).message || "Failed to load course data");
-      } finally {
-        if (live) setLoading(false);
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [courseId, user]);
-
-  if (loading) {
+  if (user && isPending) {
     return (
       <PageContainer narrow>
         <p role="status" className="sr-only">
@@ -132,8 +105,14 @@ export default function EditCourse() {
     );
   }
 
-  if (!form) {
-    if (!error) return null;
+  let error = "";
+  if (!user) error = "You must be logged in to edit courses";
+  else if (!course) error = loadError?.message || "Failed to load course data";
+  else if (course.instructor_id !== user.id) {
+    error = "You do not have permission to edit this course";
+  }
+
+  if (error || !course || !user) {
     return (
       <PageContainer narrow>
         <FormError>{error}</FormError>
@@ -144,45 +123,46 @@ export default function EditCourse() {
     );
   }
 
+  return <EditForm course={course} userId={user.id} />;
+}
+
+// state is seeded once, refetches leave what's being typed alone
+function EditForm({ course, userId }: { course: Course; userId: string }) {
+  const { id: courseId } = course;
+  const navigate = useNavigate();
+  const update = useUpdateCourse(courseId);
+  const [form, setForm] = useState(() => toForm(course));
+  const [invalid, setInvalid] = useState("");
+  const error =
+    invalid ||
+    (update.error && (update.error.message || "Failed to update course. Please try again."));
+
   const change: Change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!user) return setError("You must be logged in to update a course");
+    update.reset();
     const linkError = badLink(form.meetingLink);
-    if (linkError) return setError(linkError);
+    setInvalid(linkError);
+    if (linkError) return;
 
-    setSaving(true);
-    setError("");
-    try {
-      await updateCourse(
-        courseId,
-        {
-          title: form.title,
-          description: form.description,
-          category: form.category,
-          age_group: form.ageGroup,
-          course_type: form.courseType,
-          session_duration: form.sessionDuration,
-          enrollment_limit: form.enrollmentLimit,
-          meeting_link: form.meetingLink,
-          timezone: form.timezone,
-          start_date: form.startDate,
-          session_time: form.sessionTime,
-          selected_days: form.selectedDays,
-          has_end_date: form.hasEndDate,
-          end_date: form.endDate,
-        },
-        user.id,
-      );
-      toast.success("Course updated successfully");
-      navigate(`/courses/${courseId}`);
-    } catch (err) {
-      console.error("Error updating course:", err);
-      setError((err as Error).message || "Failed to update course. Please try again.");
-    } finally {
-      setSaving(false);
-    }
+    const updates = {
+      title: form.title,
+      description: form.description,
+      category: form.category,
+      age_group: form.ageGroup,
+      course_type: form.courseType,
+      session_duration: form.sessionDuration,
+      enrollment_limit: form.enrollmentLimit,
+      meeting_link: form.meetingLink,
+      timezone: form.timezone,
+      start_date: form.startDate,
+      session_time: form.sessionTime,
+      selected_days: form.selectedDays,
+      has_end_date: form.hasEndDate,
+      end_date: form.endDate,
+    };
+    update.mutate({ updates, userId }, { onSuccess: () => navigate(`/courses/${courseId}`) });
   };
 
   return (
@@ -227,12 +207,7 @@ export default function EditCourse() {
                 />
               </FormField>
               <FormField label="Time *" id="sessionTime">
-                <TimeInput
-                  name="sessionTime"
-                  value={form.sessionTime}
-                  onChange={change}
-                  required
-                />
+                <TimeInput name="sessionTime" value={form.sessionTime} onChange={change} required />
               </FormField>
               <SelectField
                 name="timezone"
@@ -336,7 +311,7 @@ export default function EditCourse() {
 
         <FormActions
           onCancel={() => navigate(-1)}
-          busy={saving}
+          busy={update.isPending}
           label="Update course"
           busyLabel="Updating..."
         />

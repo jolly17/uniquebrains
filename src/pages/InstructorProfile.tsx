@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import { useInstructorProfile } from "@/apis/teaching";
 import { type CourseSummary } from "@/components/CourseCard";
 import CourseCarousel from "@/components/CourseCarousel";
 import ErrorState from "@/components/ErrorState";
@@ -12,36 +13,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CARD, HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
-import { supabase } from "@/lib/supabase";
-import { getProfileById } from "@/services/profileService";
-import { getAllPublishedCourses } from "@/services/courseService";
-
-type Instructor = {
-  first_name: string;
-  last_name: string;
-  role: string;
-  avatar_url?: string | null;
-  expertise?: string[] | null;
-  bio?: string | null;
-};
-type Course = CourseSummary & { instructor_id: string; is_published?: boolean };
-type Review = {
-  id: string;
-  course_id: string;
-  rating: number;
-  comment: string;
-  created_at: string;
-  profiles: { first_name: string | null; last_name: string | null } | null;
-  courses: { title: string } | null;
-};
-
 function Stat({ value, label }: { value: ReactNode; label: string }) {
   return (
     <div className="flex flex-col items-center gap-2 text-primary-foreground">
       {value}
-      <span className="mt-1 text-sm font-medium lowercase opacity-90">
-        {label}
-      </span>
+      <span className="mt-1 text-sm font-medium lowercase opacity-90">{label}</span>
     </div>
   );
 }
@@ -50,61 +26,9 @@ const statValue = (n: number) => <span className="mb-1 text-3xl font-bold">{n}</
 
 function InstructorProfileContent() {
   const { instructorId = "" } = useParams();
-  const [instructor, setInstructor] = useState<Instructor | null>(null);
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [retry, setRetry] = useState(0);
+  const { data, isPending, error, refetch } = useInstructorProfile(instructorId);
 
-  useEffect(() => {
-    if (!instructorId) return;
-    let live = true;
-
-    (async () => {
-      try {
-        const [person, theirs]: [Instructor, Course[]] = await Promise.all([
-          getProfileById(instructorId),
-          getAllPublishedCourses(instructorId),
-        ]);
-        if (person.role !== "instructor") throw new Error("This profile is not an instructor");
-
-        let found: Review[] = [];
-        if (theirs.length) {
-          const { data, error } = await supabase
-            .from("reviews")
-            .select(
-              "*, profiles:student_id (id, first_name, last_name, avatar_url), courses:course_id (id, title)",
-            )
-            .in(
-              "course_id",
-              theirs.map((c) => c.id),
-            )
-            .eq("is_published", true)
-            .order("created_at", { ascending: false });
-          // reviews are a nice-to-have, the page still works without them
-          if (!error) found = (data ?? []) as unknown as Review[];
-        }
-
-        if (!live) return;
-        setInstructor(person);
-        setCourses(theirs);
-        setReviews(found);
-        setError("");
-      } catch (err) {
-        console.error("Error fetching instructor data:", err);
-        if (live) setError(getUserFriendlyMessage(err as Error));
-      } finally {
-        if (live) setLoading(false);
-      }
-    })();
-
-    return () => {
-      live = false;
-    };
-  }, [instructorId, retry]);
-
-  if (loading) {
+  if (isPending) {
     return (
       <PageContainer>
         <p role="status" className="sr-only">
@@ -136,17 +60,19 @@ function InstructorProfileContent() {
     );
   }
 
-  if (error || !instructor) {
+  if (!data) {
     return (
       <PageContainer>
         <ErrorState
-          message={error || "Instructor not found"}
-          onRetry={() => setRetry((n) => n + 1)}
+          message={error ? getUserFriendlyMessage(error) : "Instructor not found"}
+          onRetry={() => refetch()}
         />
       </PageContainer>
     );
   }
 
+  const { instructor, reviews } = data;
+  const courses: CourseSummary[] = data.courses;
   const name = `${instructor.first_name} ${instructor.last_name}`;
   const rating = reviews.length
     ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
@@ -167,11 +93,12 @@ function InstructorProfileContent() {
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="mb-4 text-3xl font-bold break-words md:text-4xl">
-              {name}
-            </h1>
+            <h1 className="mb-4 text-3xl font-bold break-words md:text-4xl">{name}</h1>
             <div className="mb-6 flex flex-wrap items-center gap-4 max-tablet:justify-center">
-              <Badge variant="outline" className="border-primary-foreground/40 text-primary-foreground">
+              <Badge
+                variant="outline"
+                className="border-primary-foreground/40 text-primary-foreground"
+              >
                 👨‍🏫 Instructor
               </Badge>
               {!!instructor.expertise?.length && (
@@ -226,10 +153,7 @@ function InstructorProfileContent() {
         ) : (
           <div className="flex flex-col gap-6">
             {reviews.map((r) => (
-              <div
-                key={r.id}
-                className={cn(CARD, "p-6 shadow-none")}
-              >
+              <div key={r.id} className={cn(CARD, "p-6 shadow-none")}>
                 <div className="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
                   <div className="min-w-0">
                     <div className="mb-1 text-base font-semibold text-foreground">

@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { toast } from "sonner";
-
+import { useAppendMessage, useMessages, useSendMessage } from "@/apis/chat";
 import { ChatComposer, ChatMessage, ChatPane, OnlineDot } from "@/components/chat/Chat";
 import InfoBanner from "@/components/InfoBanner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { type Message, senderName, subscribeToChat } from "@/lib/chat";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getConversation, getCourseMessages, sendMessage } from "@/services/messageService";
+
+const NO_MESSAGES: Message[] = [];
 
 type Props = {
   courseId: string;
@@ -17,47 +17,36 @@ type Props = {
 
 export default function StudentChat({ courseId, course }: Props) {
   const { user } = useAuth();
-  const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
   const [online, setOnline] = useState<Set<string>>(new Set());
   const endRef = useRef<HTMLDivElement>(null);
   const group = course?.course_type === "group";
   const instructor = course?.instructor_id;
 
-  const load = useCallback(async () => {
-    // wait for the course, the chat type decides what to load
-    if (!user || !course) return;
-    setLoading(true);
-    setError("");
-    try {
-      const data = group
-        ? await getCourseMessages(courseId, user.id)
-        : await getConversation(courseId, user.id, instructor ?? "");
-      setMessages(data || []);
-    } catch (err) {
-      console.error("Error loading messages:", err);
-      setError("Failed to load messages");
-    } finally {
-      setLoading(false);
-    }
-  }, [courseId, user, course, group, instructor]);
+  // wait for the course, the chat type decides what to load
+  const query = useMessages({
+    courseId,
+    userId: user?.id,
+    otherId: group ? null : instructor,
+    group,
+    enabled: !!course,
+  });
+  const messages = query.data ?? NO_MESSAGES;
+  const append = useAppendMessage(courseId, user?.id);
+  const sendMutation = useSendMessage(courseId, user?.id);
+  const sending = sendMutation.isPending;
 
   useEffect(() => {
     if (!courseId || !user) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
     return subscribeToChat({
       courseId,
       userId: user.id,
       accept: (m) =>
         group ? !m.recipient_id : m.sender_id === instructor && m.recipient_id === user.id,
-      onMessage: (m) => setMessages((prev) => [...prev, m]),
+      onMessage: (m) => append(m, group ? null : instructor),
       onOnline: setOnline,
     });
-  }, [courseId, user, group, instructor, load]);
+  }, [courseId, user, group, instructor, append]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -65,27 +54,16 @@ export default function StudentChat({ courseId, course }: Props) {
 
   if (!user) return null;
 
-  const send = async (e?: FormEvent) => {
+  const send = (e?: FormEvent) => {
     e?.preventDefault();
     if (!text.trim() || sending) return;
-    setSending(true);
-    try {
-      const sent = await sendMessage(
-        courseId,
-        { content: text.trim(), recipient_id: group ? null : instructor },
-        user.id,
-      );
-      if (sent) setMessages((prev) => [...prev, sent]);
-      setText("");
-    } catch (err) {
-      console.error("Error sending message:", err);
-      toast.error("Failed to send message. Please try again.");
-    } finally {
-      setSending(false);
-    }
+    sendMutation.mutate(
+      { content: text.trim(), recipientId: group ? null : instructor },
+      { onSuccess: () => setText("") },
+    );
   };
 
-  if (loading) {
+  if (query.isPending) {
     return (
       <div className="w-full">
         <p role="status" className="sr-only">
@@ -100,13 +78,13 @@ export default function StudentChat({ courseId, course }: Props) {
     );
   }
 
-  if (error) {
+  if (query.isError && !query.data) {
     return (
       <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-xl border border-border p-8 text-center">
         <p role="alert" className="text-destructive">
-          {error}
+          Failed to load messages
         </p>
-        <Button type="button" onClick={load}>
+        <Button type="button" onClick={() => query.refetch()}>
           Try again
         </Button>
       </div>

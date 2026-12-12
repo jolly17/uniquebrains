@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { useCareResource, useCareReviews, useUpdateAddress } from "@/apis/care";
 import BackButton from "@/components/BackButton";
 import { PageContainer } from "@/components/page";
 import { PageField } from "@/components/page/PageField";
@@ -14,9 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
 import { CARD, HEADING, PILL } from "@/lib/styles";
-import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-import { updateResourceAddress } from "@/services/careResourceService";
 
 type Resource = {
   id: string;
@@ -54,17 +53,6 @@ type AddressForm = Record<"address" | "city" | "state" | "zip_code" | "country",
 const PAGE = "mx-auto min-h-screen max-w-page px-4 py-8 sm:px-6 md:px-12";
 const BODY_P = "my-3 leading-relaxed text-muted-foreground";
 
-const fetchReviews = async (resourceId: string) => {
-  const { data, error } = await supabase
-    .from("care_reviews")
-    .select("*")
-    .eq("resource_id", resourceId)
-    .eq("is_approved", true)
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as Review[];
-};
-
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-10 border-b border-border pb-8 last:mb-0 last:border-0 last:pb-0">
@@ -88,11 +76,11 @@ export default function ResourceDetailPage() {
   const [params] = useSearchParams();
   const { user, profile } = useAuth();
   const isAdmin = profile?.role === "admin";
-  const [resource, setResource] = useState<Resource | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const resourceQuery = useCareResource(resourceId);
+  const resource: Resource | undefined = resourceQuery.data;
+  const reviews: Review[] = useCareReviews(resourceId).data ?? [];
+  const update = useUpdateAddress(resourceId);
   const [showModal, setShowModal] = useState(false);
-  const [reviews, setReviews] = useState<Review[]>([]);
 
   const [editing, setEditing] = useState(false);
   const [addressForm, setAddressForm] = useState<AddressForm>({
@@ -102,57 +90,20 @@ export default function ResourceDetailPage() {
     zip_code: "",
     country: "",
   });
-  const [saving, setSaving] = useState(false);
-  const [addressError, setAddressError] = useState<string | null>(null);
-  const [addressSaved, setAddressSaved] = useState(false);
-
-  useEffect(() => {
-    if (!resourceId) return;
-    let live = true;
-    supabase
-      .from("care_resources")
-      .select("*")
-      .eq("id", resourceId)
-      .single()
-      .then(({ data, error }) => {
-        if (!live) return;
-        if (error) {
-          console.error("Error fetching resource:", error);
-          setError(error.message);
-        } else setResource(data);
-        setLoading(false);
-      });
-    fetchReviews(resourceId)
-      .then((r) => live && setReviews(r))
-      .catch((err) => console.error("Error fetching reviews:", err));
-    return () => {
-      live = false;
-    };
-  }, [resourceId]);
-
   const reviewed = !!user && reviews.some((r) => r.user_id === user.id);
   const setField = (key: keyof AddressForm, value: string) =>
     setAddressForm((f) => ({ ...f, [key]: value }));
 
-  const saveAddress = async () => {
-    setSaving(true);
-    setAddressError(null);
-    setAddressSaved(false);
-    try {
-      setResource((await updateResourceAddress(resourceId, addressForm)) as Resource);
-      setAddressSaved(true);
-      setTimeout(() => {
-        setEditing(false);
-        setAddressSaved(false);
-      }, 2000);
-    } catch (err) {
-      setAddressError((err as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  };
+  const saveAddress = () =>
+    update.mutate(addressForm, {
+      onSuccess: () =>
+        setTimeout(() => {
+          setEditing(false);
+          update.reset();
+        }, 2000),
+    });
 
-  if (loading) {
+  if (resourceQuery.isPending) {
     return (
       <div className={PAGE}>
         <p role="status" className="sr-only">
@@ -170,7 +121,7 @@ export default function ResourceDetailPage() {
     );
   }
 
-  if (error || !resource) {
+  if (!resource) {
     return (
       <div className={PAGE}>
         <div className="px-8 py-16 text-center">
@@ -261,8 +212,7 @@ export default function ResourceDetailPage() {
                     zip_code: resource.zip_code || "",
                     country: resource.country || "IN",
                   });
-                  setAddressError(null);
-                  setAddressSaved(false);
+                  update.reset();
                   setEditing(true);
                 }}
               >
@@ -322,12 +272,12 @@ export default function ResourceDetailPage() {
                   </div>
                 </div>
 
-                {addressError && (
+                {update.error && (
                   <p role="alert" className="m-0 mt-2 text-sm text-destructive">
-                    ❌ {addressError}
+                    ❌ {update.error.message}
                   </p>
                 )}
-                {addressSaved && (
+                {update.isSuccess && (
                   <p role="status" className="m-0 mt-2 text-sm text-success">
                     ✅ Address updated and re-geocoded successfully!
                   </p>
@@ -335,18 +285,18 @@ export default function ResourceDetailPage() {
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
-                    disabled={saving || !addressForm.address || !addressForm.country}
+                    isLoading={update.isPending}
+                    disabled={!addressForm.address || !addressForm.country}
                     onClick={saveAddress}
                   >
-                    {saving ? "⏳ Geocoding..." : "📍 Save and re-geocode"}
+                    {update.isPending ? "⏳ Geocoding..." : "📍 Save and re-geocode"}
                   </Button>
                   <Button
                     variant="outline"
-                    disabled={saving}
+                    disabled={update.isPending}
                     onClick={() => {
                       setEditing(false);
-                      setAddressError(null);
-                      setAddressSaved(false);
+                      update.reset();
                     }}
                   >
                     Cancel
@@ -490,12 +440,6 @@ export default function ResourceDetailPage() {
         resourceId={resourceId}
         resourceName={resource.name}
         onClose={() => setShowModal(false)}
-        onSubmitSuccess={() => {
-          setShowModal(false);
-          fetchReviews(resourceId)
-            .then(setReviews)
-            .catch((err) => console.error("Error fetching reviews:", err));
-        }}
       />
     </>
   );

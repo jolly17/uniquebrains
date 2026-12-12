@@ -1,16 +1,16 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
-  ErrorBanner,
-  PageHeader,
-  SuccessBanner,
-  WARNING_TEXT,
-} from "@/components/admin/AdminUI";
+  useAdminBanner,
+  useAdminSessions,
+  useDeleteAdminSession,
+  useUpdateAdminSession,
+} from "@/apis/admin";
+import { ErrorBanner, PageHeader, SuccessBanner, WARNING_TEXT } from "@/components/admin/AdminUI";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { StatusBadge, type Tone } from "@/components/common/StatusBadge";
 import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import EditModal, { type Field } from "@/components/admin/EditModal";
-import { deleteSession, fetchAllSessions, updateSession } from "@/services/adminService";
 
 const BADGE: Record<string, Tone> = {
   scheduled: "info",
@@ -40,7 +40,9 @@ const COLUMNS: Column[] = [
     key: "status",
     label: "Status",
     render: (v) => (
-      <StatusBadge tone={BADGE[v || "scheduled"]}>{(v || "scheduled").replace("_", " ")}</StatusBadge>
+      <StatusBadge tone={BADGE[v || "scheduled"]}>
+        {(v || "scheduled").replace("_", " ")}
+      </StatusBadge>
     ),
   },
   {
@@ -87,34 +89,16 @@ const options = (values: (string | undefined)[], label = (s: string) => s) =>
     .map((v) => ({ value: v, label: label(v) }));
 
 export default function AdminSessions() {
-  const [sessions, setSessions] = useState<Row[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const { data, isPending, error: loadError } = useAdminSessions();
+  const update = useUpdateAdminSession();
+  const remove = useDeleteAdminSession();
+  const { error, success, setError, flash, dismiss } = useAdminBanner(
+    loadError,
+    "Failed to load sessions",
+  );
   const [editing, setEditing] = useState<Row | null>(null);
   const [toDelete, setToDelete] = useState<Row | null>(null);
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      setSessions((await fetchAllSessions()) as Row[]);
-      setError("");
-    } catch {
-      setError("Failed to load sessions");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, []);
-
-  const flash = (msg: string) => {
-    setSuccess(msg);
-    setTimeout(() => setSuccess(""), 3000);
-  };
+  const sessions: Row[] = data ?? [];
 
   const filters = [
     { key: "course_title", label: "Course", options: options(sessions.map((s) => s.course_title)) },
@@ -131,14 +115,16 @@ export default function AdminSessions() {
   const save = async (form: Row) => {
     if (!editing) return;
     try {
-      await updateSession(editing.id, {
-        title: form.title,
-        description: form.description,
-        session_date: form.session_date,
-        meeting_link: form.meeting_link,
-        status: form.status,
+      await update.mutateAsync({
+        id: editing.id,
+        updates: {
+          title: form.title,
+          description: form.description,
+          session_date: form.session_date,
+          meeting_link: form.meeting_link,
+          status: form.status,
+        },
       });
-      await load();
       setEditing(null);
       flash("Session updated successfully!");
     } catch {
@@ -149,8 +135,7 @@ export default function AdminSessions() {
   const confirmDelete = async () => {
     if (!toDelete) return;
     try {
-      await deleteSession(toDelete.id);
-      await load();
+      await remove.mutateAsync(toDelete.id);
       setToDelete(null);
       flash("Session deleted successfully!");
     } catch {
@@ -163,14 +148,14 @@ export default function AdminSessions() {
       <PageHeader title="Sessions management" subtitle="View and manage all course sessions" />
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
-      {error && <ErrorBanner message={error} onDismiss={() => setError("")} />}
+      {error && <ErrorBanner message={error} onDismiss={dismiss} />}
 
       <DataTable
         columns={COLUMNS}
         data={sessions}
         onEdit={setEditing}
         onDelete={setToDelete}
-        loading={loading}
+        loading={isPending}
         filters={filters}
         exportFilename="sessions"
       />

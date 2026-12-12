@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { supabase } from "@/lib/supabase";
 import {
   countQuestionView,
   createAnswer,
   createQuestion,
+  createTopic,
   deleteAnswer,
   deleteQuestion,
   getAllTopics,
@@ -15,6 +15,7 @@ import {
   markBestAnswer,
   updateAnswer,
   updateQuestion,
+  uploadQuestionImage,
   voteAnswer,
   voteQuestion,
   type QuestionSort,
@@ -55,12 +56,13 @@ export const useCountView = (id: string) =>
     gcTime: Infinity,
   });
 
-// every write refreshes the lot, the lists are small
+// every write refreshes the lot, the lists are small. not the view counter, that would recount
 function useWrite<T, R>(fn: (input: T) => Promise<R>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => qc.invalidateQueries({ queryKey: [KEY] }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: [KEY], predicate: (q) => q.queryKey[1] !== "view" }),
   });
 }
 
@@ -69,20 +71,23 @@ type NewQuestion = {
   author_id: string;
   title: string;
   is_anonymous: boolean;
+  image_url?: string | null;
   imageFile?: File | null;
 };
 
+export const useUploadQuestionImage = () =>
+  useMutation({
+    mutationFn: ({ userId, file }: { userId: string; file: File }) =>
+      uploadQuestionImage(userId, file),
+  });
+
 export const useCreateQuestion = () =>
-  useWrite(async ({ imageFile, ...question }: NewQuestion) => {
-    let image_url = null;
-    if (imageFile) {
-      const path = `community/${question.author_id}-${Date.now()}.${imageFile.name.split(".").pop()}`;
-      const { error } = await supabase.storage.from("course-materials").upload(path, imageFile);
-      if (error) throw new Error("Failed to upload image");
-      image_url = supabase.storage.from("course-materials").getPublicUrl(path).data.publicUrl;
-    }
+  useWrite(async ({ imageFile, image_url = null, ...question }: NewQuestion) => {
+    if (imageFile) image_url = await uploadQuestionImage(question.author_id, imageFile);
     return createQuestion({ ...question, image_url });
   });
+
+export const useCreateTopic = () => useWrite(createTopic);
 
 export const useUpdateQuestion = () =>
   useWrite(({ id, title }: { id: string; title: string }) => updateQuestion(id, { title }));

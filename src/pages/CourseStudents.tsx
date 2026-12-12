@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { toast } from "sonner";
 
+import { useCourseEnrollments, useRemoveStudent, type Enrollment } from "@/apis/teaching";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { DashboardEmpty } from "@/components/Dashboard";
 import InfoBanner from "@/components/InfoBanner";
@@ -11,7 +11,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { CARD } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import { getCourseEnrollments, withdrawStudent } from "@/services/enrollmentService";
 
 type Student = {
   id: string;
@@ -20,15 +19,18 @@ type Student = {
   neurodiversity_profile: string[];
   enrolledAt: string;
 };
-type Enrollment = {
-  enrolled_at: string;
-  profiles?: {
-    id: string;
-    first_name?: string;
-    last_name?: string;
-    neurodiversity_profile?: string[] | null;
-  } | null;
-};
+const toStudents = (rows: Enrollment[]): Student[] =>
+  rows.flatMap((e) =>
+    e.profiles?.id
+      ? [
+          {
+            ...e.profiles,
+            neurodiversity_profile: e.profiles.neurodiversity_profile || [],
+            enrolledAt: e.enrolled_at,
+          },
+        ]
+      : [],
+  );
 
 export default function CourseStudents({
   course,
@@ -37,57 +39,13 @@ export default function CourseStudents({
 }) {
   const { courseId = "" } = useParams();
   const { user } = useAuth();
-  const [students, setStudents] = useState<Student[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [removing, setRemoving] = useState<Student | null>(null);
   const group = course?.course_type === "group";
+  const { data, isPending, refetch } = useCourseEnrollments(courseId, user?.id);
+  const removal = useRemoveStudent(courseId, user?.id);
+  const students = toStudents(data ?? []);
 
-  const load = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    setError("");
-    try {
-      const rows: Enrollment[] = await getCourseEnrollments(courseId, user.id);
-      setStudents(
-        rows.flatMap((e) =>
-          e.profiles?.id
-            ? [
-                {
-                  ...e.profiles,
-                  neurodiversity_profile: e.profiles.neurodiversity_profile || [],
-                  enrolledAt: e.enrolled_at,
-                },
-              ]
-            : [],
-        ),
-      );
-    } catch (err) {
-      console.error("Error fetching enrolled students:", err);
-      setError("Failed to load enrolled students");
-    } finally {
-      setLoading(false);
-    }
-  }, [courseId, user]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (courseId) load();
-  }, [courseId, load]);
-
-  const remove = async (s: Student) => {
-    const name = `${s.first_name} ${s.last_name}`;
-    try {
-      await withdrawStudent(courseId, s.id);
-      setStudents((all) => all.filter((x) => x.id !== s.id));
-      toast.success(`${name} has been removed from the course`);
-    } catch (err) {
-      console.error("Error removing student:", err);
-      toast.error("Failed to remove student. Please try again.");
-    }
-  };
-
-  if (loading) {
+  if (isPending) {
     return (
       <div className="py-4">
         <p role="status" className="sr-only">
@@ -102,7 +60,10 @@ export default function CourseStudents({
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className={cn(CARD, "flex flex-col gap-4 p-4 shadow-none sm:flex-row sm:items-center sm:justify-between sm:p-6")}
+                className={cn(
+                  CARD,
+                  "flex flex-col gap-4 p-4 shadow-none sm:flex-row sm:items-center sm:justify-between sm:p-6",
+                )}
               >
                 <div className="flex flex-1 flex-col gap-2">
                   <Skeleton className="h-6 w-48" />
@@ -117,12 +78,12 @@ export default function CourseStudents({
     );
   }
 
-  if (error) {
+  if (!data) {
     return (
       <div className="py-4">
         <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 p-8 text-center text-destructive">
-          <p className="text-lg">{error}</p>
-          <Button type="button" onClick={load} className="mt-4">
+          <p className="text-lg">Failed to load enrolled students</p>
+          <Button type="button" onClick={() => refetch()} className="mt-4">
             Try again
           </Button>
         </div>
@@ -197,7 +158,10 @@ export default function CourseStudents({
           confirmLabel="Remove"
           onCancel={() => setRemoving(null)}
           onConfirm={() => {
-            remove(removing);
+            removal.mutate({
+              id: removing.id,
+              name: `${removing.first_name} ${removing.last_name}`,
+            });
             setRemoving(null);
           }}
         >

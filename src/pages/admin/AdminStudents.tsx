@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { useAdminBanner, useAdminStudents, useUpdateStudent } from "@/apis/admin";
 import { ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import DataTable, { type Column, type Row } from "@/components/admin/DataTable";
 import EditModal, { type Field } from "@/components/admin/EditModal";
-import { fetchAllStudents, updateStudent } from "@/services/adminService";
 
 const COLUMNS: Column[] = [
   { key: "first_name", label: "Name", render: (_, row) => `${row.first_name} ${row.last_name}` },
@@ -30,42 +30,24 @@ const FIELDS: Field[] = [
 ];
 
 export default function AdminStudents() {
-  const [students, setStudents] = useState<Row[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const { data, isPending, error: loadError } = useAdminStudents();
+  const update = useUpdateStudent();
+  const { error, success, setError, flash, dismiss } = useAdminBanner(
+    loadError,
+    "Failed to load students",
+  );
   const [editing, setEditing] = useState<Row | null>(null);
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      setStudents((await fetchAllStudents()) as Row[]);
-      setError("");
-    } catch {
-      setError("Failed to load students");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, []);
+  const students: Row[] = data ?? [];
 
   const save = async (form: Row) => {
     if (!editing) return;
     try {
-      await updateStudent(editing.id, {
-        first_name: form.first_name,
-        last_name: form.last_name,
-        email: form.email,
+      await update.mutateAsync({
+        id: editing.id,
+        updates: { first_name: form.first_name, last_name: form.last_name, email: form.email },
       });
-      await load();
       setEditing(null);
-      setSuccess("Student profile updated successfully!");
-      setError("");
-      setTimeout(() => setSuccess(""), 3000);
+      flash("Student profile updated successfully!");
     } catch {
       setError("Failed to update student. Please try again.");
     }
@@ -76,13 +58,13 @@ export default function AdminStudents() {
       <PageHeader title="Students management" subtitle="Manage student accounts and profiles" />
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
-      {error && <ErrorBanner message={error} onDismiss={() => setError("")} />}
+      {error && <ErrorBanner message={error} onDismiss={dismiss} />}
 
       <DataTable
         columns={COLUMNS}
         data={students}
         onEdit={setEditing}
-        loading={loading}
+        loading={isPending}
         exportFilename="students"
       />
 

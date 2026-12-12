@@ -1,7 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { useCourse } from "@/apis/courses";
+import {
+  useCourseEnrollments,
+  useCourseSessions,
+  useCreateSession,
+  useDeleteSession,
+  useSeedSessions,
+  useUpdateSession,
+  type Session,
+} from "@/apis/teaching";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { FormField } from "@/components/common/FormField";
 import { FIELD_GRID } from "@/components/CourseForm";
@@ -22,15 +32,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { CARD, HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import {
-  createSession,
-  createSessions,
-  deleteSession,
-  getCourseSessions,
-  updateSession,
-} from "@/services/sessionService";
-import { getCourseById } from "@/services/courseService";
-import { getCourseEnrollments } from "@/services/enrollmentService";
+import { DAY_NAMES } from "@/services/sessionService";
 
 type Course = {
   selected_days?: string[] | null;
@@ -41,14 +43,6 @@ type Course = {
   has_end_date?: boolean | null;
   meeting_link?: string | null;
 };
-type Session = {
-  id: string;
-  title?: string | null;
-  session_date: string;
-  duration_minutes?: number | null;
-};
-
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const byDate = (a: Session, b: Session) => +new Date(a.session_date) - +new Date(b.session_date);
 const isoDay = (d: Date) => d.toISOString().split("T")[0];
 
@@ -66,85 +60,31 @@ export default function ManageSessions() {
   const { courseId = "" } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [course, setCourse] = useState<Course | null>(null);
-  const [studentCount, setStudentCount] = useState(0);
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [edit, setEdit] = useState({ title: "", date: "", time: "", duration: "60" });
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [draft, setDraft] = useState({ date: "", time: "", topic: "" });
 
-  useEffect(() => {
-    if (!courseId || !user) return;
-    let live = true;
+  const courseQuery = useCourse(courseId);
+  const sessionsQuery = useCourseSessions(courseId, user?.id);
+  const enrollmentsQuery = useCourseEnrollments(courseId, user?.id);
+  const course: Course | undefined = courseQuery.data;
+  const sessions = sessionsQuery.data ?? [];
+  const studentCount = (enrollmentsQuery.data ?? []).filter((e) => e.profiles).length;
 
-    // a brand new course gets its first sessions laid out from the schedule
-    const generate = async (c: Course) => {
-      const [h, m] = (c.session_time ?? "").split(":");
-      const end = c.has_end_date && c.end_date ? new Date(c.end_date) : null;
-      const max = end ? 1000 : 5;
-      const dates: Date[] = [];
-      const day = new Date(c.start_date ?? "");
-      for (
-        let scanned = 0;
-        dates.length < max && scanned < 730 && (!end || day <= end);
-        scanned++
-      ) {
-        if (c.selected_days?.includes(DAY_NAMES[day.getDay()])) {
-          const at = new Date(day);
-          at.setHours(parseInt(h), parseInt(m), 0, 0);
-          dates.push(at);
-        }
-        day.setDate(day.getDate() + 1);
-      }
-      if (!dates.length) return [];
-      const made: Session[] = await createSessions(
-        courseId,
-        dates.map((at, i) => ({
-          title: `Session ${i + 1} Topics`,
-          description: "",
-          session_date: at.toISOString(),
-          duration: c.session_duration || 60,
-          meeting_link: c.meeting_link || "",
-          student_id: null,
-        })),
-        user.id,
-      );
-      return made.sort(byDate);
-    };
+  // only seed once everything is in, enrollments double as the owner check
+  const ready = !!enrollmentsQuery.data && !sessionsQuery.isFetching;
+  const seed = useSeedSessions(courseId, user?.id, ready ? course : undefined, sessionsQuery.data);
+  const update = useUpdateSession(courseId, user?.id);
+  const removal = useDeleteSession(courseId, user?.id);
+  const creation = useCreateSession(courseId, user?.id);
 
-    (async () => {
-      try {
-        const [c, found, enrollments]: [Course, Session[], { profiles?: unknown }[]] =
-          await Promise.all([
-            getCourseById(courseId),
-            getCourseSessions(courseId, user.id),
-            getCourseEnrollments(courseId, user.id),
-          ]);
-        if (!live) return;
-        setCourse(c);
-        const canGenerate = c.selected_days?.length && c.session_time && c.start_date;
-        const list = !found?.length && canGenerate ? await generate(c) : found || [];
-        if (!live) return;
-        setSessions(list);
-        setStudentCount(enrollments.filter((e) => e.profiles).length);
-      } catch (err) {
-        console.error("Error fetching course data:", err);
-        if (live) setError("Failed to load course data");
-      } finally {
-        if (live) setLoading(false);
-      }
-    })();
+  const failed =
+    seed.isError ||
+    [courseQuery, sessionsQuery, enrollmentsQuery].some((q) => q.isError && !q.data);
 
-    return () => {
-      live = false;
-    };
-  }, [courseId, user]);
-
-  if (loading) {
+  if (!failed && seed.isPending) {
     return (
       <PageContainer>
         <p role="status" className="sr-only">
@@ -174,12 +114,12 @@ export default function ManageSessions() {
     );
   }
 
-  if (error || !course || !user) {
+  if (failed || !course || !user) {
     return (
       <PageContainer>
         <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 p-12 text-center text-destructive">
           <p role="alert" className="text-lg">
-            {error || "Course not found"}
+            {failed ? "Failed to load course data" : "Course not found"}
           </p>
           <Button type="button" onClick={() => navigate("/instructor/dashboard")}>
             Back to dashboard
@@ -200,30 +140,16 @@ export default function ManageSessions() {
     });
   };
 
-  const saveEdit = async (id: string) => {
-    try {
-      const updates = {
-        title: edit.title,
-        session_date: new Date(`${edit.date}T${edit.time}`).toISOString(),
-        duration_minutes: parseInt(edit.duration),
-      };
-      await updateSession(id, updates, user.id);
-      setSessions((all) => all.map((s) => (s.id === id ? { ...s, ...updates } : s)));
-      setEditing(null);
-    } catch (err) {
-      console.error("Error updating session:", err);
-      toast.error("Failed to update session");
-    }
-  };
-
-  const remove = async (id: string) => {
-    try {
-      await deleteSession(id, user.id);
-      setSessions((all) => all.filter((s) => s.id !== id));
-    } catch (err) {
-      console.error("Error deleting session:", err);
-      toast.error("Failed to delete session");
-    }
+  const saveEdit = (id: string) => {
+    // an empty date or time can't become a timestamp
+    const at = new Date(`${edit.date}T${edit.time}`);
+    if (Number.isNaN(+at)) return toast.error("Failed to update session");
+    const updates = {
+      title: edit.title,
+      session_date: at.toISOString(),
+      duration_minutes: parseInt(edit.duration),
+    };
+    update.mutate({ id, updates }, { onSuccess: () => setEditing(null) });
   };
 
   const openCreate = () => {
@@ -238,26 +164,18 @@ export default function ManageSessions() {
     setCreating(true);
   };
 
-  const create = async () => {
+  const create = () => {
     if (!draft.date || !draft.time) return toast.error("Please fill in date and time");
-    try {
-      const made = await createSession(
-        courseId,
-        {
-          title: draft.topic || "Session",
-          description: "",
-          session_date: new Date(`${draft.date}T${draft.time}`).toISOString(),
-          duration_minutes: course.session_duration || 60,
-          student_id: null,
-        },
-        user.id,
-      );
-      setSessions((all) => [...all, made].sort(byDate));
-      setCreating(false);
-    } catch (err) {
-      console.error("Error creating session:", err);
-      toast.error((err as Error).message || "Failed to create session");
-    }
+    creation.mutate(
+      {
+        title: draft.topic || "Session",
+        description: "",
+        session_date: new Date(`${draft.date}T${draft.time}`).toISOString(),
+        duration_minutes: course.session_duration || 60,
+        student_id: null,
+      },
+      { onSuccess: () => setCreating(false) },
+    );
   };
 
   return (
@@ -457,7 +375,7 @@ export default function ManageSessions() {
           title="Delete this session?"
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
-            remove(deleting);
+            removal.mutate(deleting);
             setDeleting(null);
           }}
         >
