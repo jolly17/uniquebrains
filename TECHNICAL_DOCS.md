@@ -610,4 +610,6 @@ GA4, loaded by `src/utils/analytics.ts`. Analytics cookies stay off until the vi
 | `donate_click`, `feedback_click` | none |
 | `question_asked`, `answer_posted` | none |
 
+Two GA4 stream settings matter. Keep "Page changes based on browser history events" on, it sends every page view after the first. Turn on URL query parameter redaction for `q`, `code`, `token` and `email`, or search text reaches GA in those page views.
+
 To see events in GA4 DebugView, run the app locally (dev builds send `debug_mode`). UTM parameters and referrer are collected by GA4 itself.

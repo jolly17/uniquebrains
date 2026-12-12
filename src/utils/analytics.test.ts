@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanPath, scrub } from "./analytics";
+import { cleanPath, initAnalytics, scrub, setAnalyticsConsent } from "./analytics";
 
 describe("analytics", () => {
   it("scrubs emails, numbers and known names", () => {
@@ -11,5 +11,16 @@ describe("analytics", () => {
   it("drops search text and auth codes from paths", () => {
     expect(cleanPath("/courses", "?q=sam&category=art")).toBe("/courses?category=art");
     expect(cleanPath("/auth/callback", "?code=abc")).toBe("/auth/callback");
+  });
+
+  it("sends the first page view once, after consent", () => {
+    initAnalytics();
+    const views = () =>
+      window.dataLayer!.filter((a) => Array.from(a as ArrayLike<unknown>)[1] === "page_view");
+    setAnalyticsConsent(false);
+    expect(views()).toHaveLength(0);
+    setAnalyticsConsent(true);
+    setAnalyticsConsent(true);
+    expect(views()).toHaveLength(1);
   });
 });

@@ -57,13 +57,24 @@ export const cleanPath = (pathname: string, search: string) => {
 };
 
 export const trackPageView = (path: string, title?: string) => {
-  const page_location = window.location.origin + path;
-  window.gtag?.("set", { page_location });
-  window.gtag?.("config", GA_ID, { page_path: path, page_title: title || document.title });
+  // update moves later events to this page, otherwise they keep the landing one.
+  // sends no page view itself, GA's history events setting does that
+  window.gtag?.("config", GA_ID, {
+    update: true,
+    page_location: window.location.origin + path,
+    page_title: title || document.title,
+  });
 };
 
-export const setAnalyticsConsent = (granted: boolean) =>
+// GA's setting misses the first page, so send it once they're ok with being counted
+let landing: string | undefined;
+
+export const setAnalyticsConsent = (granted: boolean) => {
   window.gtag?.("consent", "update", { analytics_storage: granted ? "granted" : "denied" });
+  if (!granted || !landing) return;
+  window.gtag?.("event", "page_view", { page_location: landing });
+  landing = undefined;
+};
 
 export const initAnalytics = () => {
   window.dataLayer = window.dataLayer || [];
@@ -79,10 +90,10 @@ export const initAnalytics = () => {
     ad_personalization: "denied",
   });
   window.gtag("js", new Date());
+  landing = window.location.origin + cleanPath(window.location.pathname, window.location.search);
   window.gtag("config", GA_ID, {
     send_page_view: false,
-    page_location:
-      window.location.origin + cleanPath(window.location.pathname, window.location.search),
+    page_location: landing,
     ...(import.meta.env.DEV && { debug_mode: true }),
   });
 
