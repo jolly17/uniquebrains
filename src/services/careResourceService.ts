@@ -12,6 +12,21 @@ function distanceMiles(lat1: number, lon1: number, lat2: number, lon2: number) {
   return 3959 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+const PAGE = 1000;
+
+// the api caps a response at 1000 rows, so read in pages
+async function allRows<T, E>(query: {
+  range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: E }>;
+}) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await query.range(from, from + PAGE - 1);
+    if (error) return { data: rows, error };
+    rows.push(...(data ?? []));
+    if ((data?.length ?? 0) < PAGE) return { data: rows, error: null };
+  }
+}
+
 type ResourceQuery = {
   milestone: string;
   latitude?: number;
@@ -36,7 +51,7 @@ export async function getResourcesByMilestoneAndLocation({
   if (tags.length) query = query.contains("tags", tags);
   if (verifiedOnly) query = query.eq("verified", true);
 
-  const { data, error } = await query.order("name", { ascending: true });
+  const { data, error } = await allRows(query.order("name", { ascending: true }).order("id"));
   if (error) {
     throw handleSupabaseError(error, {
       operation: "getResourcesByMilestoneAndLocation",
@@ -98,14 +113,17 @@ export async function createResourceReview(review: NewReview) {
 type Bounds = { north: number; south: number; east: number; west: number };
 
 export async function getResourcesInBounds(milestone: string, b: Bounds) {
-  const { data, error } = await supabase
+  const query = supabase
     .from("care_resources")
     .select("*")
     .eq("milestone", milestone)
     .gte("lat", b.south)
     .lte("lat", b.north)
     .gte("lng", b.west)
-    .lte("lng", b.east);
+    .lte("lng", b.east)
+    .order("name")
+    .order("id");
+  const { data, error } = await allRows(query);
   if (error) {
     throw handleSupabaseError(error, {
       operation: "getResourcesInBounds",
