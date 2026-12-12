@@ -118,15 +118,15 @@ export default function LandingPage() {
               icon={ACCENT[s.id]}
               size={130}
               seed={1}
-              className={cn("-bottom-8 hidden md:block", right ? "right-[430px]" : "left-[430px]")}
+              className={cn("-bottom-8 hidden lg:block", right ? "right-[430px]" : "left-[430px]")}
             />
             <div
               className={cn(
-                "relative mx-auto flex max-w-page flex-col items-center gap-12 px-6 py-16 md:gap-16 md:px-12 md:py-24",
-                right ? "md:flex-row" : "md:flex-row-reverse",
+                "relative mx-auto flex max-w-page flex-col items-center gap-12 px-6 py-16 md:px-12 md:py-24 lg:gap-16",
+                right ? "lg:flex-row" : "lg:flex-row-reverse",
               )}
             >
-              <div className="flex w-full flex-col gap-5 md:w-[500px] md:shrink-0">
+              <div className="flex w-full flex-col gap-5 lg:w-[500px] lg:shrink-0">
                 <h2 className={cn(DISPLAY, "md:text-6xl")}>{s.title}</h2>
                 <p className="text-xl leading-relaxed">{s.about}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-5">
