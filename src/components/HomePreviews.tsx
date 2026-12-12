@@ -2,10 +2,8 @@ import admissionTickets from "@iconify-icons/fluent-emoji-flat/admission-tickets
 import locomotive from "@iconify-icons/fluent-emoji-flat/locomotive";
 import { Link } from "react-router-dom";
 
-import { useBenefits } from "@/apis/benefits";
 import Emoji from "@/components/Emoji";
 import { ARTICLES } from "@/data/articles";
-import { formatChecked } from "@/data/benefits";
 import { MILESTONES } from "@/data/milestones";
 import { CARD } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -76,56 +74,47 @@ export function RoadmapPreview() {
   );
 }
 
+// a fixed example, real offers are only readable once signed in
 export function PerksPreview() {
-  const { data: offers = [] } = useBenefits();
-  const travel = offers.find((o) => o.category === "travel" && o.discount_text);
-  const detailed = offers.filter((o) => o.how_to_claim && o.proof_required?.length);
-  const offer = detailed.find((o) => o.category === "zoos") ?? detailed[0];
-  if (!offer) return null;
-  const checked = formatChecked(offer.verified_at);
-
   return (
     <div className="relative mt-12 max-w-lg">
-      {travel && (
-        <div
-          className={cn(
-            CARD,
-            "absolute -top-14 right-[-30px] left-14 flex rotate-3 items-center gap-3 px-4 pt-3 pb-9 text-sm calm:rotate-0 focus-mode:hidden",
-          )}
-        >
-          <Emoji icon={locomotive} size={28} />
-          <span className="truncate">
-            <strong>{travel.company}</strong>, {travel.discount_text}
-          </span>
-        </div>
-      )}
+      <div
+        className={cn(
+          CARD,
+          "absolute -top-14 right-[-30px] left-14 flex rotate-3 items-center gap-3 px-4 pt-3 pb-9 text-sm calm:rotate-0 focus-mode:hidden",
+        )}
+      >
+        <Emoji icon={locomotive} size={28} />
+        <span>
+          <strong>Disabled Persons Railcard</strong>, 1/3 off train tickets
+        </span>
+      </div>
       <article className={cn(CARD, "relative flex flex-col gap-3.5 p-6")}>
         <div className="flex items-center gap-3">
           <Emoji icon={admissionTickets} size={40} />
           <span className="flex flex-col">
-            <strong className="text-xl">{offer.title}</strong>
+            <strong className="text-xl">Free entry for carers</strong>
             <span className="text-sm text-muted-foreground">
-              {offer.company}
-              {checked && `, checked ${checked}`}
+              Chester Zoo, checked on chesterzoo.org
             </span>
           </span>
         </div>
-        {offer.discount_text && (
-          <span className="w-fit rounded-full bg-benefits px-3 py-1 text-sm font-bold">
-            {offer.discount_text}
-          </span>
-        )}
+        <span className="w-fit rounded-full bg-benefits px-3 py-1 text-sm font-bold">
+          Free entry for one carer
+        </span>
         <div className="text-sm">
           <strong>Bring one of</strong>
           <ul className="mt-1.5 list-disc pl-5 leading-relaxed text-muted-foreground">
-            {offer.proof_required.slice(0, 3).map((p) => (
-              <li key={p}>{p}</li>
-            ))}
+            <li>PIP letter</li>
+            <li>Disability Allowance letter</li>
+            <li>Access Card with a +1 symbol</li>
           </ul>
         </div>
-        <p className="line-clamp-3 text-sm leading-relaxed">
-          <strong>How to claim: </strong>
-          {offer.how_to_claim}
+        <p className="text-sm leading-relaxed">
+          <strong>How to claim</strong>
+          <br />
+          Collect the carer ticket from the Ticket Sales windows when you arrive. Bring your
+          supporting documents.
         </p>
       </article>
     </div>
