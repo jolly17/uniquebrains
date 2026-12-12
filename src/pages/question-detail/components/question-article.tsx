@@ -83,7 +83,7 @@ export function QuestionArticle({
         <Button variant="text" className="text-base" onClick={onVote}>
           Like ({q.vote_count})
         </Button>
-        <ShareMenu url={url} text={q.title} />
+        <ShareMenu url={url} text={q.title} type="question" />
         <Button asChild variant="text" className="text-base">
           <a href={reportLink(url)}>Report</a>
         </Button>

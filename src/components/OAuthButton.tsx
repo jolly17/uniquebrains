@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/utils/analytics";
 
 type Provider = "google" | "github";
 
@@ -17,6 +18,9 @@ export function OAuthButton({
   className?: string;
 }) {
   const signIn = async () => {
+    if (window.location.pathname === "/register") trackEvent("sign_up_start", { method: "google" });
+    // the callback reads this to tell a google sign in from an email confirm link
+    sessionStorage.setItem("oauthPending", "true");
     try {
       const redirectUrl = sessionStorage.getItem("redirectAfterLogin");
       if (redirectUrl) localStorage.setItem("oauthRedirectUrl", redirectUrl);

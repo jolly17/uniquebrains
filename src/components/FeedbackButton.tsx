@@ -1,6 +1,7 @@
 import { MessageCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { trackEvent } from "@/utils/analytics";
 
 const FORM_URL = "https://forms.gle/jm5Ud8fjJgoFuC4r5";
 
@@ -17,6 +18,7 @@ export default function FeedbackButton() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Share your feedback"
+        onClick={() => trackEvent("feedback_click")}
         title="We'd love to hear from you!"
       >
         <MessageCircle aria-hidden="true" />

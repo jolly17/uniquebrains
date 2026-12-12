@@ -3,6 +3,7 @@ import { Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useDonationLink } from "@/hooks/useDonationLink";
+import { trackEvent } from "@/utils/analytics";
 
 export default function ComingSoonBanner({
   featureName = "this feature",
@@ -21,7 +22,12 @@ export default function ComingSoonBanner({
           and keep UniqueBrains free for everyone.
         </p>
         <Button asChild variant="outline">
-          <a href={donationLink} target="_blank" rel="noopener noreferrer">
+          <a
+            href={donationLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackEvent("donate_click")}
+          >
             Support development
           </a>
         </Button>

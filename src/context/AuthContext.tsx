@@ -12,7 +12,7 @@ import {
 import { setSentryUser } from "@/lib/sentry";
 import { supabase } from "@/lib/supabase";
 import type { Profile } from "@/types/profile";
-
+import { trackEvent } from "@/utils/analytics";
 
 export type ChildStudent = {
   id: string;
@@ -120,6 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(user);
     setSession(session);
     setProfile(profile);
+    trackEvent("login", { method: "email" });
     return { user, profile, error: null };
   };
 
@@ -129,6 +130,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error("Registration error:", error);
       return { error };
     }
+    // supabase returns a user with no identities when the email is already taken
+    if (user?.identities?.length)
+      trackEvent("sign_up_complete", { method: "email", role: data.role ?? "student" });
     setUser(user);
     setSession(session);
     if (user) {

@@ -16,7 +16,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import LandingPage from "@/pages/LandingPage";
-import { trackPageView } from "@/utils/analytics";
+import { cleanPath, trackPageView } from "@/utils/analytics";
 
 // pages load on demand so the first visit only downloads the landing page
 const AdminAnalytics = lazy(() => import("@/pages/admin/analytics"));
@@ -77,10 +77,12 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 }
 
 function AnalyticsTracker() {
-  const location = useLocation();
+  const { pathname, search } = useLocation();
+  // typing in a search box doesn't change this, so no page view per letter
+  const path = cleanPath(pathname, search);
   useEffect(() => {
-    trackPageView(location.pathname + location.search);
-  }, [location]);
+    trackPageView(path);
+  }, [path]);
   return null;
 }
 

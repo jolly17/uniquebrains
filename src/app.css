@@ -463,6 +463,37 @@ th {
   top: 1rem;
 }
 
+/* cookie banner is drawn by the library, point its variables at our tokens */
+#cc-main {
+  --cc-font-family: var(--font-sans);
+  --cc-bg: var(--card);
+  --cc-primary-color: var(--foreground);
+  --cc-secondary-color: var(--muted-foreground);
+  --cc-btn-primary-bg: var(--primary);
+  --cc-btn-primary-color: var(--primary-foreground);
+  --cc-btn-primary-border-color: var(--primary);
+  --cc-btn-primary-hover-bg: var(--primary);
+  --cc-btn-primary-hover-color: var(--primary-foreground);
+  --cc-btn-primary-hover-border-color: var(--primary);
+  --cc-btn-secondary-bg: var(--secondary);
+  --cc-btn-secondary-color: var(--secondary-foreground);
+  --cc-btn-secondary-border-color: var(--edge);
+  --cc-btn-secondary-hover-bg: var(--muted);
+  --cc-btn-secondary-hover-color: var(--foreground);
+  --cc-btn-secondary-hover-border-color: var(--edge);
+  --cc-btn-border-radius: 9999px;
+  --cc-modal-border-radius: var(--radius);
+  --cc-separator-border-color: var(--border);
+  --cc-footer-bg: var(--muted);
+  --cc-footer-color: var(--muted-foreground);
+  --cc-footer-border-color: var(--border);
+  --cc-cookie-category-block-bg: var(--muted);
+  --cc-cookie-category-block-border: var(--border);
+  --cc-cookie-category-block-hover-bg: var(--muted);
+  --cc-cookie-category-block-hover-border: var(--border);
+  --cc-toggle-on-bg: var(--primary);
+}
+
 /* arbitrary animate-[spin_...] classes need the keyframes around */
 @keyframes spin {
   to {

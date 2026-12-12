@@ -10,6 +10,7 @@ import { OAuthButton } from "@/components/OAuthButton";
 import { RolePicker } from "@/components/RolePicker";
 import { useAuth } from "@/context/AuthContext";
 import { registerSchema, type RegisterValues } from "@/schema/auth";
+import { trackEvent } from "@/utils/analytics";
 
 export default function Register() {
   const [params] = useSearchParams();
@@ -32,7 +33,10 @@ export default function Register() {
 
   const submit = async (values: RegisterValues) => {
     setError("");
-    if (step === 0) return setStep(1);
+    if (step === 0) {
+      trackEvent("sign_up_start", { method: "email" });
+      return setStep(1);
+    }
     try {
       const result = await register(values);
       if (result.error) setError("Registration failed: " + result.error.message);

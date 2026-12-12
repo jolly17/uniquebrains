@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/utils/analytics";
 
 const TARGETS = [
   { label: "Facebook", href: (u: string) => `https://www.facebook.com/sharer/sharer.php?u=${u}` },
@@ -21,13 +22,17 @@ const TARGETS = [
 export function ShareMenu({
   url,
   text,
+  type,
   className,
 }: {
   url: string;
   text: string;
+  type: "question" | "reply";
   className?: string;
 }) {
+  const track = (method: string) => trackEvent("share", { content_type: type, method });
   const copy = async () => {
+    track("copy_link");
     try {
       await navigator.clipboard.writeText(url);
       toast.success("Link copied to clipboard");
@@ -52,13 +57,14 @@ export function ShareMenu({
             type="button"
             className={item}
             variant="ghost"
-            onClick={() =>
+            onClick={() => {
+              track(t.label.toLowerCase());
               window.open(
                 t.href(encodeURIComponent(url), encodeURIComponent(text)),
                 "_blank",
                 "width=600,height=400",
-              )
-            }
+              );
+            }}
           >
             {t.label}
           </Button>

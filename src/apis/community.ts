@@ -20,6 +20,7 @@ import {
   voteQuestion,
   type QuestionSort,
 } from "@/services/communityService";
+import { trackEvent } from "@/utils/analytics";
 
 const KEY = "community";
 
@@ -84,7 +85,9 @@ export const useUploadQuestionImage = () =>
 export const useCreateQuestion = () =>
   useWrite(async ({ imageFile, image_url = null, ...question }: NewQuestion) => {
     if (imageFile) image_url = await uploadQuestionImage(question.author_id, imageFile);
-    return createQuestion({ ...question, image_url });
+    const created = await createQuestion({ ...question, image_url });
+    trackEvent("question_asked");
+    return created;
   });
 
 export const useCreateTopic = () => useWrite(createTopic);
@@ -94,7 +97,12 @@ export const useUpdateQuestion = () =>
 
 export const useDeleteQuestion = () => useWrite(deleteQuestion);
 
-export const useCreateAnswer = () => useWrite(createAnswer);
+export const useCreateAnswer = () =>
+  useWrite(async (answer: Parameters<typeof createAnswer>[0]) => {
+    const created = await createAnswer(answer);
+    trackEvent("answer_posted");
+    return created;
+  });
 
 export const useUpdateAnswer = () =>
   useWrite(({ id, content }: { id: string; content: string }) => updateAnswer(id, { content }));
