@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { Card } from "@/components/ui/card";
 import { supabase } from "@/lib/supabase";
+import { trackEvent } from "@/utils/analytics";
 
 type Metadata = {
   given_name?: string;
@@ -85,6 +86,14 @@ export function AuthCallback() {
         if (!session) return navigate("/login");
 
         const uid = session.user.id;
+        if (sessionStorage.getItem("oauthPending")) {
+          sessionStorage.removeItem("oauthPending");
+          // the db trigger makes the profile, so go by the account's age
+          const { created_at, last_sign_in_at = created_at } = session.user;
+          if (Date.parse(last_sign_in_at) - Date.parse(created_at) < 10000)
+            trackEvent("sign_up_complete", { method: "google", role: "student" });
+          else trackEvent("login", { method: "google" });
+        }
         let profile: Profile | null = null;
         let profileError: unknown = null;
         try {

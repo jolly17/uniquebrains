@@ -18,6 +18,7 @@ import { PREVIEWS } from "@/components/HomePreviews";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useDonationLink } from "@/hooks/useDonationLink";
+import { trackEvent } from "@/utils/analytics";
 import { SECTIONS, type Section, type SectionId } from "@/lib/sections";
 import { DISPLAY, HEADING, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -84,6 +85,7 @@ export default function LandingPage() {
               <Link
                 key={s.id}
                 to={s.path}
+                onClick={() => trackEvent("cta_click", { location: "hero", label: s.verb })}
                 className={cn(
                   "flex flex-col gap-3.5 rounded-2xl border-2 border-edge p-5 transition-transform hover:-translate-y-1 calm:hover:translate-y-0",
                   s.field,
@@ -131,10 +133,23 @@ export default function LandingPage() {
                 <p className="text-xl leading-relaxed">{s.about}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-5">
                   <Button asChild size="pill">
-                    <Link to={s.cta.to}>{s.cta.label}</Link>
+                    <Link
+                      to={s.cta.to}
+                      onClick={() =>
+                        trackEvent("cta_click", { location: "band", label: s.cta.label })
+                      }
+                    >
+                      {s.cta.label}
+                    </Link>
                   </Button>
                   {second && (
-                    <Link to={second.to} className={TEXT_LINK}>
+                    <Link
+                      to={second.to}
+                      className={TEXT_LINK}
+                      onClick={() =>
+                        trackEvent("cta_click", { location: "band", label: second.label })
+                      }
+                    >
                       {second.label}
                     </Link>
                   )}
@@ -202,7 +217,12 @@ export default function LandingPage() {
             </p>
             <div className="flex flex-wrap items-center gap-5">
               <Button asChild size="pill" className="bg-care text-foreground">
-                <a href={donationLink} target="_blank" rel="noopener noreferrer">
+                <a
+                  href={donationLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEvent("donate_click")}
+                >
                   Donate now
                 </a>
               </Button>
@@ -230,9 +250,22 @@ export default function LandingPage() {
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-5">
               <Button asChild size="pill">
-                <Link to="/register">Sign up free</Link>
+                <Link
+                  to="/register"
+                  onClick={() =>
+                    trackEvent("cta_click", { location: "footer", label: "Sign up free" })
+                  }
+                >
+                  Sign up free
+                </Link>
               </Button>
-              <a href={VOLUNTEER} className={TEXT_LINK}>
+              <a
+                href={VOLUNTEER}
+                className={TEXT_LINK}
+                onClick={() =>
+                  trackEvent("cta_click", { location: "footer", label: "Volunteer your time" })
+                }
+              >
                 Volunteer your time
               </a>
             </div>

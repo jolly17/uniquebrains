@@ -592,3 +592,22 @@ supabase.auth.onAuthStateChange((event, session) => {
 ---
 
 *Last updated: March 2026*
+
+## Analytics events
+
+GA4, loaded by `src/utils/analytics.ts`. Analytics cookies stay off until the visitor accepts the banner (`src/lib/consent.ts`). The `Events` type in `analytics.ts` is the source for this table. Never put names, emails or child details in params.
+
+| Event | Params |
+|---|---|
+| `sign_up_start` | `method` (email, google) |
+| `sign_up_complete` | `method`, `role` |
+| `login` | `method` |
+| `enroll_click`, `enroll_success`, `enroll_blocked_login` | `course_id`, `paid` |
+| `search` | `term` (scrubbed), `results` |
+| `filter_change` | `filter`, `value`, `results` |
+| `share` | `content_type` (question, reply, resource, article), `method` |
+| `cta_click` | `location` (hero, band, footer), `label` |
+| `donate_click`, `feedback_click` | none |
+| `question_asked`, `answer_posted` | none |
+
+To see events in GA4 DebugView, run the app locally (dev builds send `debug_mode`). UTM parameters and referrer are collected by GA4 itself.

@@ -165,7 +165,7 @@ function ReplyNode({
             >
               Like ({node.vote_count})
             </Action>
-            <ShareMenu url={url} text="Check out this reply" />
+            <ShareMenu url={url} text="Check out this reply" type="reply" />
             <Action asLink href={reportLink(url)}>
               Report
             </Action>

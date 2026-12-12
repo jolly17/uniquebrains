@@ -154,7 +154,13 @@ export default function PrivacyPolicy() {
 
         <h3>7.4 Cookies</h3>
         <p>
-          You can control cookies through your browser settings, though some features may not
+          We use Google Analytics to see which pages and features help people. It sets analytics
+          cookies only if you accept them. If you decline, Google still receives basic anonymous
+          signals without cookies. You can change your choice any time with "Cookie settings" at the
+          bottom of the page.
+        </p>
+        <p>
+          You can also control cookies through your browser settings, though some features may not
           function properly if cookies are disabled.
         </p>
       </section>

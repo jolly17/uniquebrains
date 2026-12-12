@@ -6,14 +6,19 @@ import App from "./App";
 import "leaflet/dist/leaflet.css";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
+import "vanilla-cookieconsent/dist/cookieconsent.css";
 import "./app.css";
+import { initConsent } from "./lib/consent";
 import { initSentry } from "./lib/sentry";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { SensoryProvider } from "./components/sensory-provider";
 import { ThemeProvider } from "./components/theme-provider";
 import { queryClient } from "./configs/query-client";
+import { initAnalytics } from "./utils/analytics";
 
 initSentry();
+initAnalytics();
+initConsent();
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("#root element not found");

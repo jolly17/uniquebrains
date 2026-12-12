@@ -27,6 +27,7 @@ import { section } from "@/lib/sections";
 import { HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getCategoryLabel } from "@/utils/courseImageGenerator";
+import { trackEvent } from "@/utils/analytics";
 import { resetMetaTags, updateCourseMetaTags } from "@/utils/metaTags";
 
 import { AboutTab } from "./components/about-tab";
@@ -85,10 +86,18 @@ function CourseDetailContent() {
   const tab = TABS.some(([k]) => k === params.get("tab")) ? params.get("tab")! : "about";
 
   const onEnroll = () => {
-    if (!user) return navigate("/login", { state: { from: `/courses/${courseId}` } });
+    const event = { course_id: courseId, paid: course.price > 0 };
+    trackEvent("enroll_click", event);
+    if (!user) {
+      trackEvent("enroll_blocked_login", event);
+      return navigate("/login", { state: { from: `/courses/${courseId}` } });
+    }
     if (isFull) return toast.error("Sorry, this class is full!");
     enroll.mutate(studentId!, {
-      onSuccess: () => setShowSuccess(true),
+      onSuccess: () => {
+        trackEvent("enroll_success", event);
+        setShowSuccess(true);
+      },
       onError: (err) => toast.error(err.message || "Failed to enroll in course. Please try again."),
     });
   };

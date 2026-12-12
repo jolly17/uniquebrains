@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useDebouncedCallback } from "use-debounce";
 
 import { usePublishedCourses } from "@/apis/courses";
 import CourseCard, { type CourseSummary } from "@/components/CourseCard";
@@ -18,9 +19,20 @@ import { Card } from "@/components/ui/card";
 import { DISPLAY, TEXT_LINK } from "@/lib/styles";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { cn } from "@/lib/utils";
+import { scrub, trackEvent } from "@/utils/analytics";
 
 const CHIPS = [{ value: "all", label: "All", icon: "🌟" }, ...COURSE_CATEGORIES];
 const { secondary } = section("courses");
+
+function filterCourses(courses: CourseSummary[], q: string, category: string) {
+  const term = q.trim().toLowerCase();
+  return courses.filter(
+    (c) =>
+      (category === "all" || c.category === category) &&
+      (!term ||
+        [c.title, c.description, c.instructorName].some((s) => s?.toLowerCase().includes(term))),
+  );
+}
 
 export default function Courses() {
   const { user } = useAuth();
@@ -29,16 +41,18 @@ export default function Courses() {
   const category = params.get("category") ?? "all";
   const { data, isLoading, error, refetch } = usePublishedCourses();
 
-  const shown = useMemo(() => {
-    const courses = (data ?? []) as CourseSummary[];
-    const term = q.trim().toLowerCase();
-    return courses.filter(
-      (c) =>
-        (category === "all" || c.category === category) &&
-        (!term ||
-          [c.title, c.description, c.instructorName].some((s) => s?.toLowerCase().includes(term))),
-    );
-  }, [data, q, category]);
+  const courses = useMemo(() => (data ?? []) as CourseSummary[], [data]);
+  const shown = useMemo(() => filterCourses(courses, q, category), [courses, q, category]);
+
+  // once they stop typing
+  const trackSearch = useDebouncedCallback((value: string) => {
+    if (!value.trim() || !data) return;
+    const teachers = courses.map((c) => c.instructorName ?? "");
+    trackEvent("search", {
+      term: scrub(value, teachers),
+      results: filterCourses(courses, value, category).length,
+    });
+  }, 1000);
 
   const setParam = (key: string, value: string, fallback = "") =>
     setParams(
@@ -85,7 +99,10 @@ export default function Courses() {
               aria-label="Search courses"
               placeholder="Search by title, topic or teacher"
               value={q}
-              onChange={(e) => setParam("q", e.target.value)}
+              onChange={(e) => {
+                setParam("q", e.target.value);
+                trackSearch(e.target.value);
+              }}
               className="h-13 rounded-full border-2 bg-card pl-12 text-lg md:text-lg"
             />
           </div>
@@ -93,7 +110,15 @@ export default function Courses() {
             type="single"
             spacing={2}
             value={category}
-            onValueChange={(v) => setParam("category", v, "all")}
+            onValueChange={(v) => {
+              setParam("category", v, "all");
+              const value = v || "all";
+              trackEvent("filter_change", {
+                filter: "category",
+                value,
+                results: filterCourses(courses, q, value).length,
+              });
+            }}
             aria-label="Category"
             className="flex-wrap"
           >

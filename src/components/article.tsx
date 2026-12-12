@@ -13,6 +13,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ARTICLES } from "@/data/articles";
 import { HEADING, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/utils/analytics";
 
 const SITE = "https://uniquebrains.org";
 
@@ -96,11 +97,14 @@ export function SharePanel({
   className?: string;
 }) {
   const url = `${SITE}${path}`;
-  const copy = () =>
+  const track = (method: string) => trackEvent("share", { content_type: "article", method });
+  const copy = () => {
+    track("copy_link");
     navigator.clipboard
       .writeText(url)
       .then(() => toast.success("Link copied"))
       .catch(() => toast.error("Couldn't copy the link"));
+  };
 
   return (
     <Card variant="panel" asChild className={cn("p-5 text-lg sm:p-6", className)}>
@@ -126,6 +130,7 @@ export function SharePanel({
           <a
             href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}
             className={TEXT_LINK}
+            onClick={() => track("email")}
           >
             Email it
           </a>

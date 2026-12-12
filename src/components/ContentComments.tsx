@@ -165,7 +165,7 @@ export default function ContentComments({
               Log in
             </Link>{" "}
             or{" "}
-            <Link to="/signup" className={TEXT_LINK}>
+            <Link to="/register" className={TEXT_LINK}>
               sign up
             </Link>{" "}
             to join the discussion

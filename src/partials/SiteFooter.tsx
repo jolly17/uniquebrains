@@ -1,5 +1,8 @@
 import { Link } from "react-router-dom";
 
+import { showCookieSettings } from "@/lib/consent";
+import { cn } from "@/lib/utils";
+
 const LINKS = [
   { to: "/content", label: "Content and resources" },
   { to: "/privacy-policy", label: "Privacy policy" },
@@ -29,6 +32,9 @@ export function SiteFooter() {
             </a>
           ),
         )}
+        <button type="button" onClick={showCookieSettings} className={cn(LINK, "bg-transparent")}>
+          Cookie settings
+        </button>
       </nav>
     </footer>
   );
