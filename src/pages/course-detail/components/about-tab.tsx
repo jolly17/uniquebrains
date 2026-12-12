@@ -1,0 +1,65 @@
+import { Link } from "react-router-dom";
+
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { TabsContent } from "@/components/ui/tabs";
+import { CARD, HEADING } from "@/lib/styles";
+import { cn } from "@/lib/utils";
+
+import { type Course } from "../types";
+import { scheduleFacts } from "../utils";
+
+export function AboutTab({ course }: { course: Course }) {
+  const facts = scheduleFacts(course);
+  const initials = (course.instructorName ?? "")
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2);
+
+  return (
+    <TabsContent value="about" className="flex flex-col gap-8">
+      <div className="flex max-w-prose flex-col gap-3">
+        <h2 className={HEADING}>About this course</h2>
+        <p className="text-xl leading-relaxed whitespace-pre-line">{course.description}</p>
+      </div>
+
+      <Link
+        to={`/instructor/${course.instructor_id}`}
+        className={cn(CARD, "flex max-w-lg items-center gap-4 p-5")}
+      >
+        <Avatar className="size-12 border-2 border-edge">
+          <AvatarFallback className="bg-courses font-bold">{initials}</AvatarFallback>
+        </Avatar>
+        <span className="flex flex-col">
+          <span className="text-sm font-semibold text-muted-foreground">Instructor</span>
+          <strong className="text-xl">{course.instructorName}</strong>
+          {!!course.instructorExpertise?.length && (
+            <span className="text-base text-muted-foreground">
+              Specializes in: {course.instructorExpertise.join(", ")}
+            </span>
+          )}
+        </span>
+      </Link>
+
+      <div className="flex flex-col gap-3">
+        <h2 className="text-3xl font-bold tracking-tight">Course schedule</h2>
+        {course.isSelfPaced ? (
+          <p className="text-lg">Self-paced, learn at your own speed.</p>
+        ) : (
+          facts.length > 0 && (
+            <dl
+              className={cn(CARD, "grid max-w-xl grid-cols-[auto_1fr] gap-x-9 gap-y-3 p-6 text-lg")}
+            >
+              {facts.map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt className="font-semibold text-muted-foreground">{k}</dt>
+                  <dd className="font-bold">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )
+        )}
+      </div>
+    </TabsContent>
+  );
+}

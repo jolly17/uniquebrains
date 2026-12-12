@@ -21,7 +21,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { rowSchema } from "@/schema/admin";
 
-import type { Row } from "./DataTable";
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Row = Record<string, any>;
 
 export type Field = {
   key: string;

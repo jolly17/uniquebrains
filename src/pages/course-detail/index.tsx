@@ -1,0 +1,233 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+
+import {
+  useCourse,
+  useDeleteCourse,
+  useEnroll,
+  useEnrollment,
+  usePublishedCourses,
+  useWithdraw,
+} from "@/apis/courses";
+import { type CourseSummary } from "@/components/CourseCard";
+import CourseCarousel from "@/components/CourseCarousel";
+import CourseReviews from "@/components/CourseReviews";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import ErrorState from "@/components/ErrorState";
+import { PageField } from "@/components/page/PageField";
+import PageErrorBoundary from "@/components/PageErrorBoundary";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from "@/context/AuthContext";
+import { getUserFriendlyMessage } from "@/lib/errorHandler";
+import { addBreadcrumb } from "@/lib/sentry";
+import { section } from "@/lib/sections";
+import { HEADING, PILL } from "@/lib/styles";
+import { cn } from "@/lib/utils";
+import { getCategoryLabel } from "@/utils/courseImageGenerator";
+import { resetMetaTags, updateCourseMetaTags } from "@/utils/metaTags";
+
+import { AboutTab } from "./components/about-tab";
+import { CourseDetailSkeleton } from "./components/course-detail-skeleton";
+import { EnrollSidebar } from "./components/enroll-sidebar";
+import { GatedTabs } from "./components/gated-tabs";
+import { TABS } from "./constants";
+import { type Course } from "./types";
+
+function CourseDetailContent() {
+  const { courseId = "" } = useParams();
+  const { user, activeStudent } = useAuth();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [confirming, setConfirming] = useState<"unenroll" | "delete" | null>(null);
+
+  const studentId = activeStudent?.id ?? user?.id;
+  const { data, isLoading, error, refetch } = useCourse(courseId);
+  const course = data as Course | undefined;
+  const { data: enrolled = false } = useEnrollment(courseId, studentId);
+  const { data: moreData } = usePublishedCourses(course?.instructor_id, !!course?.instructor_id);
+  const otherCourses = ((moreData ?? []) as CourseSummary[]).filter((c) => c.id !== courseId);
+  const enroll = useEnroll(courseId);
+  const withdraw = useWithdraw(courseId);
+  const remove = useDeleteCourse(courseId);
+
+  useEffect(() => {
+    addBreadcrumb({
+      category: "navigation",
+      message: "Course detail page loaded",
+      level: "info",
+      data: { courseId },
+    });
+    return resetMetaTags;
+  }, [courseId]);
+  useEffect(() => updateCourseMetaTags(course ?? null), [course]);
+
+  if (isLoading) {
+    return <CourseDetailSkeleton />;
+  }
+
+  if (error || !course) {
+    return (
+      <ErrorState
+        message={error ? getUserFriendlyMessage(error) : "Course not found"}
+        onRetry={() => refetch()}
+      />
+    );
+  }
+
+  const isInstructor = !!user && course.instructor_id === user.id;
+  const limit = course.enrollmentLimit;
+  const current = course.currentEnrollment ?? 0;
+  const isFull = !!limit && current >= limit;
+  const tab = TABS.some(([k]) => k === params.get("tab")) ? params.get("tab")! : "about";
+
+  const onEnroll = () => {
+    if (!user) return navigate("/login", { state: { from: `/courses/${courseId}` } });
+    if (isFull) return toast.error("Sorry, this class is full!");
+    enroll.mutate(studentId!, {
+      onSuccess: () => setShowSuccess(true),
+      onError: (err) => toast.error(err.message || "Failed to enroll in course. Please try again."),
+    });
+  };
+
+  const onUnenroll = () => {
+    withdraw.mutate(studentId!, {
+      onSuccess: () => {
+        setConfirming(null);
+        setShowSuccess(false);
+        toast.success("Successfully unenrolled from the course");
+      },
+      onError: () => toast.error("Failed to unenroll. Please try again."),
+    });
+  };
+
+  const onDelete = () => {
+    if (!user) return;
+    remove.mutate(user.id, {
+      onSuccess: () => {
+        toast.success("Course deleted successfully");
+        navigate("/teach/dashboard");
+      },
+      onError: (err) => toast.error(err.message || "Failed to delete course. Please try again."),
+    });
+  };
+
+  const enrollButton = (
+    <Button className={PILL} onClick={onEnroll} disabled={enroll.isPending || isFull}>
+      {isFull ? "Class full" : "Enroll now"}
+    </Button>
+  );
+
+  return (
+    <>
+      {confirming === "unenroll" && (
+        <ConfirmDialog
+          title="Leave this course?"
+          confirmLabel="Unenroll"
+          busyLabel="Unenrolling..."
+          busy={withdraw.isPending}
+          onCancel={() => setConfirming(null)}
+          onConfirm={onUnenroll}
+        >
+          You'll stop getting session updates for "{course.title}". You can enrol again later.
+        </ConfirmDialog>
+      )}
+      {confirming === "delete" && (
+        <ConfirmDialog
+          title="Delete this course?"
+          busy={remove.isPending}
+          onCancel={() => setConfirming(null)}
+          onConfirm={onDelete}
+        >
+          "{course.title}" and its sessions will be removed for everyone. This can't be undone.
+        </ConfirmDialog>
+      )}
+      <PageField
+        sectionId="courses"
+        title={course.title}
+        description={<span className="line-clamp-3">{course.description}</span>}
+        breadcrumbs={[{ label: "Courses", path: "/courses" }, { label: course.title }]}
+        emojis={[
+          {
+            icon: section("courses").emoji,
+            size: 300,
+            className: "-right-16 -top-10 max-sm:opacity-25",
+          },
+        ]}
+      >
+        <Badge className="border-2 border-edge bg-card px-3 py-0.5 text-base font-bold text-foreground">
+          {getCategoryLabel(course.category)}
+        </Badge>
+        {course.price === 0 && (
+          <Badge className="border-2 border-edge bg-card px-3 py-0.5 text-base font-bold text-foreground">
+            Free
+          </Badge>
+        )}
+      </PageField>
+
+      <div className="mx-auto grid max-w-page items-start gap-8 px-6 py-10 md:px-12 md:py-14 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <Tabs
+          value={tab}
+          onValueChange={(v) => setParams(v === "about" ? {} : { tab: v }, { replace: true })}
+          className="min-w-0 gap-7"
+        >
+          <TabsList className="h-auto max-w-full justify-start self-start overflow-x-auto rounded-full p-1">
+            {TABS.map(([key, label]) => (
+              <TabsTrigger
+                key={key}
+                value={key}
+                className="rounded-full px-3 py-2 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground sm:px-5 sm:text-base"
+              >
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          <AboutTab course={course} />
+
+          <GatedTabs
+            course={course}
+            courseId={courseId}
+            enrolled={enrolled}
+            isInstructor={isInstructor}
+            enrollButton={enrollButton}
+          />
+        </Tabs>
+
+        <EnrollSidebar
+          course={course}
+          courseId={courseId}
+          enrolled={enrolled}
+          isInstructor={isInstructor}
+          isFull={isFull}
+          enrollButton={enrollButton}
+          withdrawing={withdraw.isPending}
+          showSuccess={showSuccess}
+          onUnenroll={() => setConfirming("unenroll")}
+          onDelete={() => setConfirming("delete")}
+          onDismissSuccess={() => setShowSuccess(false)}
+        />
+      </div>
+
+      <CourseReviews courseId={courseId} isEnrolled={enrolled} />
+
+      {otherCourses.length > 0 && (
+        <section className="mx-auto max-w-page px-6 pb-16 md:px-12">
+          <h2 className={cn(HEADING, "mb-6")}>More courses by {course.instructorName}</h2>
+          <CourseCarousel courses={otherCourses} />
+        </section>
+      )}
+    </>
+  );
+}
+
+export default function CourseDetail() {
+  return (
+    <PageErrorBoundary pageName="Course Detail">
+      <CourseDetailContent />
+    </PageErrorBoundary>
+  );
+}

@@ -1,0 +1,125 @@
+import { useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
+
+import { useCareResource, useCareReviews } from "@/apis/care";
+import BackButton from "@/components/BackButton";
+import { PageContainer } from "@/components/page";
+import { PageField } from "@/components/page/PageField";
+import ReviewModal from "@/components/ReviewModal";
+import StarRating from "@/components/StarRating";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/context/AuthContext";
+import { CARD, HEADING } from "@/lib/styles";
+import { cn } from "@/lib/utils";
+
+import { AddressEditor } from "./components/address-editor";
+import { ContactInfo } from "./components/contact-info";
+import { LocationSection } from "./components/location-section";
+import { ResourceSkeleton } from "./components/resource-skeleton";
+import { ReviewsSection } from "./components/reviews-section";
+import { Section } from "./components/section";
+import { ShareResource } from "./components/share-resource";
+import { PAGE } from "./constants";
+import { type Resource, type Review } from "./types";
+
+export default function ResourceDetailPage() {
+  const { milestone = "", resourceId = "" } = useParams();
+  const [params] = useSearchParams();
+  const { user, profile } = useAuth();
+  const isAdmin = profile?.role === "admin";
+  const resourceQuery = useCareResource(resourceId);
+  const resource: Resource | undefined = resourceQuery.data;
+  const reviews: Review[] = useCareReviews(resourceId).data ?? [];
+  const [showModal, setShowModal] = useState(false);
+  const reviewed = !!user && reviews.some((r) => r.user_id === user.id);
+
+  if (resourceQuery.isPending) {
+    return <ResourceSkeleton />;
+  }
+
+  if (!resource) {
+    return (
+      <div className={PAGE}>
+        <div className="px-8 py-16 text-center">
+          <h2 className={cn(HEADING, "mb-8")}>Resource not found</h2>
+          <BackButton to={`/care/${milestone}?${params}`} label={`Back to ${milestone}`} />
+        </div>
+      </div>
+    );
+  }
+
+  const coords =
+    resource.lat != null && resource.lng != null ? { lat: resource.lat, lng: resource.lng } : null;
+
+  // someone landing here from a shared link has no query, so take the listing's country
+  const back = new URLSearchParams(params);
+  if (!back.has("country") && resource.country) back.set("country", resource.country);
+
+  return (
+    <>
+      <PageField
+        sectionId="care"
+        title={resource.name}
+        description={
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <StarRating rating={resource.rating} size="large" className="gap-1" />
+            <span>({resource.review_count ?? 0} reviews)</span>
+            {!!resource.experience_years && (
+              <span>{resource.experience_years} years of experience</span>
+            )}
+            {resource.verified && <Badge>✓ Verified</Badge>}
+          </span>
+        }
+        breadcrumbs={[
+          { label: "Care journey", path: `/care?country=${back.get("country") ?? ""}` },
+          { label: milestone, path: `/care/${milestone}?${back}` },
+          { label: resource.name },
+        ]}
+      />
+      <PageContainer narrow className="max-w-4xl">
+        <div className={cn(CARD, "p-5 sm:p-8 md:p-10")}>
+          {resource.description && (
+            <p className="mb-8 text-lg leading-relaxed text-muted-foreground">
+              {resource.description}
+            </p>
+          )}
+
+          <Section title="Contact information">
+            <ContactInfo resource={resource} />
+
+            {isAdmin && <AddressEditor resource={resource} resourceId={resourceId} />}
+          </Section>
+
+          {!!resource.tags?.length && (
+            <Section title="Services">
+              <div className="flex flex-wrap gap-3">
+                {resource.tags.map((tag, i) => (
+                  <Badge key={i} variant="secondary" className="px-4 py-2 text-base">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {coords && <LocationSection resource={resource} coords={coords} />}
+
+          <ReviewsSection
+            reviews={reviews}
+            reviewed={reviewed}
+            onWrite={() => setShowModal(true)}
+          />
+
+          <ShareResource name={resource.name} />
+        </div>
+      </PageContainer>
+
+      <ReviewModal
+        isOpen={showModal}
+        resourceId={resourceId}
+        resourceName={resource.name}
+        onClose={() => setShowModal(false)}
+      />
+    </>
+  );
+}

@@ -1,11 +1,7 @@
 import type { ReactNode } from "react";
 import { CheckCircle2, X } from "lucide-react";
 
-import {
-  PageDescription,
-  PageHeader as Header,
-  PageTitle,
-} from "@/components/page";
+import { PageDescription, PageHeader as Header, PageTitle } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
