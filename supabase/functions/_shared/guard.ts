@@ -32,6 +32,15 @@ export function isService(req: Request) {
   return !!CRON_SECRET && secret === CRON_SECRET
 }
 
+// the scheduled jobs send a secret kept in the database vault
+export async function isCron(req: Request) {
+  if (isService(req)) return true
+  const secret = req.headers.get('x-cron-secret')
+  if (!secret) return false
+  const { data } = await db.rpc('is_cron_secret', { token: secret })
+  return data === true
+}
+
 // the signed in user behind the request. the anon key isn't a user, so it gets a 401
 export async function requireUser(req: Request) {
   const token = bearer(req)

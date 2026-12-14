@@ -2,7 +2,7 @@
 // This function should be scheduled to run daily via cron job
 // IDEMPOTENCY: Uses session_reminder_log table to prevent duplicate emails
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { esc, isService, plain, safeUrl } from '../_shared/guard.ts'
+import { esc, isCron, plain, safeUrl } from '../_shared/guard.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
@@ -39,8 +39,8 @@ serve(async (req) => {
     return new Response('ok', { headers: corsHeaders })
   }
 
-  // only the cron job (service key) or someone holding the cron secret can run this
-  if (!isService(req)) {
+  // only the cron job can run this
+  if (!(await isCron(req))) {
     return new Response(JSON.stringify({ error: 'Not allowed' }), {
       status: 401,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -88,6 +88,7 @@ serve(async (req) => {
         duration_minutes,
         status,
         course_id,
+        student_id,
         courses (
           id,
           title,
@@ -129,6 +130,7 @@ serve(async (req) => {
       .select('session_id')
       .in('session_id', sessionIds)
       .eq('reminder_date', reminderDate)
+      .eq('kind', 'day')
 
     if (logError) {
       console.error('Error checking reminder log:', logError)
@@ -173,7 +175,7 @@ serve(async (req) => {
         console.log(`Processing session: ${session.title} (${session.id})`)
 
         // Get enrolled students for this course
-        const { data: enrollments, error: enrollmentsError } = await supabase
+        let students = supabase
           .from('enrollments')
           .select(`
             student_id,
@@ -185,6 +187,9 @@ serve(async (req) => {
           `)
           .eq('course_id', session.course_id)
           .eq('status', 'active')
+        // a one to one session only goes to that student
+        if (session.student_id) students = students.eq('student_id', session.student_id)
+        const { data: enrollments, error: enrollmentsError } = await students
 
         if (enrollmentsError) {
           console.error(`Error fetching enrollments for course ${session.course_id}:`, enrollmentsError)
@@ -253,7 +258,7 @@ serve(async (req) => {
               emails_sent: sessionEmailsSent,
               emails_failed: sessionEmailsFailed,
             },
-            { onConflict: 'session_id,reminder_date' }
+            { onConflict: 'session_id,reminder_date,kind' }
           )
 
         if (insertError) {
