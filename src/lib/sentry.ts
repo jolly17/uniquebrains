@@ -12,13 +12,9 @@ export function initSentry() {
 
   Sentry.init({
     dsn,
-    integrations: [
-      Sentry.browserTracingIntegration(),
-      Sentry.replayIntegration({ maskAllText: true, blockAllMedia: true }),
-    ],
+    // no session replay, it would record people who never agreed to it
+    integrations: [Sentry.browserTracingIntegration()],
     tracesSampleRate: 0.1,
-    replaysSessionSampleRate: 0.1,
-    replaysOnErrorSampleRate: 1.0,
     environment: import.meta.env.MODE,
     release: import.meta.env.VITE_APP_VERSION || "1.0.0",
     // keep auth headers and tokens out of reports
@@ -57,8 +53,8 @@ export function initSentry() {
   console.log("✅ Sentry initialized");
 }
 
-export function setSentryUser(user: { id: string; email?: string; role?: string } | null) {
-  Sentry.setUser(user ? { id: user.id, email: user.email, role: user.role } : null);
+export function setSentryUser(user: { id: string; role?: string } | null) {
+  Sentry.setUser(user ? { id: user.id, role: user.role } : null);
 }
 
 export function addBreadcrumb(breadcrumb: Sentry.Breadcrumb) {

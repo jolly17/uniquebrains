@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { profile } = await getCurrentUserProfile();
       if (!profile) return;
       setProfile(profile);
-      setSentryUser({ id: u.id, email: u.email, role: profile.role });
+      setSentryUser({ id: u.id, role: profile.role });
     };
 
     getCurrentSession().then(async ({ session, user }) => {
