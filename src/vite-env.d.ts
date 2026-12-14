@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_ANON_KEY: string;
   readonly VITE_SENTRY_DSN?: string;
   readonly VITE_APP_VERSION?: string;
+  readonly VITE_DONATE_URL_IN?: string;
+  readonly VITE_DONATE_URL_DEFAULT?: string;
 }
 
 interface ImportMeta {

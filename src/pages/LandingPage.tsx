@@ -17,15 +17,13 @@ import { Button } from "@/components/ui/button";
 import { PREVIEWS } from "@/components/HomePreviews";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { useDonationLink } from "@/hooks/useDonationLink";
 import { trackEvent } from "@/utils/analytics";
 import { SECTIONS, type Section, type SectionId } from "@/lib/sections";
-import { DISPLAY, HEADING, TEXT_LINK } from "@/lib/styles";
+import { DISPLAY, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 export default function LandingPage() {
   const { user } = useAuth();
-  const donationLink = useDonationLink();
   const { data: courses, isLoading } = usePublishedCourses();
 
   // admin route leaves a message here when it bounces someone
@@ -207,45 +205,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative overflow-hidden bg-foreground text-background">
-        <FloatingEmoji icon={hands} size={260} className="-right-10 -bottom-14 max-sm:opacity-20" />
-        <div className="relative mx-auto grid max-w-page gap-12 px-6 py-20 md:grid-cols-2 md:gap-16 md:px-12 md:py-24">
-          <div className="flex flex-col gap-5">
-            <h2 className={cn(HEADING, "md:text-6xl")}>Help us keep UniqueBrains free</h2>
-            <p className="max-w-[40ch] text-xl leading-relaxed">
-              Running a platform takes resources: servers, development, and support. Your donation
-              helps us:
-            </p>
-            <ul className="flex list-disc flex-col gap-2 pl-6 text-lg">
-              {SUPPORT_POINTS.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="flex max-w-md flex-col justify-end gap-6">
-            <p className="text-2xl leading-snug">
-              Every contribution, no matter how small, makes a difference in a child's learning
-              journey.
-            </p>
-            <div className="flex flex-wrap items-center gap-5">
-              <Button asChild size="pill" className="bg-care text-foreground">
-                <a
-                  href={donationLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackEvent("donate_click")}
-                >
-                  Donate now
-                </a>
-              </Button>
-              <a href={VOLUNTEER} className={TEXT_LINK}>
-                Volunteer your time
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section className="relative overflow-hidden bg-join transition-colors duration-500">
         <FloatingEmoji icon={puzzle} size={230} className="top-10 right-16 max-sm:opacity-20" />
         <FloatingEmoji
@@ -291,14 +250,6 @@ export default function LandingPage() {
 }
 
 const VOLUNTEER = "mailto:hello@uniquebrains.org?subject=I would like to volunteer";
-
-const SUPPORT_POINTS = [
-  "Keep the platform 100% free for all families",
-  "Add new features and courses",
-  "Support instructors who volunteer their time",
-  "Maintain and improve our technology",
-  "Reach more neurodivergent children worldwide",
-];
 
 const WHY: { icon: IconifyIcon; title: string; text: string }[] = [
   {
