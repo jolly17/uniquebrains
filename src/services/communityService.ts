@@ -23,12 +23,13 @@ const IMAGES = "community-images";
 export async function getAllTopics() {
   const { data, error } = await supabase
     .from("topics")
-    .select(`*, ${CREATOR}, questions:questions(count)`)
+    // count embeds need the whole table, which is no longer readable
+    .select(`*, ${CREATOR}, questions:questions(id)`)
     .order("is_featured", { ascending: false });
   if (error) throw error;
   // busiest first within featured and not
   return data
-    .map((t) => ({ ...t, question_count: t.questions?.[0]?.count || 0 }))
+    .map((t) => ({ ...t, question_count: t.questions?.length || 0 }))
     .sort((a, b) => b.is_featured - a.is_featured || b.question_count - a.question_count);
 }
 
@@ -127,7 +128,7 @@ export async function listQuestions({
 }: QuestionListParams) {
   let query = supabase
     .from("questions")
-    .select(`${QUESTION}, ${AUTHOR}, ${TOPIC}, answers:answers(count)`, { count: "exact" });
+    .select(`${QUESTION}, ${AUTHOR}, ${TOPIC}`, { count: "exact" });
   if (topicId) query = query.eq("topic_id", topicId);
   // commas and parens would break the filter, % and _ are wildcards
   const term = search.replace(/[%_,()]/g, " ").trim();
@@ -141,8 +142,7 @@ export async function listQuestions({
   const from = (page - 1) * pageSize;
   const { data, error, count } = await query.range(from, from + pageSize - 1);
   if (error) throw error;
-  const rows = data.map((q) => ({ ...q, answer_count: q.answers?.[0]?.count || 0 }));
-  return { rows, total: count ?? 0 };
+  return { rows: data, total: count ?? 0 };
 }
 
 export async function getQuestionById(questionId: string) {
