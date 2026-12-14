@@ -14,6 +14,7 @@ import {
   listQuestions,
   markBestAnswer,
   removeAnswerImage,
+  removeQuestionImage,
   updateAnswer,
   updateQuestion,
   voteAnswer,
@@ -92,6 +93,9 @@ export const useUpdateQuestion = () =>
   useWrite(({ id, title }: { id: string; title: string }) => updateQuestion(id, { title }));
 
 export const useDeleteQuestion = () => useWrite(deleteQuestion);
+
+export const useRemoveQuestionImage = () =>
+  useWrite(({ id, url }: { id: string; url: string }) => removeQuestionImage(id, url));
 
 export const useCreateAnswer = () =>
   useWrite(async ({ imageFile, ...answer }: AnswerInput & { imageFile?: File | null }) => {

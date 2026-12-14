@@ -7,6 +7,7 @@ import {
   useCountView,
   useCreateAnswer,
   useDeleteQuestion,
+  useRemoveQuestionImage,
   useQuestion,
   useQuestions,
   useUpdateQuestion,
@@ -28,7 +29,7 @@ import { SORTS } from "./constants";
 
 export default function QuestionDetail() {
   const { slug = "", id = "" } = useParams();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
@@ -43,6 +44,7 @@ export default function QuestionDetail() {
   const create = useCreateAnswer();
   const update = useUpdateQuestion();
   const remove = useDeleteQuestion();
+  const removePhoto = useRemoveQuestionImage();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState("");
 
@@ -104,6 +106,12 @@ export default function QuestionDetail() {
       onError: () => toast.error("Failed to delete question"),
     });
 
+  const removeQuestionPhoto = () =>
+    removePhoto.mutate(
+      { id, url: q!.image_url! },
+      { onError: () => toast.error("Failed to remove photo") },
+    );
+
   return (
     <>
       {q && <SEO title={q.title} />}
@@ -126,6 +134,7 @@ export default function QuestionDetail() {
               slug={slug}
               url={url}
               isAsker={isAsker}
+              onRemovePhoto={profile?.role === "admin" ? removeQuestionPhoto : undefined}
               editing={editing}
               setEditing={setEditing}
               title={title}

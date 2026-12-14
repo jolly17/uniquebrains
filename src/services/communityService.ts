@@ -50,20 +50,26 @@ export async function createTopic(topic: Row & { created_by: string }) {
 
 // photos
 
+// small webp, redrawing also drops location data
+function compress(file: File) {
+  // safari can't write webp, so it keeps the original type
+  const webp = document.createElement("canvas").toDataURL("image/webp").includes("image/webp");
+  return imageCompression(file, {
+    maxSizeMB: 0.3,
+    maxWidthOrHeight: 1600,
+    initialQuality: 0.8,
+    fileType: webp ? "image/webp" : file.type,
+    // the worker would load its script from a cdn
+    useWebWorker: false,
+  });
+}
+
 export async function uploadImage(file: File) {
   const check = imageSchema.safeParse(file);
   if (!check.success) throw new Error(check.error.issues[0].message);
 
-  // redrawing also drops location data. gifs are left alone or they stop moving
-  const body =
-    file.type === "image/gif"
-      ? file
-      : await imageCompression(file, {
-          maxWidthOrHeight: 1600,
-          initialQuality: 0.85,
-          // the worker would load its script from a cdn
-          useWebWorker: false,
-        });
+  // gifs are left alone or they stop moving
+  const body = file.type === "image/gif" ? file : await compress(file);
   // random name, the link is public and the post may be anonymous
   const path = `${crypto.randomUUID()}.${body.type.split("/")[1]}`;
   const { error } = await supabase.storage.from(IMAGES).upload(path, body);
@@ -166,9 +172,23 @@ export async function updateQuestion(questionId: string, updates: Row) {
   return data;
 }
 
+// replies cascade, their photos are picked up by the hourly cleanup
 export async function deleteQuestion(questionId: string) {
-  const { error } = await supabase.from("questions").delete().eq("id", questionId);
+  const { data, error } = await supabase
+    .from("questions")
+    .delete()
+    .eq("id", questionId)
+    .select("image_url");
   if (error) throw error;
+  const url = data?.[0]?.image_url;
+  if (url) await removeImage(url);
+}
+
+// admins only, the question stays
+export async function removeQuestionImage(questionId: string, url: string) {
+  const { error } = await supabase.rpc("remove_question_image", { question: questionId });
+  if (error) throw error;
+  await removeImage(url);
 }
 
 // answers
