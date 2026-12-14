@@ -4,7 +4,8 @@ import { useCourse } from "@/apis/courses";
 import { useCourseSessions } from "@/apis/learning";
 import BackButton from "@/components/BackButton";
 import StudentChat from "@/components/chat/StudentChat";
-import ComingSoonBanner from "@/components/ComingSoonBanner";
+import { StudentHomework } from "@/components/homework/student-homework";
+import { StudentResources } from "@/components/resources/student-resources";
 import { SessionList } from "@/components/SessionList";
 import { PageContainer, PageDescription, PageTitle } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -174,10 +175,10 @@ export default function StudentCourseView() {
         </TabsContent>
 
         <TabsContent value="homework">
-          <ComingSoonBanner featureName="homework assignments" />
+          <StudentHomework courseId={courseId} />
         </TabsContent>
         <TabsContent value="resources">
-          <ComingSoonBanner featureName="course resources" />
+          <StudentResources courseId={courseId} />
         </TabsContent>
         <TabsContent value="chat">
           <StudentChat courseId={courseId} course={course} />
