@@ -2,7 +2,13 @@ import * as Sentry from "@sentry/react";
 
 import { handleSupabaseError } from "@/lib/errorHandler";
 import { supabase } from "@/lib/supabase";
-import { callFunction, isValidUrl, requireOwnCourse } from "@/services/shared";
+import {
+  callFunction,
+  isValidUrl,
+  meetingLink,
+  requireOwnCourse,
+  WITH_LINK,
+} from "@/services/shared";
 import { convertTo24HourFormat, convertTo24HourParts } from "@/utils/timezoneUtils";
 
 type Row = Record<string, unknown>;
@@ -82,11 +88,21 @@ async function sendCourseScheduleChangeEmails(data: ScheduleEmail) {
   }
 }
 
+async function savePaymentInstructions(courseId: string, instructions: string) {
+  const { error } = await supabase
+    .from("course_payment")
+    .upsert({ course_id: courseId, instructions: instructions.trim() });
+  if (error) throw new Error(`Failed to save payment details: ${error.message}`);
+}
+
 type CourseInput = {
   title: string;
   description: string;
   category: string;
   courseType: string;
+  price?: string | number;
+  currency?: string;
+  paymentInstructions?: string;
   ageGroup?: string;
   sessionDuration?: string | number;
   enrollmentLimit?: string | number;
@@ -119,7 +135,8 @@ export async function createCourse(input: CourseInput, user: { id: string } | nu
         category: input.category,
         age_group: input.ageGroup || "All ages",
         course_type: input.courseType,
-        price: 0,
+        price: Number(input.price) || 0,
+        currency: input.currency || "USD",
         session_duration: input.sessionDuration ? parseInt(String(input.sessionDuration)) : null,
         enrollment_limit: input.enrollmentLimit ? parseInt(String(input.enrollmentLimit)) : null,
         is_self_paced: input.isSelfPaced || false,
@@ -140,6 +157,16 @@ export async function createCourse(input: CourseInput, user: { id: string } | nu
     .select()
     .single();
   if (error) throw new Error(`Failed to create course: ${error.message}`);
+
+  if (Number(input.price) > 0 && input.paymentInstructions) {
+    try {
+      await savePaymentInstructions(course.id, input.paymentInstructions);
+    } catch (e) {
+      // no half made paid course, the form can just be sent again
+      await supabase.from("courses").delete().eq("id", course.id);
+      throw e;
+    }
+  }
 
   // one-off events can skip picking days, recurring ones need them
   let sessions: Row[] = [];
@@ -244,12 +271,12 @@ export async function getInstructorCourses(instructorId: string) {
   if (!instructorId) throw new Error("Instructor ID is required");
   const { data, error } = await supabase
     .from("courses")
-    .select("*, enrollments!inner(count), sessions(count)")
+    .select(`*, enrollments!inner(count), sessions(count), ${WITH_LINK}`)
     .eq("instructor_id", instructorId)
     .neq("enrollments.status", "dropped")
     .order("created_at", { ascending: false });
   if (error) throw new Error(`Failed to fetch courses: ${error.message}`);
-  return data || [];
+  return (data || []).map((c) => ({ ...c, meeting_link: meetingLink(c) }));
 }
 
 // enrollment rows aren't public, counts come from a db function instead
@@ -329,12 +356,18 @@ export async function getReviewsForCourses(courseIds: string[]) {
 export async function getCourseById(courseId: string) {
   if (!courseId) throw new Error("Course ID is required");
 
+  // signed out visitors have no access to these two tables at all
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const hidden = session ? `, ${WITH_LINK}, course_payment(instructions)` : "";
+  const columns = `*, profiles!instructor_id(id, first_name, last_name, avatar_url, bio, expertise), sessions(*)${hidden}`;
+
   const [{ data: course, error }, counts, ratings] = await Promise.all([
     supabase
       .from("courses")
-      .select(
-        "*, profiles!instructor_id(id, first_name, last_name, avatar_url, bio, expertise), sessions(*)",
-      )
+      // the client can't parse a built string, it's untyped either way
+      .select(columns as "*")
       .eq("id", courseId)
       .single(),
     enrollmentCounts([courseId]),
@@ -344,6 +377,8 @@ export async function getCourseById(courseId: string) {
 
   return {
     ...course,
+    meeting_link: meetingLink(course),
+    paymentInstructions: (course.course_payment?.instructions as string | undefined) ?? "",
     instructorName: instructorName(course.profiles),
     instructorBio: course.profiles?.bio || "",
     instructorExpertise: course.profiles?.expertise || [],
@@ -370,6 +405,7 @@ type CourseUpdates = Row & {
   frequency?: string;
   meeting_link?: string;
   timezone?: string;
+  payment_instructions?: string;
 };
 
 type CurrentCourse = {
@@ -382,6 +418,7 @@ type CurrentCourse = {
   selected_days: string[];
   frequency: string;
   meeting_link: string;
+  course_links?: unknown;
   timezone: string;
   profiles: { full_name?: string } | null;
 };
@@ -395,7 +432,7 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
     courseId,
     instructorId,
     "You can only update your own courses",
-    "instructor_id, title, session_time, session_duration, start_date, end_date, selected_days, frequency, meeting_link, timezone, profiles!instructor_id(full_name)",
+    `instructor_id, title, session_time, session_duration, start_date, end_date, selected_days, frequency, meeting_link, timezone, profiles!instructor_id(full_name), ${WITH_LINK}`,
   )) as unknown as CurrentCourse;
 
   const timeChanged = !!updates.session_time && updates.session_time !== course.session_time;
@@ -416,9 +453,13 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
     ? (((await nextSession(courseId, "session_date")).session?.session_date as string) ?? null)
     : null;
 
+  // saved first so a price never shows up without them
+  const { payment_instructions, ...fields } = updates;
+  if (payment_instructions?.trim()) await savePaymentInstructions(courseId, payment_instructions);
+
   const { data: updated, error } = await supabase
     .from("courses")
-    .update({ ...updates, updated_at: new Date().toISOString() })
+    .update({ ...fields, updated_at: new Date().toISOString() })
     .eq("id", courseId)
     .select()
     .single();
@@ -481,7 +522,7 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
       courseId,
       courseTitle: updates.title || course.title,
       instructorName: course.profiles?.full_name || "Instructor",
-      meetingLink: updates.meeting_link || course.meeting_link,
+      meetingLink: updates.meeting_link || meetingLink(course) || undefined,
       timezone: updates.timezone || course.timezone || "UTC",
       oldNextSessionDate,
       newDuration: updates.session_duration || course.session_duration,

@@ -63,6 +63,9 @@ export default function CreateCourse() {
       sessionTime: "12:00",
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       enrollmentLimit: "",
+      price: "",
+      currency: "USD",
+      paymentInstructions: "",
       startDate: "",
       frequency: "weekly",
       selectedDays: [],
@@ -85,8 +88,8 @@ export default function CreateCourse() {
 
     const input = {
       ...values,
-      // every instructor gets one standing jitsi room
-      meetingLink: `https://meet.jit.si/UB-${user.id.split("-")[0]}`,
+      // random room so nobody can guess it
+      meetingLink: `https://meet.jit.si/UB-${crypto.randomUUID()}`,
       endDate: values.endDate || null,
     };
     create.mutate(

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/context/AuthContext";
+import { formatPrice, requestExpiry } from "@/lib/pricing";
 import { Card } from "@/components/ui/card";
 
 import { PERKS } from "../constants";
@@ -13,6 +14,7 @@ export function EnrollSidebar({
   course,
   courseId,
   enrolled,
+  requestedAt,
   isInstructor,
   isFull,
   enrollButton,
@@ -25,6 +27,8 @@ export function EnrollSidebar({
   course: Course;
   courseId: string;
   enrolled: boolean;
+  // set while a paid place is waiting to be confirmed
+  requestedAt?: string;
   isInstructor: boolean;
   isFull: boolean;
   enrollButton: ReactNode;
@@ -46,8 +50,15 @@ export function EnrollSidebar({
       className="flex flex-col gap-5 p-5 sm:p-7 lg:sticky lg:top-[var(--site-header-clearance)]"
     >
       <aside>
-        <div className="text-4xl font-extrabold tracking-tight">
-          {course.price === 0 ? "Free" : `$${course.price}`}
+        <div className="flex flex-col gap-1">
+          <div className="text-4xl font-extrabold tracking-tight">
+            {formatPrice(course.price, course.currency)}
+          </div>
+          {course.price > 0 && (
+            <p className="text-base text-muted-foreground">
+              Payment is arranged directly with the instructor
+            </p>
+          )}
         </div>
 
         {!!limit && (
@@ -82,6 +93,29 @@ export function EnrollSidebar({
               disabled={withdrawing}
             >
               {withdrawing ? "Unenrolling..." : "Unenroll"}
+            </Button>
+          </div>
+        ) : requestedAt ? (
+          <div role="status" className="flex flex-col items-start gap-3">
+            <p className="text-xl font-bold">Payment pending</p>
+            {course.paymentInstructions && (
+              <div className="w-full rounded-2xl border-2 border-edge bg-courses p-4">
+                <strong>How to pay</strong>
+                <p className="break-words whitespace-pre-wrap">{course.paymentInstructions}</p>
+              </div>
+            )}
+            <p className="text-base text-muted-foreground">
+              Your request is cancelled on {requestExpiry(requestedAt)} unless the instructor
+              confirms your payment.
+            </p>
+            <Button
+              variant="outline"
+              size="pill"
+              className="border-2 border-edge"
+              onClick={onUnenroll}
+              disabled={withdrawing}
+            >
+              {withdrawing ? "Cancelling..." : "Cancel request"}
             </Button>
           </div>
         ) : (

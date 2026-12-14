@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { formatPrice } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 import {
   generateCourseImage,
@@ -17,6 +18,7 @@ export type CourseSummary = {
   category: string;
   age_group?: string | null;
   price: number;
+  currency?: string | null;
   enrollmentLimit?: number | null;
   currentEnrollment?: number;
   instructorName?: string;
@@ -78,7 +80,7 @@ export default function CourseCard({
                 ({course.totalRatings ?? 0})
               </span>
             </span>
-            <span>{course.price === 0 ? "Free" : `$${course.price}`}</span>
+            <span>{formatPrice(course.price, course.currency)}</span>
           </div>
         </div>
       </Link>

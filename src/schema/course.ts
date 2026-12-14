@@ -38,7 +38,19 @@ const basics = {
     const message = v === "" ? "" : numberError(v, 1);
     if (message) ctx.addIssue({ code: "custom", message });
   }),
+  price: numeric.refine((v) => Number(v) >= 0, "Value must be greater than or equal to 0."),
+  currency: z.string(),
+  paymentInstructions: z.string().max(2000, "Please keep this under 2000 characters."),
 };
+
+function needsHowToPay(
+  v: { price: string | number; paymentInstructions: string },
+  ctx: z.RefinementCtx,
+) {
+  if (Number(v.price) > 0 && !v.paymentInstructions.trim()) {
+    ctx.addIssue({ code: "custom", path: ["paymentInstructions"], message: REQUIRED });
+  }
+}
 
 export const createCourseSchema = z
   .object({
@@ -53,6 +65,7 @@ export const createCourseSchema = z
     endDate: z.string(),
   })
   .superRefine((v, ctx) => {
+    needsHowToPay(v, ctx);
     if (v.endDate && v.endDate < v.startDate) {
       ctx.addIssue({ code: "custom", path: ["endDate"], message: beforeStart });
     }
@@ -78,6 +91,7 @@ export const editCourseSchema = z
     hasEndDate: z.boolean(),
   })
   .superRefine((v, ctx) => {
+    needsHowToPay(v, ctx);
     // the schedule fields only show for group courses
     if (v.courseType !== "group") return;
     const fail = (path: string, message: string) => {
@@ -99,18 +113,23 @@ export type EditCourseValues = z.infer<typeof editCourseSchema>;
 const titleAndDescription = z.string().min(1, "Please fill in title and description");
 
 // the details tab on the manage page only insists on these two
-export const courseDetailsSchema = z.object({
-  title: titleAndDescription,
-  description: titleAndDescription,
-  category: z.string(),
-  ageGroup: z.string(),
-  enrollmentLimit: numeric,
-  sessionDuration: numeric,
-  sessionTime: z.string(),
-  selectedDays: z.array(z.string()),
-  timezone: z.string(),
-  meetingLink: z.string(),
-  endDate: z.string(),
-  frequency: z.string(),
-});
+export const courseDetailsSchema = z
+  .object({
+    price: basics.price,
+    currency: basics.currency,
+    paymentInstructions: basics.paymentInstructions,
+    title: titleAndDescription,
+    description: titleAndDescription,
+    category: z.string(),
+    ageGroup: z.string(),
+    enrollmentLimit: numeric,
+    sessionDuration: numeric,
+    sessionTime: z.string(),
+    selectedDays: z.array(z.string()),
+    timezone: z.string(),
+    meetingLink: z.string(),
+    endDate: z.string(),
+    frequency: z.string(),
+  })
+  .superRefine(needsHowToPay);
 export type CourseDetailsValues = z.infer<typeof courseDetailsSchema>;

@@ -51,7 +51,9 @@ function CourseDetailContent() {
   const studentId = activeStudent?.id ?? user?.id;
   const { data, isLoading, error, refetch } = useCourse(courseId);
   const course = data as Course | undefined;
-  const { data: enrolled = false, isSuccess: checked } = useEnrollment(courseId, studentId);
+  const { data: enrollment, isSuccess: checked } = useEnrollment(courseId, studentId);
+  const enrolled = enrollment?.status === "active" || enrollment?.status === "completed";
+  const pending = enrollment?.status === "pending";
   const { data: moreData } = usePublishedCourses(course?.instructor_id, !!course?.instructor_id);
   const otherCourses = ((moreData ?? []) as CourseSummary[]).filter((c) => c.id !== courseId);
   const enroll = useEnroll(courseId);
@@ -72,9 +74,10 @@ function CourseDetailContent() {
   const join = () => {
     const event = { course_id: courseId, paid: (course?.price ?? 0) > 0 };
     enroll.mutate(studentId!, {
-      onSuccess: () => {
+      onSuccess: (made) => {
         trackEvent("enroll_success", event);
-        setShowSuccess(true);
+        if (made.status === "pending") toast.success("Request sent. See how to pay.");
+        else setShowSuccess(true);
       },
       onError: (err) => toast.error(err.message || "Failed to enroll in course. Please try again."),
     });
@@ -87,7 +90,7 @@ function CourseDetailContent() {
     localStorage.removeItem(intent);
     const full = !!course!.enrollmentLimit && course!.currentEnrollment! >= course!.enrollmentLimit;
     const own = course!.instructor_id === user!.id;
-    if (!enrolled && !full && !own && Date.now() - at < 60 * 60 * 1000) join();
+    if (!enrollment && !full && !own && Date.now() - at < 60 * 60 * 1000) join();
   });
   const ready = !!user && !!course && checked;
   useEffect(() => {
@@ -129,7 +132,7 @@ function CourseDetailContent() {
       onSuccess: () => {
         setConfirming(null);
         setShowSuccess(false);
-        toast.success("Successfully unenrolled from the course");
+        toast.success(pending ? "Request cancelled" : "Successfully unenrolled from the course");
       },
       onError: () => toast.error("Failed to unenroll. Please try again."),
     });
@@ -150,7 +153,7 @@ function CourseDetailContent() {
     <WaitlistButton courseId={courseId} />
   ) : (
     <Button size="pill" onClick={onEnroll} disabled={enroll.isPending}>
-      Enroll now
+      {course.price > 0 ? "Request a place" : "Enroll now"}
     </Button>
   );
 
@@ -158,14 +161,16 @@ function CourseDetailContent() {
     <>
       {confirming === "unenroll" && (
         <ConfirmDialog
-          title="Leave this course?"
-          confirmLabel="Unenroll"
-          busyLabel="Unenrolling..."
+          title={pending ? "Cancel your request?" : "Leave this course?"}
+          confirmLabel={pending ? "Cancel request" : "Unenroll"}
+          busyLabel={pending ? "Cancelling..." : "Unenrolling..."}
           busy={withdraw.isPending}
           onCancel={() => setConfirming(null)}
           onConfirm={onUnenroll}
         >
-          You'll stop getting session updates for "{course.title}". You can enrol again later.
+          {pending
+            ? `Your place in "${course.title}" will be given up. If you've already paid, contact the instructor first.`
+            : `You'll stop getting session updates for "${course.title}". You can enrol again later.`}
         </ConfirmDialog>
       )}
       {confirming === "delete" && (
@@ -231,6 +236,7 @@ function CourseDetailContent() {
             course={course}
             courseId={courseId}
             enrolled={enrolled}
+            pending={pending}
             isInstructor={isInstructor}
             enrollButton={enrollButton}
           />
@@ -240,6 +246,7 @@ function CourseDetailContent() {
           course={course}
           courseId={courseId}
           enrolled={enrolled}
+          requestedAt={pending ? enrollment?.enrolled_at : undefined}
           isInstructor={isInstructor}
           isFull={isFull}
           enrollButton={enrollButton}

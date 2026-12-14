@@ -2,7 +2,7 @@ import LegalPage from "@/components/LegalPage";
 
 export default function TermsOfService() {
   return (
-    <LegalPage title="Terms of Service" updated="January 22, 2026">
+    <LegalPage title="Terms of Service" updated="December 14, 2026">
       <section>
         <h2>1. Acceptance of Terms</h2>
         <p>
@@ -86,27 +86,24 @@ export default function TermsOfService() {
           availability, schedules, and content are subject to change.
         </p>
 
-        <h3>5.2 Payment Terms</h3>
-        <ul>
-          <li>Course fees are displayed at the time of enrollment</li>
-          <li>Payment is required before accessing course content</li>
-          <li>All fees are in USD unless otherwise stated</li>
-          <li>We use secure third-party payment processors</li>
-        </ul>
-
-        <h3>5.3 Refund Policy</h3>
+        <h3>5.2 Paid Courses</h3>
         <p>
-          Refund requests must be submitted within 7 days of enrollment. Refunds are granted at our
-          discretion based on:
+          Some instructors charge for their courses. You pay the instructor directly, outside
+          UniqueBrains. We are not a party to the payment: we do not collect, hold or process money,
+          and we take no commission.
         </p>
         <ul>
-          <li>Course attendance and participation</li>
-          <li>Amount of content accessed</li>
-          <li>Reason for refund request</li>
+          <li>The price and currency are set by the instructor and shown on the course page</li>
+          <li>Asking for a place reserves it until the instructor confirms your payment</li>
+          <li>Requests not confirmed within 7 days are cancelled</li>
         </ul>
+
+        <h3>5.3 Refunds and Disputes</h3>
         <p>
-          No refunds are provided after 14 days of enrollment or after 50% of the course has been
-          completed.
+          Refunds, cancellations and payment disputes are between you and the instructor. Ask the
+          instructor about their refund policy before you pay. UniqueBrains cannot issue refunds.
+          You can still report an instructor to us, and we may remove courses or accounts that break
+          these terms.
         </p>
       </section>
 

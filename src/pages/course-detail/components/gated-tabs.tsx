@@ -14,12 +14,14 @@ export function GatedTabs({
   course,
   courseId,
   enrolled,
+  pending,
   isInstructor,
   enrollButton,
 }: {
   course: Course;
   courseId: string;
   enrolled: boolean;
+  pending: boolean;
   isInstructor: boolean;
   enrollButton: ReactNode;
 }) {
@@ -56,6 +58,12 @@ export function GatedTabs({
                   Open {title.toLowerCase()}
                 </Link>
               }
+            />
+          ) : pending ? (
+            <Gate
+              title="Payment pending"
+              text="This opens once the instructor confirms your payment."
+              action={null}
             />
           ) : (
             <Gate title={`${title} is for enrolled students`} text={text} action={enrollButton} />

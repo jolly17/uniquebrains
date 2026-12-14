@@ -18,8 +18,10 @@ import {
 import NeurodiversityBadges from "@/components/NeurodiversityBadges";
 import StarRating from "@/components/StarRating";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
+import { requestExpiry } from "@/lib/pricing";
 
 type Course = {
   id: string;
@@ -82,6 +84,11 @@ export default function MyCourses() {
 
   const { enrollments } = data;
   const courses: Course[] = data.courses;
+  // asked for a paid place, not confirmed yet
+  const requests = new Map(
+    enrollments.filter((e) => e.status === "pending").map((e) => [e.course_id, e.enrolled_at]),
+  );
+  const joined = courses.filter((c) => !requests.has(c.id));
   const name = activeStudent ? capitalize(activeStudent.first_name) : "";
   const neuro = activeStudent
     ? activeStudent.neurodiversity_profile
@@ -118,8 +125,8 @@ export default function MyCourses() {
       <StatGrid
         big
         stats={[
-          [courses.length, "Enrolled courses"],
-          [new Set(courses.map((c) => c.instructor_id)).size, "Instructors"],
+          [joined.length, "Enrolled courses"],
+          [new Set(joined.map((c) => c.instructor_id)).size, "Instructors"],
           [sessionsDone, "Sessions completed"],
         ]}
       />
@@ -147,17 +154,37 @@ export default function MyCourses() {
                   </div>
                 </div>
 
-                <CourseRowActions
-                  primary={{ to: `/learn/course/${course.id}/view`, label: "Continue learning" }}
-                  chatTo={`/learn/course/${course.id}/view?tab=chat`}
-                  meetingLink={course.meeting_link}
-                  sessionsTo={`/learn/course/${course.id}/sessions`}
-                  remove={{
-                    title: "Unenroll",
-                    busy: leave.isPending && leave.variables === course.id,
-                    onClick: () => setAsking(course),
-                  }}
-                />
+                {requests.has(course.id) ? (
+                  <div className="flex shrink-0 flex-col items-start gap-3 md:items-center">
+                    <Badge variant="secondary">Payment pending</Badge>
+                    <span className={META}>
+                      Cancels on {requestExpiry(requests.get(course.id)!)}
+                    </span>
+                    <Button asChild className="min-h-10">
+                      <Link to={`/courses/${course.id}`}>How to pay</Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setAsking(course)}
+                      disabled={leave.isPending && leave.variables === course.id}
+                    >
+                      Cancel request
+                    </Button>
+                  </div>
+                ) : (
+                  <CourseRowActions
+                    primary={{ to: `/learn/course/${course.id}/view`, label: "Continue learning" }}
+                    chatTo={`/learn/course/${course.id}/view?tab=chat`}
+                    meetingLink={course.meeting_link}
+                    sessionsTo={`/learn/course/${course.id}/sessions`}
+                    remove={{
+                      title: "Unenroll",
+                      busy: leave.isPending && leave.variables === course.id,
+                      onClick: () => setAsking(course),
+                    }}
+                  />
+                )}
               </CourseRow>
             ))}
           </div>
@@ -172,15 +199,19 @@ export default function MyCourses() {
 
       {asking && (
         <ConfirmDialog
-          title="Unenroll from this course?"
-          confirmLabel="Unenroll"
+          title={requests.has(asking.id) ? "Cancel your request?" : "Unenroll from this course?"}
+          confirmLabel={requests.has(asking.id) ? "Cancel request" : "Unenroll"}
           onCancel={() => setAsking(null)}
           onConfirm={() => {
             leave.mutate(asking.id);
             setAsking(null);
           }}
         >
-          <p>You will leave "{asking.title}".</p>
+          <p>
+            {requests.has(asking.id)
+              ? `Your place in "${asking.title}" will be given up.`
+              : `You will leave "${asking.title}".`}
+          </p>
         </ConfirmDialog>
       )}
     </PageContainer>

@@ -3,7 +3,7 @@
 // Sends email to all enrolled course participants with new date/time in multiple timezones,
 // meeting link, and an option to add to calendar (similar to session reminder emails)
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { activeStudentEmails, db, escapeAll, fullName, handle, HttpError, isAdmin, json, plain, requireUser, sendEmail } from '../_shared/guard.ts'
+import { activeStudentEmails, db, escapeAll, fullName, handle, HttpError, isAdmin, json, meetingLink, plain, requireUser, sendEmail } from '../_shared/guard.ts'
 
 
 interface SessionUpdatedData {
@@ -55,7 +55,7 @@ serve(handle(async (req) => {
     courseId: body.courseId,
     courseTitle: course.title,
     instructorName: fullName(course.profiles as never),
-    meetingLink: course.meeting_link || null,
+    meetingLink: await meetingLink(body.courseId, course.meeting_link),
     timezone: course.timezone || 'America/New_York',
     oldSessionDate: String(body.oldSessionDate ?? body.newSessionDate),
     newSessionDate: String(body.newSessionDate),

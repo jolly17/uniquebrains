@@ -1,5 +1,5 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { db, esc, fullName, HttpError, isAdmin, isService, json, plain, requireUser, safeUrl } from '../_shared/guard.ts'
+import { db, esc, fullName, HttpError, isAdmin, isService, json, meetingLink, plain, requireUser, safeUrl, teaches } from '../_shared/guard.ts'
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
 
@@ -268,7 +268,10 @@ serve(async (req) => {
         .single()
 
       if (enrollmentError) throw enrollmentError
-      if (!(await allowed(enrollment.student_id))) throw new HttpError(403, 'Not allowed')
+      // the teacher confirming a paid place sends it too
+      if (!(await allowed(enrollment.student_id)) && !(await teaches(caller!, enrollment.course_id))) {
+        throw new HttpError(403, 'Not allowed')
+      }
 
       // Get course details
       const { data: course, error: courseError } = await supabase
@@ -278,6 +281,7 @@ serve(async (req) => {
         .single()
 
       if (courseError) throw courseError
+      course.meeting_link = await meetingLink(course.id, course.meeting_link)
 
       // Get all upcoming sessions
       const { data: sessions, error: sessionsError } = await supabase
@@ -356,6 +360,7 @@ serve(async (req) => {
         .single()
 
       if (courseError) throw courseError
+      course.meeting_link = await meetingLink(course.id, course.meeting_link)
       if (!(await allowed(course.instructor_id))) throw new HttpError(403, 'Not allowed')
 
       // Get instructor details
