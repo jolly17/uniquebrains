@@ -36,6 +36,7 @@ import { AboutTab } from "./components/about-tab";
 import { CourseDetailSkeleton } from "./components/course-detail-skeleton";
 import { EnrollSidebar } from "./components/enroll-sidebar";
 import { GatedTabs } from "./components/gated-tabs";
+import { WaitlistButton } from "./components/waitlist-button";
 import { TABS } from "./constants";
 import { type Course } from "./types";
 
@@ -120,7 +121,6 @@ function CourseDetailContent() {
       localStorage.setItem(intent, String(Date.now()));
       return navigate("/login", { state: { from: `/courses/${courseId}` } });
     }
-    if (isFull) return toast.error("Sorry, this class is full!");
     join();
   };
 
@@ -146,9 +146,11 @@ function CourseDetailContent() {
     });
   };
 
-  const enrollButton = (
-    <Button size="pill" onClick={onEnroll} disabled={enroll.isPending || isFull}>
-      {isFull ? "Class full" : "Enroll now"}
+  const enrollButton = isFull ? (
+    <WaitlistButton courseId={courseId} />
+  ) : (
+    <Button size="pill" onClick={onEnroll} disabled={enroll.isPending}>
+      Enroll now
     </Button>
   );
 

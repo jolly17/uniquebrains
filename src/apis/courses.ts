@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { deleteCourse, getAllPublishedCourses, getCourseById } from "@/services/courseService";
 import { checkEnrollment, enrollStudent, withdrawStudent } from "@/services/enrollmentService";
+import { isWaiting, setWaiting } from "@/services/waitlistService";
 
 export type Review = {
   id: string;
@@ -61,6 +62,21 @@ export function useWithdraw(courseId: string) {
     mutationFn: (studentId: string) => withdrawStudent(courseId, studentId),
     onSuccess: () => qc.invalidateQueries({ queryKey: courseKeys.all }),
   });
+}
+
+export function useWaitlist(courseId: string, userId?: string) {
+  const qc = useQueryClient();
+  const queryKey = ["courses", "waitlist", courseId, userId];
+  const { data: waiting = false, isPending } = useQuery({
+    queryKey,
+    queryFn: () => isWaiting(courseId, userId!),
+    enabled: !!userId,
+  });
+  const toggle = useMutation({
+    mutationFn: (next: boolean) => setWaiting(courseId, userId!, next),
+    onSuccess: (_, next) => qc.setQueryData(queryKey, next),
+  });
+  return { waiting, loading: !!userId && isPending, toggle };
 }
 
 export function useDeleteCourse(courseId: string) {
