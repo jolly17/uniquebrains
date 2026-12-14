@@ -1,26 +1,25 @@
+import { CalendarPlus } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import InfoBanner from "@/components/InfoBanner";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { downloadIcs, sessionsToIcs, type CalendarSession } from "@/lib/calendar";
 import { TEXT_LINK } from "@/lib/styles";
 
-type Session = {
-  id: string;
-  title?: string | null;
-  session_date: string;
-  duration_minutes?: number | null;
-};
-
 // a session stays joinable until it ends, not just until it starts
-const endsAt = (s: Session) =>
+const endsAt = (s: CalendarSession) =>
   new Date(s.session_date).getTime() + (s.duration_minutes ?? 60) * 60_000;
 
 export function SessionList({
   sessions,
+  courseTitle,
   joinLink,
 }: {
-  sessions: Session[];
+  sessions: CalendarSession[];
+  courseTitle: string;
   joinLink?: string | null;
 }) {
   const [now] = useState(() => Date.now());
@@ -33,6 +32,15 @@ export function SessionList({
   const sorted = [...sessions].sort((a, b) => a.session_date.localeCompare(b.session_date));
   const done = sorted.filter((s) => endsAt(s) < now).length;
   const percent = Math.round((done / sorted.length) * 100);
+  const upcoming = sorted.filter((s) => endsAt(s) >= now);
+
+  const addToCalendar = () => {
+    try {
+      downloadIcs("sessions.ics", sessionsToIcs(upcoming, courseTitle, joinLink));
+    } catch {
+      toast.error("Couldn't make the calendar file");
+    }
+  };
 
   return (
     <div className="flex max-w-xl flex-col gap-4">
@@ -46,7 +54,15 @@ export function SessionList({
           {done} of {sorted.length} sessions completed
         </p>
       </Card>
-      <h3 className="text-2xl font-bold">All sessions</h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-2xl font-bold">All sessions</h3>
+        {!!upcoming.length && (
+          <Button variant="text" className="gap-1.5 text-base" onClick={addToCalendar}>
+            <CalendarPlus aria-hidden className="size-4" />
+            Add to calendar
+          </Button>
+        )}
+      </div>
       <Card variant="panel" asChild className="divide-y divide-border py-1">
         <ul>
           {sorted.map((s) => (

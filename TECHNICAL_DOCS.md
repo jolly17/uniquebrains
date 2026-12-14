@@ -605,7 +605,7 @@ GA4, loaded by `src/utils/analytics.ts`. Analytics cookies stay off until the vi
 | `enroll_click`, `enroll_success`, `enroll_blocked_login` | `course_id`, `paid` |
 | `search` | `term` (scrubbed), `results` |
 | `filter_change` | `filter`, `value`, `results` |
-| `share` | `content_type` (question, reply, resource, article), `method` |
+| `share` | `content_type` (question, reply, resource, article, course), `method` |
 | `cta_click` | `location` (hero, band, footer), `label` |
 | `donate_click`, `feedback_click` | none |
 | `question_asked`, `answer_posted` | none |

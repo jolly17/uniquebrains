@@ -13,10 +13,12 @@ import {
 import { type CourseSummary } from "@/components/CourseCard";
 import CourseCarousel from "@/components/CourseCarousel";
 import CourseReviews from "@/components/CourseReviews";
+import { ShareMenu } from "@/components/community/ShareMenu";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import ErrorState from "@/components/ErrorState";
 import { PageField } from "@/components/page/PageField";
 import PageErrorBoundary from "@/components/PageErrorBoundary";
+import SaveButton from "@/components/SaveButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -195,6 +197,12 @@ function CourseDetailContent() {
             Free
           </Badge>
         )}
+        <ShareMenu
+          url={`${window.location.origin}/courses/${courseId}`}
+          text={course.title}
+          type="course"
+        />
+        <SaveButton courseId={courseId} />
       </PageField>
 
       <div className="mx-auto grid max-w-page items-start gap-8 px-6 py-10 md:px-12 md:py-14 lg:grid-cols-[minmax(0,1fr)_380px]">

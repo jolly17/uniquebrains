@@ -40,7 +40,11 @@ export function GatedTabs({
               }
             />
           ) : enrolled && key === "sessions" ? (
-            <SessionList sessions={course.sessions ?? []} joinLink={course.meeting_link} />
+            <SessionList
+              sessions={course.sessions ?? []}
+              courseTitle={course.title}
+              joinLink={course.meeting_link}
+            />
           ) : enrolled && key === "chat" ? (
             <StudentChat courseId={courseId} course={course} />
           ) : enrolled ? (
