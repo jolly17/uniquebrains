@@ -4,6 +4,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { useIsMine } from "@/apis/myPosts";
 import { useComments, useCreateComment, useDeleteComment, type Comment } from "@/apis/content";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -59,6 +60,7 @@ export default function ContentComments({
   title?: string;
 }) {
   const { user } = useAuth();
+  const isMine = useIsMine();
   const { data: comments = [], isLoading, isError } = useComments(contentPage);
   const create = useCreateComment(contentPage, user?.id ?? "");
   const remove = useDeleteComment(contentPage, user?.id ?? "");
@@ -214,7 +216,7 @@ export default function ContentComments({
                 <p className="text-[0.95em] wrap-break-word whitespace-pre-wrap">
                   {c.comment_text}
                 </p>
-                {user && c.user_id === user.id && (
+                {isMine(c.public_user_id, c.id) && (
                   <Button
                     type="button"
                     variant="ghost"

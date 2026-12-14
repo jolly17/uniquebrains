@@ -1,7 +1,20 @@
 import { supabase } from "@/lib/supabase";
+import type { Profile } from "@/types/profile";
+
+// all anyone can read about someone else
+export const PUBLIC_PROFILE =
+  "id, first_name, last_name, full_name, avatar_url, role, bio, expertise";
 
 export async function getProfileById(profileId: string) {
-  const { data, error } = await supabase.from("profiles").select("*").eq("id", profileId).single();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select(PUBLIC_PROFILE)
+    .eq("id", profileId)
+    .single();
   if (error) throw error;
   return data;
 }
+
+// the whole row, only works for yourself
+export const getOwnProfile = (userId: string) =>
+  supabase.rpc("profile_details", { ids: [userId] }).single<Profile>();

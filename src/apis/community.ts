@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { MY_POSTS } from "@/apis/myPosts";
 import {
   countQuestionView,
   createAnswer,
@@ -65,8 +66,10 @@ function useWrite<T, R>(fn: (input: T) => Promise<R>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: [KEY], predicate: (q) => q.queryKey[1] !== "view" }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [MY_POSTS] });
+      return qc.invalidateQueries({ queryKey: [KEY], predicate: (q) => q.queryKey[1] !== "view" });
+    },
   });
 }
 

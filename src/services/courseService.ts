@@ -50,7 +50,6 @@ type ScheduleEmail = {
   courseId: string;
   courseTitle: string;
   instructorName: string;
-  instructorEmail?: string;
   meetingLink?: string;
   timezone: string;
   oldNextSessionDate: string | null;
@@ -72,7 +71,6 @@ async function sendCourseScheduleChangeEmails(data: ScheduleEmail) {
       courseId: data.courseId,
       courseTitle: data.courseTitle,
       instructorName: data.instructorName,
-      instructorEmail: data.instructorEmail,
       meetingLink: data.meetingLink,
       timezone: data.timezone,
       oldSessionDate: data.oldNextSessionDate || next.session_date,
@@ -385,7 +383,7 @@ type CurrentCourse = {
   frequency: string;
   meeting_link: string;
   timezone: string;
-  profiles: { full_name?: string; email?: string } | null;
+  profiles: { full_name?: string } | null;
 };
 
 export async function updateCourse(courseId: string, updates: CourseUpdates, instructorId: string) {
@@ -397,7 +395,7 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
     courseId,
     instructorId,
     "You can only update your own courses",
-    "instructor_id, title, session_time, session_duration, start_date, end_date, selected_days, frequency, meeting_link, timezone, profiles!instructor_id(full_name, email)",
+    "instructor_id, title, session_time, session_duration, start_date, end_date, selected_days, frequency, meeting_link, timezone, profiles!instructor_id(full_name)",
   )) as unknown as CurrentCourse;
 
   const timeChanged = !!updates.session_time && updates.session_time !== course.session_time;
@@ -483,7 +481,6 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
       courseId,
       courseTitle: updates.title || course.title,
       instructorName: course.profiles?.full_name || "Instructor",
-      instructorEmail: course.profiles?.email,
       meetingLink: updates.meeting_link || course.meeting_link,
       timezone: updates.timezone || course.timezone || "UTC",
       oldNextSessionDate,

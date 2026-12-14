@@ -146,7 +146,7 @@ export async function updateSession(
   // only needed for the notification email, so a failure here isn't fatal
   const { data: course, error: courseError } = await supabase
     .from("courses")
-    .select("title, meeting_link, timezone, profiles!instructor_id(full_name, email)")
+    .select("title, meeting_link, timezone, profiles!instructor_id(full_name)")
     .eq("id", session.course_id)
     .single();
   if (courseError) console.error("Error fetching course details for notification:", courseError);
@@ -177,7 +177,6 @@ export async function updateSession(
       courseId: session.course_id,
       courseTitle: course.title,
       instructorName: instructor?.full_name || "Instructor",
-      instructorEmail: instructor?.email,
       meetingLink: course.meeting_link,
       timezone: course.timezone || "UTC",
       oldSessionDate: session.session_date,
@@ -221,8 +220,6 @@ export async function deleteSession(sessionId: string, instructorId: string) {
   return true;
 }
 
-async function sendSessionUpdatedEmails(
-  data: { courseId: string; instructorEmail?: string } & Record<string, unknown>,
-) {
+async function sendSessionUpdatedEmails(data: { courseId: string } & Record<string, unknown>) {
   await callFunction("send-session-updated-email", data);
 }

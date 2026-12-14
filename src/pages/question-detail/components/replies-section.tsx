@@ -12,7 +12,7 @@ export function RepliesSection({
   loading,
   tree,
   questionId,
-  askerId,
+  isAsker,
   canNest,
   requireLogin,
 }: {
@@ -22,7 +22,7 @@ export function RepliesSection({
   loading: boolean;
   tree: ReturnType<typeof buildTree>;
   questionId: string;
-  askerId: string;
+  isAsker: boolean;
   canNest: boolean;
   requireLogin: () => void;
 }) {
@@ -57,7 +57,7 @@ export function RepliesSection({
           <ReplyTree
             nodes={tree}
             questionId={questionId}
-            askerId={askerId}
+            isAsker={isAsker}
             canNest={canNest}
             requireLogin={requireLogin}
           />

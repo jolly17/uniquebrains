@@ -8,7 +8,13 @@ type Row = Record<string, unknown>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CREATOR = "profiles:created_by (id, first_name, last_name)";
-const AUTHOR = "profiles:author_id (id, first_name, last_name, avatar_url)";
+const AUTHOR = "profiles:public_author_id (id, first_name, last_name, avatar_url)";
+// spelled out because author_id is private, so select * is refused.
+// typed as "*" so supabase-js keeps the rows loose like before
+const QUESTION =
+  "id, topic_id, public_author_id, title, image_url, answer_count, vote_count, view_count, is_answered, best_answer_id, created_at, updated_at, is_anonymous" as "*";
+const ANSWER =
+  "id, question_id, public_author_id, content, image_url, vote_count, is_best_answer, created_at, updated_at, parent_id, is_anonymous" as "*";
 const TOPIC = "topics (id, name, slug)";
 const IMAGES = "community-images";
 
@@ -121,7 +127,7 @@ export async function listQuestions({
 }: QuestionListParams) {
   let query = supabase
     .from("questions")
-    .select(`*, ${AUTHOR}, ${TOPIC}, answers:answers(count)`, { count: "exact" });
+    .select(`${QUESTION}, ${AUTHOR}, ${TOPIC}, answers:answers(count)`, { count: "exact" });
   if (topicId) query = query.eq("topic_id", topicId);
   // commas and parens would break the filter, % and _ are wildcards
   const term = search.replace(/[%_,()]/g, " ").trim();
@@ -142,7 +148,7 @@ export async function listQuestions({
 export async function getQuestionById(questionId: string) {
   const { data, error } = await supabase
     .from("questions")
-    .select(`*, ${AUTHOR}, ${TOPIC}`)
+    .select(`${QUESTION}, ${AUTHOR}, ${TOPIC}`)
     .eq("id", questionId)
     .single();
   if (error) throw error;
@@ -156,7 +162,11 @@ export async function countQuestionView(questionId: string) {
 }
 
 export async function createQuestion(question: Row & { topic_id: string }) {
-  const { data, error } = await supabase.from("questions").insert([question]).select().single();
+  const { data, error } = await supabase
+    .from("questions")
+    .insert([question])
+    .select(QUESTION)
+    .single();
   if (error) throw error;
   return data;
 }
@@ -166,7 +176,7 @@ export async function updateQuestion(questionId: string, updates: Row) {
     .from("questions")
     .update(updates)
     .eq("id", questionId)
-    .select()
+    .select(QUESTION)
     .single();
   if (error) throw error;
   return data;
@@ -196,7 +206,7 @@ export async function removeQuestionImage(questionId: string, url: string) {
 export async function getAnswersByQuestion(questionId: string) {
   const { data, error } = await supabase
     .from("answers")
-    .select(`*, ${AUTHOR}`)
+    .select(`${ANSWER}, ${AUTHOR}`)
     .eq("question_id", questionId)
     .order("is_best_answer", { ascending: false })
     .order("vote_count", { ascending: false });
@@ -214,7 +224,7 @@ export type AnswerInput = Row & {
 };
 
 export async function createAnswer(answer: AnswerInput) {
-  const { data, error } = await supabase.from("answers").insert([answer]).select().single();
+  const { data, error } = await supabase.from("answers").insert([answer]).select(ANSWER).single();
   if (error) throw error;
 
   // the function works out whether the asker gets an email
@@ -229,7 +239,7 @@ export async function updateAnswer(answerId: string, updates: Row) {
     .from("answers")
     .update(updates)
     .eq("id", answerId)
-    .select()
+    .select(ANSWER)
     .single();
   if (error) throw error;
   return data;
@@ -259,9 +269,16 @@ export async function markBestAnswer(questionId: string, answerId: string) {
     .from("questions")
     .update({ best_answer_id: answerId })
     .eq("id", questionId)
-    .select()
+    .select("id")
     .single();
   if (error) throw error;
+}
+
+// ids of your own anonymous posts, their author is hidden everywhere else
+export async function getMyAnonymousPosts() {
+  const { data, error } = await supabase.rpc("my_anonymous_posts");
+  if (error) throw error;
+  return data as string[];
 }
 
 // votes: same button again removes the vote, the other button flips it

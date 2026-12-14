@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { MY_POSTS } from "@/apis/myPosts";
 import { createComment, deleteComment, getCommentsByPage } from "@/services/contentCommentService";
 
 export type Comment = {
   id: string;
-  user_id: string;
+  public_user_id: string | null;
   comment_text: string;
   is_anonymous: boolean;
   created_at: string;
@@ -21,7 +22,10 @@ export const useCreateComment = (page: string, userId: string) => {
   return useMutation({
     mutationFn: (v: { commentText: string; isAnonymous: boolean }) =>
       createComment({ contentPage: page, ...v }, userId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: key(page) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [MY_POSTS] });
+      return qc.invalidateQueries({ queryKey: key(page) });
+    },
   });
 };
 

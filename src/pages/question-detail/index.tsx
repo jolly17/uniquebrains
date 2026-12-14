@@ -13,6 +13,7 @@ import {
   useUpdateQuestion,
   useVote,
 } from "@/apis/community";
+import { useIsMine } from "@/apis/myPosts";
 import { buildTree, type Answer, type ReplySort } from "@/components/community/replies";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ export default function QuestionDetail() {
   const [params, setParams] = useSearchParams();
   const question = useQuestion(id);
   const answers = useAnswers(id);
+  const isMine = useIsMine();
   const related = useQuestions(
     { topicId: question.data?.topic_id, sort: "popular", page: 1 },
     !!question.data?.topic_id,
@@ -74,7 +76,7 @@ export default function QuestionDetail() {
   const bestId = list.find((a) => a.is_best_answer)?.id;
   const latestId = [...list].sort((a, b) => b.created_at.localeCompare(a.created_at))[0]?.id;
   const url = window.location.href.split("#")[0];
-  const isAsker = !!user && user.id === q?.author_id;
+  const isAsker = isMine(q?.public_author_id, q?.id);
 
   const saveTitle = () => {
     if (!title.trim()) return toast.error("Question title cannot be empty");
@@ -156,7 +158,7 @@ export default function QuestionDetail() {
             loading={answers.isLoading}
             tree={tree}
             questionId={id}
-            askerId={q?.author_id ?? ""}
+            isAsker={isAsker}
             canNest={canNest}
             requireLogin={requireLogin}
           />

@@ -114,14 +114,26 @@ export async function getCourseEnrollments(courseId: string, instructorId: strin
 
   const { data, error } = await supabase
     .from("enrollments")
-    .select(
-      "*, profiles!student_id(id, full_name, first_name, last_name, avatar_url, bio, neurodiversity_profile)",
-    )
+    .select("*, profiles!student_id(id, full_name, first_name, last_name, avatar_url, bio)")
     .eq("course_id", courseId)
     .neq("status", "dropped")
     .order("enrolled_at", { ascending: false });
   if (error) throw new Error(`Failed to fetch enrollments: ${error.message}`);
-  return data || [];
+
+  const { data: needs, error: needsError } = await supabase.rpc("student_needs", {
+    course: courseId,
+  });
+  if (needsError) throw new Error(`Failed to fetch learning needs: ${needsError.message}`);
+  const byId = new Map(
+    (needs as { student_id: string; neurodiversity_profile: string[] | null }[]).map((n) => [
+      n.student_id,
+      n.neurodiversity_profile,
+    ]),
+  );
+  return (data || []).map((e) => ({
+    ...e,
+    profiles: e.profiles && { ...e.profiles, neurodiversity_profile: byId.get(e.student_id) },
+  }));
 }
 
 export async function withdrawStudent(courseId: string, studentId: string) {
