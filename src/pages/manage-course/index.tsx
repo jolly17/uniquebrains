@@ -53,6 +53,8 @@ export default function ManageCourse() {
 
   const limit = Number(course.enrollment_limit) || 0;
   const now = new Date();
+  // pending requests hold a seat but aren't students yet
+  const students = enrolled.filter((e) => e.status !== "pending");
 
   return (
     <PageContainer>
@@ -67,7 +69,7 @@ export default function ManageCourse() {
       <StatGrid
         className="mb-8"
         stats={[
-          [enrolled.length, "Enrolled students"],
+          [students.length, "Enrolled students"],
           [limit > 0 ? Math.max(0, limit - enrolled.length) : "∞", "Spots remaining"],
           [sessions.filter((s) => new Date(s.session_date) > now).length, "Upcoming sessions"],
         ]}

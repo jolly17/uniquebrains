@@ -11,6 +11,9 @@ export type Course = {
   selected_days?: string[] | null;
   timezone?: string | null;
   meeting_link?: string | null;
+  price?: number | null;
+  currency?: string | null;
+  paymentInstructions?: string;
   end_date?: string | null;
   frequency?: string | null;
 };

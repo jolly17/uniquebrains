@@ -1,5 +1,12 @@
 import { supabase } from "@/lib/supabase";
-import { callFunction, checkCourseAccess, isValidUrl, requireOwnCourse } from "@/services/shared";
+import {
+  callFunction,
+  checkCourseAccess,
+  isValidUrl,
+  meetingLink,
+  requireOwnCourse,
+  WITH_LINK,
+} from "@/services/shared";
 
 export async function getCourseSessions(courseId: string, userId: string) {
   if (!courseId || !userId) throw new Error("Course ID and user ID are required");
@@ -146,7 +153,7 @@ export async function updateSession(
   // only needed for the notification email, so a failure here isn't fatal
   const { data: course, error: courseError } = await supabase
     .from("courses")
-    .select("title, meeting_link, timezone, profiles!instructor_id(full_name)")
+    .select(`title, meeting_link, timezone, profiles!instructor_id(full_name), ${WITH_LINK}`)
     .eq("id", session.course_id)
     .single();
   if (courseError) console.error("Error fetching course details for notification:", courseError);
@@ -177,7 +184,7 @@ export async function updateSession(
       courseId: session.course_id,
       courseTitle: course.title,
       instructorName: instructor?.full_name || "Instructor",
-      meetingLink: course.meeting_link,
+      meetingLink: meetingLink(course),
       timezone: course.timezone || "UTC",
       oldSessionDate: session.session_date,
       newSessionDate: changes.session_date,

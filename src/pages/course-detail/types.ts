@@ -17,5 +17,6 @@ export type Course = CourseSummary & {
   has_end_date?: boolean;
   end_date?: string;
   meeting_link?: string;
+  paymentInstructions?: string;
   sessions?: ComponentProps<typeof SessionList>["sessions"];
 };

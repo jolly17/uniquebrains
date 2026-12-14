@@ -8,6 +8,14 @@ export function isValidUrl(url: string) {
   }
 }
 
+// paid courses keep the link here, only the teacher and students get it back
+export const WITH_LINK = "course_links(meeting_link)";
+
+export function meetingLink(course: { meeting_link?: unknown; course_links?: unknown }) {
+  const hidden = course.course_links as { meeting_link?: string } | null | undefined;
+  return (course.meeting_link as string | null) || hidden?.meeting_link || null;
+}
+
 // instructor of the course, or a directly enrolled student
 export async function checkCourseAccess(courseId: string, userId: string) {
   try {
@@ -18,6 +26,7 @@ export async function checkCourseAccess(courseId: string, userId: string) {
         .select("id")
         .eq("course_id", courseId)
         .eq("student_id", userId)
+        .in("status", ["active", "completed"])
         .maybeSingle(),
     ]);
     if (error) return false;

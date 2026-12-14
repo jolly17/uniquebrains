@@ -8,7 +8,7 @@ const WITH_COURSE_AND_STUDENT =
 async function sendEnrollmentEmail(
   courseId: string,
   studentId: string,
-  event: "enrolled" | "unenrolled",
+  event: "requested" | "enrolled" | "unenrolled",
 ) {
   try {
     const { error } = await supabase.functions.invoke("send-enrollment-email", {
@@ -26,7 +26,7 @@ export async function enrollStudent(courseId: string, studentId: string | null) 
 
   const { data: course, error: courseError } = await supabase
     .from("courses")
-    .select("id, is_published, enrollment_limit, instructor_id")
+    .select("id, is_published, enrollment_limit, instructor_id, price")
     .eq("id", courseId)
     .single();
   if (courseError) throw new Error(`Course not found: ${courseError.message}`);
@@ -36,6 +36,10 @@ export async function enrollStudent(courseId: string, studentId: string | null) 
     throw new Error("Instructors cannot enroll in their own courses");
   }
 
+  // paid places wait for the instructor to confirm the money arrived
+  const status = course.price > 0 ? "pending" : "active";
+  const event = course.price > 0 ? "requested" : "enrolled";
+
   const { data: existing } = await supabase
     .from("enrollments")
     .select("id, status")
@@ -43,18 +47,19 @@ export async function enrollStudent(courseId: string, studentId: string | null) 
     .eq("student_id", studentId)
     .single();
   if (existing?.status === "active") throw new Error("You are already enrolled in this course");
+  if (existing?.status === "pending") throw new Error("You have already asked for a place");
   if (existing?.status === "completed") throw new Error("You have already completed this course");
 
   // someone who dropped out gets their old enrollment back
   if (existing?.status === "dropped") {
     const { data, error } = await supabase
       .from("enrollments")
-      .update({ status: "active", progress: 0, enrolled_at: new Date().toISOString() })
+      .update({ status, progress: 0, enrolled_at: new Date().toISOString() })
       .eq("id", existing.id)
       .select(WITH_COURSE_AND_STUDENT)
       .single();
     if (error) throw new Error(`Failed to re-enroll in course: ${error.message}`);
-    await sendEnrollmentEmail(courseId, studentId, "enrolled");
+    await sendEnrollmentEmail(courseId, studentId, event);
     return data;
   }
 
@@ -74,7 +79,7 @@ export async function enrollStudent(courseId: string, studentId: string | null) 
       {
         course_id: courseId,
         student_id: studentId,
-        status: "active",
+        status,
         progress: 0,
         enrolled_at: new Date().toISOString(),
       },
@@ -82,7 +87,7 @@ export async function enrollStudent(courseId: string, studentId: string | null) 
     .select(WITH_COURSE_AND_STUDENT)
     .single();
   if (error) throw new Error(`Failed to enroll in course: ${error.message}`);
-  await sendEnrollmentEmail(courseId, studentId, "enrolled");
+  await sendEnrollmentEmail(courseId, studentId, event);
   return data;
 }
 
@@ -157,6 +162,19 @@ export async function withdrawStudent(courseId: string, studentId: string) {
 
   await sendEnrollmentEmail(courseId, studentId, "unenrolled");
   return true;
+}
+
+export async function confirmPayment(courseId: string, studentId: string) {
+  const { data, error } = await supabase
+    .from("enrollments")
+    .update({ status: "active" })
+    .eq("course_id", courseId)
+    .eq("student_id", studentId)
+    .eq("status", "pending")
+    .select("id");
+  if (error) throw new Error(`Failed to confirm payment: ${error.message}`);
+  if (!data?.length) throw new Error("This request is no longer waiting");
+  await sendEnrollmentEmail(courseId, studentId, "enrolled");
 }
 
 type CourseCounts = { total: number; active: number; completed: number; withdrawn: number };

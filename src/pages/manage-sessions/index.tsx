@@ -53,7 +53,9 @@ export default function ManageSessions() {
   const enrollmentsQuery = useCourseEnrollments(courseId, user?.id);
   const course: Course | undefined = courseQuery.data;
   const sessions = sessionsQuery.data ?? [];
-  const studentCount = (enrollmentsQuery.data ?? []).filter((e) => e.profiles).length;
+  const studentCount = (enrollmentsQuery.data ?? []).filter(
+    (e) => e.profiles && e.status !== "pending",
+  ).length;
 
   // only seed once everything is in, enrollments double as the owner check
   const ready = !!enrollmentsQuery.data && !sessionsQuery.isFetching;

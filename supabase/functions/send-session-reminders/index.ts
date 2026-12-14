@@ -2,7 +2,7 @@
 // This function should be scheduled to run daily via cron job
 // IDEMPOTENCY: Uses session_reminder_log table to prevent duplicate emails
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { esc, isCron, plain, safeUrl } from '../_shared/guard.ts'
+import { esc, isCron, meetingLink, plain, safeUrl } from '../_shared/guard.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
@@ -207,7 +207,7 @@ serve(async (req) => {
           sessionDate: session.session_date,
           sessionTime: formatSessionTime(session.session_date, session.courses.timezone),
           duration: session.duration_minutes,
-          meetingLink: session.courses.meeting_link,
+          meetingLink: await meetingLink(session.course_id, session.courses.meeting_link),
           courseTitle: session.courses.title,
           courseId: session.courses.id,
           instructorName: session.courses.profiles.full_name,

@@ -119,6 +119,7 @@ export default function InstructorDashboard() {
               <div className="flex flex-col gap-4">
                 {courses.map((course) => {
                   const enrolled = stats?.enrollmentsByCourse?.[course.title]?.active || 0;
+                  const waiting = stats?.enrollmentsByCourse?.[course.title]?.pending || 0;
                   const limit = course.enrollment_limit;
                   const description = clip(course.description);
 
@@ -134,7 +135,8 @@ export default function InstructorDashboard() {
                         <div className="mb-4 flex flex-col gap-2">
                           <span className={META}>
                             👥 {enrolled} active{limit ? ` / ${limit}` : ""} students
-                            {!!limit && enrolled >= limit && (
+                            {!!waiting && ` · ${waiting} payment pending`}
+                            {!!limit && enrolled + waiting >= limit && (
                               <span className="font-semibold"> (full)</span>
                             )}
                           </span>

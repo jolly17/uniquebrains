@@ -1,7 +1,11 @@
 import type { ComponentProps, ReactNode } from "react";
-import { useFormContext, type ControllerRenderProps, type FieldValues } from "react-hook-form";
+import {
+  useFormContext,
+  useWatch,
+  type ControllerRenderProps,
+  type FieldValues,
+} from "react-hook-form";
 
-import { FormField as PlainField } from "@/components/common/FormField";
 import TimeInput from "@/components/TimeInput";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -26,6 +30,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AGE_GROUPS, CATEGORIES, WEEKDAYS } from "@/lib/courseForm";
+import { CURRENCIES } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 type Options = [string, string][];
@@ -91,10 +96,11 @@ export function TextField({
 export function TextAreaField({
   name,
   label,
+  hint,
   ...props
 }: FieldInfo & Omit<ComponentProps<typeof Textarea>, "name">) {
   return (
-    <Field name={name} label={label}>
+    <Field name={name} label={label} hint={hint}>
       {(field) => (
         <FormControl>
           <Textarea {...field} rows={4} className="min-h-28 resize-y" {...props} />
@@ -222,6 +228,35 @@ export function DaysField({
   );
 }
 
+export function PriceFields() {
+  const price = useWatch({ name: "price" });
+  return (
+    <>
+      <div className={FIELD_GRID}>
+        <TextField
+          name="price"
+          label="Price"
+          hint="0 means free. Students pay you directly, not through UniqueBrains."
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="0"
+        />
+        <SelectField name="currency" label="Currency" options={CURRENCIES} />
+      </div>
+      {Number(price) > 0 && (
+        <TextAreaField
+          name="paymentInstructions"
+          label="How to pay *"
+          hint="Shown only to people who ask for a place."
+          placeholder="e.g. UPI ID, bank transfer details or a payment link"
+          required
+        />
+      )}
+    </>
+  );
+}
+
 // the fields the create and edit forms have in common
 export function CourseBasicsFields() {
   return (
@@ -249,10 +284,8 @@ export function CourseBasicsFields() {
           min="1"
           placeholder="Unlimited"
         />
-        <PlainField label="Price ($)" id="price" hint="Free for all">
-          <Input id="price" type="number" value="0.00" disabled className="h-10" />
-        </PlainField>
       </div>
+      <PriceFields />
     </>
   );
 }

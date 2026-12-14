@@ -1,6 +1,6 @@
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 
-import { useCourse } from "@/apis/courses";
+import { useCourse, useEnrollment } from "@/apis/courses";
 import { useCourseSessions } from "@/apis/learning";
 import BackButton from "@/components/BackButton";
 import StudentChat from "@/components/chat/StudentChat";
@@ -55,14 +55,20 @@ export default function StudentCourseView() {
   const { user, activeStudent } = useAuth();
   const tab = params.get("tab") || "sessions";
   const courseQuery = useCourse(courseId);
-  const sessionsQuery = useCourseSessions(courseId, activeStudent?.id || user?.id);
+  const studentId = activeStudent?.id || user?.id;
+  const sessionsQuery = useCourseSessions(courseId, studentId);
+  const enrollment = useEnrollment(courseId, studentId);
   const course: Course | undefined = courseQuery.data;
   const sessions = sessionsQuery.data;
   const failed = (courseQuery.isError && !course) || (sessionsQuery.isError && !sessions);
 
   if (!user) return null;
+  // nothing here until the payment is confirmed, the course page says how to pay
+  if (enrollment.data?.status === "pending") {
+    return <Navigate to={`/courses/${courseId}`} replace />;
+  }
 
-  if (!failed && (courseQuery.isPending || sessionsQuery.isPending)) {
+  if (!failed && (courseQuery.isPending || sessionsQuery.isPending || enrollment.isPending)) {
     return (
       <PageContainer>
         <p role="status" className="sr-only">

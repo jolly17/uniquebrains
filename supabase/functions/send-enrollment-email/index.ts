@@ -1,6 +1,6 @@
 // Supabase Edge Function for sending enrollment emails via Resend
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { db, escapeAll, fullName, handle, HttpError, isAdmin, json, requireUser, sendEmail } from '../_shared/guard.ts'
+import { db, esc, escapeAll, fullName, handle, HttpError, isAdmin, json, meetingLink, requireUser, sendEmail, teaches } from '../_shared/guard.ts'
 
 
 interface EnrollmentEmailData {
@@ -18,15 +18,20 @@ interface EnrollmentEmailData {
   timezone?: string  // Course timezone
 }
 
-// called after someone enrolls or withdraws. the client says which, the function checks the
+const STATUS: Record<string, string> = { requested: 'pending', enrolled: 'active', unenrolled: 'dropped' }
+
+// called after someone enrolls, asks for a paid place or withdraws. the client says which, the function checks the
 // enrollment really is in that state and emails the student and the instructor from the db
 serve(handle(async (req) => {
   const userId = await requireUser(req)
   const { courseId, studentId, event } = await req.json()
-  if (typeof courseId !== 'string' || typeof studentId !== 'string' || !['enrolled', 'unenrolled'].includes(event)) {
+  if (typeof courseId !== 'string' || typeof studentId !== 'string' || !Object.hasOwn(STATUS, event)) {
     throw new HttpError(400, 'courseId, studentId and event are required')
   }
-  if (studentId !== userId && !(await isAdmin(userId))) throw new HttpError(403, 'Not allowed')
+  // the teacher confirms and declines paid places
+  if (studentId !== userId && !(await teaches(userId, courseId)) && !(await isAdmin(userId))) {
+    throw new HttpError(403, 'Not allowed')
+  }
 
   const { data: enrollment } = await db
     .from('enrollments')
@@ -34,13 +39,13 @@ serve(handle(async (req) => {
     .eq('course_id', courseId)
     .eq('student_id', studentId)
     .maybeSingle()
-  const expected = event === 'enrolled' ? 'active' : 'dropped'
+  const expected = STATUS[event]
   if (enrollment?.status !== expected) throw new HttpError(409, 'Enrollment is not ' + expected)
 
   const [{ data: course }, { data: student }] = await Promise.all([
     db
       .from('courses')
-      .select('id, title, start_date, session_time, meeting_link, selected_days, timezone, profiles!instructor_id(email, full_name, first_name, last_name)')
+      .select('id, title, start_date, session_time, meeting_link, price, currency, selected_days, timezone, profiles!instructor_id(email, full_name, first_name, last_name)')
       .eq('id', courseId)
       .single(),
     db.from('profiles').select('email, full_name, first_name, last_name').eq('id', studentId).single(),
@@ -50,7 +55,32 @@ serve(handle(async (req) => {
   const base = { studentName: fullName(student), courseTitle: course.title, courseId }
 
   const sent: string[] = []
-  if (event === 'enrolled') {
+  if (event === 'requested') {
+    const { data: payment } = await db.from('course_payment').select('instructions').eq('course_id', courseId).maybeSingle()
+    const price = new Intl.NumberFormat('en', { style: 'currency', currency: course.currency }).format(course.price)
+    const title = esc(course.title)
+    if (student.email) {
+      await sendEmail({
+        to: student.email,
+        subject: `Your place in ${course.title} is waiting for payment`,
+        html: `<p>Hi ${esc(base.studentName)},</p>
+          <p>You asked for a place in <strong>${title}</strong> (${esc(price)}). Pay the instructor directly:</p>
+          <p style="white-space: pre-wrap">${esc(payment?.instructions ?? 'The instructor will be in touch.')}</p>
+          <p>They confirm your place once paid. Unconfirmed requests are cancelled after 7 days.</p>
+          <p>UniqueBrains isn't part of the payment and can't refund it.</p>`,
+      })
+      sent.push('student')
+    }
+    if (instructor?.email) {
+      await sendEmail({
+        to: instructor.email,
+        subject: `Payment to confirm for ${course.title}`,
+        html: `<p>${esc(base.studentName)} asked for a place in <strong>${title}</strong>.</p>
+          <p>Once they've paid you, <a href="https://uniquebrains.org/teach/course/${esc(courseId)}/manage?tab=students">confirm their place</a> within 7 days.</p>`,
+      })
+      sent.push('instructor')
+    }
+  } else if (event === 'enrolled') {
     if (student.email) {
       await sendStudentEnrollmentEmail({
         ...base,
@@ -58,13 +88,14 @@ serve(handle(async (req) => {
         studentEmail: student.email,
         courseStartDate: course.start_date || undefined,
         sessionTime: course.session_time || undefined,
-        meetingLink: course.meeting_link || undefined,
+        meetingLink: (await meetingLink(courseId, course.meeting_link)) || undefined,
         selectedDays: course.selected_days || undefined,
         timezone: course.timezone || undefined,
       })
       sent.push('student')
     }
-    if (instructor?.email) {
+    // no "new student" mail when the teacher is the one confirming
+    if (instructor?.email && studentId === userId) {
       await sendInstructorNotificationEmail({
         ...base,
         type: 'instructor_notification',
@@ -78,7 +109,7 @@ serve(handle(async (req) => {
       await sendStudentUnenrollmentEmail({ ...base, type: 'student_unenrolled', studentEmail: student.email })
       sent.push('student')
     }
-    if (instructor?.email) {
+    if (instructor?.email && studentId === userId) {
       await sendInstructorUnenrollmentNotificationEmail({
         ...base,
         type: 'instructor_unenrollment_notification',

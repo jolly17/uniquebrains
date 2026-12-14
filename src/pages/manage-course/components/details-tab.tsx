@@ -7,6 +7,7 @@ import { FormField } from "@/components/common/FormField";
 import {
   DaysField,
   FIELD_GRID,
+  PriceFields,
   SelectField,
   TextAreaField,
   TextField,
@@ -17,6 +18,7 @@ import { Form } from "@/components/ui/form";
 import { useAuth } from "@/context/AuthContext";
 import { AGE_GROUPS, CATEGORIES, DURATIONS, FREQUENCIES, TIMEZONES } from "@/lib/courseForm";
 import { Card } from "@/components/ui/card";
+import { formatPrice } from "@/lib/pricing";
 import { HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { courseDetailsSchema, type CourseDetailsValues } from "@/schema/course";
@@ -64,6 +66,9 @@ export function DetailsTab({ course }: { course: Course }) {
       meeting_link: draft.meetingLink,
       frequency: draft.frequency,
       enrollment_limit: draft.enrollmentLimit || null,
+      price: Number(draft.price) || 0,
+      currency: draft.currency,
+      payment_instructions: draft.paymentInstructions,
       end_date: draft.endDate || null,
     };
     update.mutate(
@@ -161,6 +166,25 @@ export function DetailsTab({ course }: { course: Course }) {
               course.enrollment_limit || "Unlimited",
             )}
           </div>
+
+          {editing ? (
+            <PriceFields />
+          ) : (
+            <>
+              <FormField label="Price" id="price">
+                <Value>{formatPrice(course.price, course.currency)}</Value>
+              </FormField>
+              {!!course.price && (
+                <FormField label="How to pay" id="paymentInstructions">
+                  <Value>
+                    <span className="whitespace-pre-wrap">
+                      {course.paymentInstructions || "Not set"}
+                    </span>
+                  </Value>
+                </FormField>
+              )}
+            </>
+          )}
 
           <h3 className="mt-4 text-xl font-bold">Schedule</h3>
 

@@ -12,8 +12,12 @@ export const useMyCourses = (studentId: string | undefined, asChild: boolean) =>
   useQuery({
     queryKey: [...courseKeys.all, "mine", { studentId, asChild }],
     queryFn: async () => {
-      const enrollments: { course_id: string; progress?: number | null }[] =
-        await getStudentEnrollments(studentId!, asChild);
+      const enrollments: {
+        course_id: string;
+        status: string;
+        enrolled_at: string;
+        progress?: number | null;
+      }[] = await getStudentEnrollments(studentId!);
       const courses = await Promise.all(enrollments.map((e) => getCourseById(e.course_id)));
       return { enrollments, courses };
     },

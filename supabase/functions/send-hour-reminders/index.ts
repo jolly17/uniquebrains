@@ -1,6 +1,6 @@
 // "starts in about an hour" email. cron runs this every 15 minutes
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { activeStudentEmails, db, esc, handle, HttpError, isCron, json, safeUrl, sendEmail } from '../_shared/guard.ts'
+import { activeStudentEmails, db, esc, handle, HttpError, isCron, json, meetingLink, safeUrl, sendEmail } from '../_shared/guard.ts'
 
 serve(handle(async (req) => {
   if (!(await isCron(req))) throw new HttpError(401, 'Not allowed')
@@ -39,7 +39,7 @@ serve(handle(async (req) => {
       timeZone: course.timezone || 'UTC',
       timeZoneName: 'short',
     })
-    const link = esc(safeUrl(course.meeting_link))
+    const link = esc(safeUrl(await meetingLink(session.course_id, course.meeting_link)))
     const emails = [course.profiles?.email, ...students].filter(Boolean)
     for (let i = 0; i < emails.length; i += 50) {
       await sendEmail({

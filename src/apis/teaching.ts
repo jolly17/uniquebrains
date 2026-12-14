@@ -13,6 +13,7 @@ import {
   updateCourse,
 } from "@/services/courseService";
 import {
+  confirmPayment,
   getCourseEnrollments,
   getEnrollmentStats,
   withdrawStudent,
@@ -50,6 +51,7 @@ export type Session = {
   duration_minutes?: number | null;
 };
 export type Enrollment = {
+  status: string;
   enrolled_at: string;
   profiles?: {
     id: string;
@@ -285,17 +287,38 @@ export const useCreateSession = (courseId: string, userId?: string) =>
 export function useRemoveStudent(courseId: string, userId?: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { id: string; name: string }) => withdrawStudent(courseId, v.id),
+    mutationFn: (v: { id: string; name: string; declined?: boolean }) =>
+      withdrawStudent(courseId, v.id),
     onSuccess: (_, v) => {
       qc.setQueryData<Enrollment[]>(enrollmentsKey(courseId, userId), (all) =>
         all?.filter((e) => e.profiles?.id !== v.id),
       );
-      toast.success(`${v.name} has been removed from the course`);
+      toast.success(
+        v.declined
+          ? `${v.name}'s request was declined`
+          : `${v.name} has been removed from the course`,
+      );
       void qc.invalidateQueries({ queryKey: courseKeys.all });
     },
     onError: (error) => {
       console.error("Error removing student:", error);
       toast.error("Failed to remove student. Please try again.");
+    },
+  });
+}
+
+export function useConfirmPayment(courseId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; name: string }) => confirmPayment(courseId, v.id),
+    onSuccess: (_, v) => {
+      toast.success(`${v.name} is now enrolled`);
+      return qc.invalidateQueries({ queryKey: courseKeys.all });
+    },
+    onError: (error) => {
+      console.error("Error confirming payment:", error);
+      toast.error("Failed to confirm payment. Please try again.");
+      void qc.invalidateQueries({ queryKey: courseKeys.all });
     },
   });
 }

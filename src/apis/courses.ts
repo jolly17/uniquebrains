@@ -43,7 +43,8 @@ export const useCourse = (courseId: string) =>
 export const useEnrollment = (courseId: string, studentId?: string) =>
   useQuery({
     queryKey: courseKeys.enrollment(courseId, studentId),
-    queryFn: async () => !!(await checkEnrollment(courseId, studentId ?? "")),
+    queryFn: (): Promise<{ status: string; enrolled_at: string } | null> =>
+      checkEnrollment(courseId, studentId ?? ""),
     enabled: !!courseId && !!studentId,
   });
 

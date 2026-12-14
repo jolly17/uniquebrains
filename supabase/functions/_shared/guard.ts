@@ -64,6 +64,13 @@ export async function teaches(userId: string, courseId: string) {
   return !!data && data.instructor_id === userId
 }
 
+// paid courses keep their link in a members only table
+export async function meetingLink(courseId: string, publicLink?: string | null) {
+  if (publicLink) return publicLink
+  const { data } = await db.from('course_links').select('meeting_link').eq('course_id', courseId).maybeSingle()
+  return (data?.meeting_link as string | undefined) ?? null
+}
+
 export async function activeStudentEmails(courseId: string, exclude?: string) {
   const { data, error } = await db
     .from('enrollments')
