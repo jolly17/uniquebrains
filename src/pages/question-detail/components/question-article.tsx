@@ -23,6 +23,7 @@ export function QuestionArticle({
   saveTitle,
   onVote,
   onDelete,
+  onRemovePhoto,
 }: {
   q: NonNullable<ReturnType<typeof useQuestion>["data"]>;
   slug: string;
@@ -35,6 +36,8 @@ export function QuestionArticle({
   saveTitle: () => void;
   onVote: () => void;
   onDelete: () => void;
+  // only passed to admins
+  onRemovePhoto?: () => void;
 }) {
   return (
     <article>
@@ -89,6 +92,13 @@ export function QuestionArticle({
         <Button asChild variant="text" className="text-base">
           <a href={reportLink(url)}>Report</a>
         </Button>
+        {q.image_url && onRemovePhoto && (
+          <ConfirmDelete what="photo" onConfirm={onRemovePhoto}>
+            <Button variant="text" className="text-base">
+              Remove photo
+            </Button>
+          </ConfirmDelete>
+        )}
         {isAsker && !editing && (
           <>
             <Button
