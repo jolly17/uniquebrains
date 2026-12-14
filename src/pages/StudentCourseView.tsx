@@ -169,7 +169,11 @@ export default function StudentCourseView() {
                 </div>
               )}
 
-              <SessionList sessions={sessions} joinLink={course.meeting_link} />
+              <SessionList
+                sessions={sessions}
+                courseTitle={course.title}
+                joinLink={course.meeting_link}
+              />
             </CardContent>
           </Card>
         </TabsContent>

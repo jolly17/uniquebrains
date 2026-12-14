@@ -27,7 +27,7 @@ export function ShareMenu({
 }: {
   url: string;
   text: string;
-  type: "question" | "reply";
+  type: "question" | "reply" | "course";
   className?: string;
 }) {
   const track = (method: string) => trackEvent("share", { content_type: type, method });

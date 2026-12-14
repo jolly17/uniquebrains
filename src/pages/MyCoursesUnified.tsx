@@ -3,16 +3,18 @@ import { useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import InstructorDashboard from "./InstructorDashboard";
 import MyCourses from "./MyCourses";
+import SavedItems from "./SavedItems";
 
 const TABS = [
   ["learn", "Learning"],
   ["teach", "Teaching"],
+  ["saved", "Saved"],
 ] as const;
 
-// ?tab=teach shows teaching, anything else is learning
+// ?tab=teach or saved, anything else is learning
 export default function MyCoursesUnified() {
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "teach" ? "teach" : "learn";
+  const tab = TABS.find(([value]) => value === params.get("tab"))?.[0] ?? "learn";
 
   return (
     <Tabs value={tab} onValueChange={(next) => setParams({ tab: next })} className="gap-0">
@@ -34,6 +36,9 @@ export default function MyCoursesUnified() {
       </TabsContent>
       <TabsContent value="teach">
         <InstructorDashboard />
+      </TabsContent>
+      <TabsContent value="saved">
+        <SavedItems />
       </TabsContent>
     </Tabs>
   );

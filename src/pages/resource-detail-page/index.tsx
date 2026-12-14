@@ -6,6 +6,7 @@ import BackButton from "@/components/BackButton";
 import { PageContainer } from "@/components/page";
 import { PageField } from "@/components/page/PageField";
 import ReviewModal from "@/components/ReviewModal";
+import SaveButton from "@/components/SaveButton";
 import StarRating from "@/components/StarRating";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/context/AuthContext";
@@ -76,7 +77,9 @@ export default function ResourceDetailPage() {
           { label: milestone, path: `/care/${milestone}?${back}` },
           { label: resource.name },
         ]}
-      />
+      >
+        <SaveButton resourceId={resource.id} />
+      </PageField>
       <PageContainer narrow className="max-w-4xl">
         <Card variant="panel" className="p-5 sm:p-8 md:p-10">
           {resource.description && (
