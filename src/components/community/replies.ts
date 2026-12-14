@@ -1,6 +1,6 @@
 export type Answer = {
   id: string;
-  author_id: string;
+  public_author_id: string | null;
   content: string;
   is_anonymous: boolean;
   is_best_answer: boolean;

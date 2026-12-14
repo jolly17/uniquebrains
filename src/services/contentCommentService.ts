@@ -8,11 +8,13 @@ export const CONTENT_PAGES = {
 
 type Author = { id: string; first_name: string; last_name: string };
 const AUTHOR = "id, first_name, last_name";
+const COMMENT =
+  "id, content_page, public_user_id, comment_text, is_anonymous, is_approved, created_at, updated_at";
 
 export async function getCommentsByPage(contentPage: string, { limit = 50, offset = 0 } = {}) {
   const { data: comments, error } = await supabase
     .from("content_comments")
-    .select("*")
+    .select(COMMENT)
     .eq("content_page", contentPage)
     .eq("is_approved", true)
     .order("created_at", { ascending: false })
@@ -23,9 +25,7 @@ export async function getCommentsByPage(contentPage: string, { limit = 50, offse
   }
   if (!comments?.length) return [];
 
-  const userIds = [
-    ...new Set(comments.filter((c) => !c.is_anonymous && c.user_id).map((c) => c.user_id)),
-  ];
+  const userIds = [...new Set(comments.flatMap((c) => c.public_user_id ?? []))];
   const authors: Record<string, Author> = {};
   if (userIds.length) {
     const { data } = await supabase.from("profiles").select(AUTHOR).in("id", userIds);
@@ -34,7 +34,7 @@ export async function getCommentsByPage(contentPage: string, { limit = 50, offse
 
   return comments.map((c) => ({
     ...c,
-    profiles: c.user_id ? authors[c.user_id] || null : null,
+    profiles: authors[c.public_user_id] || null,
   }));
 }
 
@@ -63,7 +63,7 @@ export async function createComment(
       comment_text: commentText.trim(),
       is_anonymous: isAnonymous,
     })
-    .select("*")
+    .select(COMMENT)
     .single();
   if (error) {
     console.error("Error creating comment:", error);
@@ -84,11 +84,7 @@ export async function createComment(
 
 export async function deleteComment(commentId: string, userId: string) {
   if (!userId) throw new Error("You must be logged in to delete a comment");
-  const { error } = await supabase
-    .from("content_comments")
-    .delete()
-    .eq("id", commentId)
-    .eq("user_id", userId);
+  const { error } = await supabase.from("content_comments").delete().eq("id", commentId);
   if (error) {
     console.error("Error deleting comment:", error);
     throw new Error("Failed to delete comment");

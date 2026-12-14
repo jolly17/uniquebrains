@@ -10,6 +10,7 @@ import {
   useUpdateAnswer,
   useVote,
 } from "@/apis/community";
+import { useIsMine } from "@/apis/myPosts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -27,7 +28,7 @@ import { ShareMenu } from "./ShareMenu";
 
 type Shared = {
   questionId: string;
-  askerId: string;
+  isAsker: boolean;
   // false until the migration has run, hides the reply button
   canNest: boolean;
   requireLogin: () => void;
@@ -46,7 +47,7 @@ export function ReplyTree({ nodes, ...shared }: { nodes: TreeNode[] } & Shared) 
 function ReplyNode({
   node,
   questionId,
-  askerId,
+  isAsker,
   canNest,
   requireLogin,
 }: { node: TreeNode } & Shared) {
@@ -62,7 +63,7 @@ function ReplyNode({
   const best = useMarkBest();
   const removePhoto = useRemoveAnswerImage();
 
-  const mine = user?.id === node.author_id;
+  const mine = useIsMine()(node.public_author_id, node.id);
   const hidden = countAll(node);
   const url = `${window.location.origin}${window.location.pathname}#reply-${node.id}`;
   const fail = (msg: string) => ({ onError: () => toast.error(msg) });
@@ -181,7 +182,7 @@ function ReplyNode({
             <Action asLink href={reportLink(url)}>
               Report
             </Action>
-            {user?.id === askerId && !node.is_best_answer && (
+            {isAsker && !node.is_best_answer && (
               <Action
                 onClick={() =>
                   best.mutate({ questionId, answerId: node.id }, fail("Failed to mark best answer"))
@@ -229,7 +230,7 @@ function ReplyNode({
             <ReplyTree
               nodes={node.children}
               questionId={questionId}
-              askerId={askerId}
+              isAsker={isAsker}
               canNest={canNest}
               requireLogin={requireLogin}
             />

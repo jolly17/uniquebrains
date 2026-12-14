@@ -15,6 +15,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useNext } from "@/hooks/useNext";
 import { supabase } from "@/lib/supabase";
 import { onboardingSchema, type OnboardingValues } from "@/schema/profile";
+import { getOwnProfile } from "@/services/profileService";
 
 const OPTIONS = [
   { value: "none", label: "None / Neurotypical" },
@@ -53,26 +54,21 @@ export default function Onboarding() {
 
   useEffect(() => {
     if (!userId) return console.error("No user ID available for onboarding");
-    supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", userId)
-      .single()
-      .then(({ data, error }) => {
-        if (error) return console.error("Error fetching profile:", error);
-        if (data)
-          reset(
-            {
-              firstName: data.first_name || "",
-              lastName: data.last_name || "",
-              neurodiversityProfile: data.neurodiversity_profile || [],
-              bio: data.bio || "",
-              otherNeurodiversity: "",
-            },
-            // don't clobber anything typed before the fetch came back
-            { keepDirtyValues: true },
-          );
-      });
+    getOwnProfile(userId).then(({ data, error }) => {
+      if (error) return console.error("Error fetching profile:", error);
+      if (data)
+        reset(
+          {
+            firstName: data.first_name || "",
+            lastName: data.last_name || "",
+            neurodiversityProfile: data.neurodiversity_profile || [],
+            bio: data.bio || "",
+            otherNeurodiversity: "",
+          },
+          // don't clobber anything typed before the fetch came back
+          { keepDirtyValues: true },
+        );
+    });
   }, [userId, reset]);
 
   // remembered so skipping doesn't bring them back here next sign in

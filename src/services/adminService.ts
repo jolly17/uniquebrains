@@ -8,7 +8,11 @@ const nameOf = (p: NameParts, fallback = "Unknown") =>
 const now = () => new Date().toISOString();
 
 async function list(table: string, select: string, what: string, filter?: [string, string]) {
-  let query = supabase.from(table).select(select);
+  // private columns only come through the rpc
+  let query =
+    table === "profiles"
+      ? supabase.rpc("profile_details").select(select)
+      : supabase.from(table).select(select);
   if (filter) query = query.eq(...filter);
   const { data, error } = await query.order(table === "sessions" ? "session_date" : "created_at", {
     ascending: false,
@@ -26,7 +30,7 @@ async function patch(table: string, id: string, updates: Row, what: string) {
     .from(table)
     .update({ ...updates, updated_at: now() })
     .eq("id", id)
-    .select()
+    .select(table === "profiles" ? "id" : "*")
     .single();
   if (error) {
     console.error(`Error updating ${what}:`, error);
@@ -35,10 +39,17 @@ async function patch(table: string, id: string, updates: Row, what: string) {
   return data;
 }
 
+async function profilesById(ids: string[]) {
+  const { data, error } = await supabase.rpc("profile_details", { ids: [...new Set(ids)] });
+  if (error) throw new Error(`Failed to fetch profiles: ${error.message}`);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return new Map((data as any[]).map((p) => [p.id, p]));
+}
+
 export async function fetchAllCourses() {
   const courses = await list(
     "courses",
-    "*, profiles!instructor_id(id, first_name, last_name, email), enrollments(count)",
+    "*, profiles!instructor_id(id, first_name, last_name), enrollments(count)",
     "courses",
   );
   // display_order wins when the column exists, newest first otherwise
@@ -49,10 +60,11 @@ export async function fetchAllCourses() {
       return byOrder || +new Date(b.created_at) - +new Date(a.created_at);
     });
   }
+  const instructors = await profilesById(courses.map((c) => c.instructor_id));
   return courses.map((c) => ({
     ...c,
     instructor_name: nameOf(c.profiles),
-    instructor_email: c.profiles?.email || "",
+    instructor_email: instructors.get(c.instructor_id)?.email || "",
     enrollment_count: c.enrollments?.[0]?.count || 0,
   }));
 }
@@ -157,25 +169,29 @@ export async function deleteSession(sessionId: string) {
 export async function fetchCourseEnrollments() {
   const rows = await list(
     "enrollments",
-    "*, profiles!student_id(id, first_name, last_name, email, age, grade_level, neurodiversity_profile, other_needs, interests), courses(id, title, profiles!instructor_id(first_name, last_name))",
+    "*, courses(id, title, profiles!instructor_id(first_name, last_name))",
     "enrollments",
   );
-  return rows.map((e) => ({
-    id: e.id,
-    course_id: e.course_id,
-    student_id: e.student_id,
-    status: e.status,
-    created_at: e.created_at,
-    course_title: e.courses?.title || "Unknown Course",
-    instructor_name: nameOf(e.courses?.profiles),
-    student_name: nameOf(e.profiles),
-    student_email: e.profiles?.email || "",
-    age: e.profiles?.age,
-    grade_level: e.profiles?.grade_level,
-    neurodiversity_profile: e.profiles?.neurodiversity_profile || [],
-    other_needs: e.profiles?.other_needs,
-    interests: e.profiles?.interests || [],
-  }));
+  const students = await profilesById(rows.map((e) => e.student_id));
+  return rows.map((e) => {
+    const p = students.get(e.student_id);
+    return {
+      id: e.id,
+      course_id: e.course_id,
+      student_id: e.student_id,
+      status: e.status,
+      created_at: e.created_at,
+      course_title: e.courses?.title || "Unknown Course",
+      instructor_name: nameOf(e.courses?.profiles),
+      student_name: nameOf(p),
+      student_email: p?.email || "",
+      age: p?.age,
+      grade_level: p?.grade_level,
+      neurodiversity_profile: p?.neurodiversity_profile || [],
+      other_needs: p?.other_needs,
+      interests: p?.interests || [],
+    };
+  });
 }
 
 export async function sendBulkEmailToStudents(email: Row) {
@@ -267,12 +283,12 @@ export async function fetchRecentActivities() {
     recent("profiles", "id, first_name, last_name, role, created_at", "users"),
     recent(
       "questions",
-      "id, title, created_at, is_anonymous, profiles!author_id(first_name, last_name), topics(name)",
+      "id, title, created_at, is_anonymous, profiles!public_author_id(first_name, last_name), topics(name)",
       "questions",
     ),
     recent(
       "answers",
-      "id, created_at, is_anonymous, profiles!author_id(first_name, last_name), questions(title)",
+      "id, created_at, is_anonymous, profiles!public_author_id(first_name, last_name), questions(title)",
       "answers",
     ),
     recent(

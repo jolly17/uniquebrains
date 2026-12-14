@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { safeNext } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
+import { getOwnProfile } from "@/services/profileService";
 import { trackEvent } from "@/utils/analytics";
 
 type Metadata = {
@@ -113,7 +114,7 @@ export function AuthCallback() {
         let profile: Profile | null = null;
         let profileError: unknown = null;
         try {
-          const res = await supabase.from("profiles").select("*").eq("id", uid).single();
+          const res = await getOwnProfile(uid);
           profile = res.data;
           profileError = res.error;
         } catch (err) {
@@ -124,19 +125,16 @@ export function AuthCallback() {
           // first OAuth sign in, make their profile
           try {
             const [firstName, lastName] = splitName(meta);
-            const { data: inserted, error: insertError } = await supabase
-              .from("profiles")
-              .insert({
-                id: uid,
-                email: session.user.email,
-                first_name: firstName,
-                last_name: lastName,
-                role,
-                avatar_url: meta.avatar_url || meta.picture || null,
-                neurodiversity_profile: [],
-                expertise: [],
-              })
-              .select();
+            const { error: insertError } = await supabase.from("profiles").insert({
+              id: uid,
+              email: session.user.email,
+              first_name: firstName,
+              last_name: lastName,
+              role,
+              avatar_url: meta.avatar_url || meta.picture || null,
+              neurodiversity_profile: [],
+              expertise: [],
+            });
 
             if (!insertError) {
               navigate(onboarding, {
@@ -146,17 +144,12 @@ export function AuthCallback() {
               return;
             }
             if (insertError.code === "23505") {
-              const { data: existing } = await supabase
-                .from("profiles")
-                .select("*")
-                .eq("id", uid)
-                .single();
+              const { data: existing } = await getOwnProfile(uid);
               // another tab created it first, use it as is
               profile = existing;
             } else {
               console.error("Error creating profile:", insertError);
             }
-            if (!profile) profile = inserted?.[0] ?? null;
           } catch (err) {
             console.error("Insert error:", err);
           }

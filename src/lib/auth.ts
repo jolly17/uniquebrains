@@ -1,7 +1,7 @@
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
 import { supabase } from "@/lib/supabase";
-import type { Profile } from "@/types/profile";
+import { getOwnProfile } from "@/services/profileService";
 
 // these helpers never throw, they hand back { error } like supabase does
 type Failure = { message: string };
@@ -105,11 +105,7 @@ export async function signIn(email: string, password: string) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { ...none, error };
 
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", data.user.id)
-      .single<Profile>();
+    const { data: profile, error: profileError } = await getOwnProfile(data.user.id);
     if (profileError) {
       console.error("Error fetching profile:", profileError);
       return {
@@ -180,11 +176,7 @@ export async function getCurrentUserProfile() {
     } = await supabase.auth.getUser();
     if (userError || !user) return { profile: null, error: userError || fail("Not authenticated") };
 
-    const { data: profile, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .single<Profile>();
+    const { data: profile, error } = await getOwnProfile(user.id);
     if (error) return { profile: null, error };
     return { profile, error: null };
   } catch (err) {
