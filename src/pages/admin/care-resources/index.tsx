@@ -63,7 +63,7 @@ export default function AdminCareResources() {
               <FileSpreadsheet aria-hidden="true" className="size-5" />
               Instructions
             </h3>
-            <ol className="mt-4 mr-0 mb-6 ml-6 p-0 text-muted-foreground [&>li]:mb-2">
+            <ol className="mt-4 mr-0 mb-6 ml-6 list-decimal p-0 text-muted-foreground [&>li]:mb-2">
               <li>Download the CSV template below</li>
               <li>Fill in resource details (coordinates will be auto-generated from addresses)</li>
               <li>Upload the completed file</li>

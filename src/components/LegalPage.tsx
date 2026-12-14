@@ -30,4 +30,4 @@ export default function LegalPage({ title, updated, children }: Props) {
 }
 
 const PROSE =
-  "break-words [&_a]:font-bold [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-8 [&_h2]:mb-4 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-6 [&_h3]:mb-3 [&_h3]:text-xl [&_h3]:font-bold [&_li]:mb-2 [&_li]:leading-relaxed [&_li]:text-muted-foreground [&_p]:mb-4 [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_section]:mb-10 [&_ul]:mb-4 [&_ul]:ml-6 [&_section:first-child_h2]:mt-0";
+  "break-words [&_a]:font-bold [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-8 [&_h2]:mb-4 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-6 [&_h3]:mb-3 [&_h3]:text-xl [&_h3]:font-bold [&_li]:mb-2 [&_li]:leading-relaxed [&_li]:text-muted-foreground [&_p]:mb-4 [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_section]:mb-10 [&_ul]:mb-4 [&_ul]:ml-6 [&_ul]:list-disc [&_section:first-child_h2]:mt-0";

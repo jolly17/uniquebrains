@@ -339,6 +339,11 @@
     padding: 0;
     box-sizing: border-box;
   }
+  /* no preflight, so markers would hang into the zeroed padding. lists that want them say list-disc */
+  ul,
+  ol {
+    list-style: none;
+  }
 }
 html {
   scroll-behavior: smooth;
