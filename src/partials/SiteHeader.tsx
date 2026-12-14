@@ -29,7 +29,7 @@ export function BrandLink() {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="UniqueBrains home">
       <img src="/Uniquebrains-mascot.png" alt="" className="h-11 w-auto" />
-      <img src="/uniquebrains-wordmark.png" alt="UniqueBrains" className="h-6 w-auto" />
+      <img src="/uniquebrains-wordmark.png" alt="UniqueBrains" className="h-6 w-auto xl:h-5" />
     </Link>
   );
 }
@@ -95,10 +95,10 @@ export function SiteHeader() {
     <header className="sticky top-0 z-50 bg-background">
       <BenefitsBanner signedIn={!!user} />
 
-      <div className="mx-auto flex max-w-page items-center gap-6 px-6 py-3 md:px-12">
+      <div className="mx-auto flex max-w-page items-center gap-6 px-6 py-3 md:px-12 xl:gap-4">
         <BrandLink />
 
-        <nav aria-label="Main" className="hidden flex-1 items-center gap-5 xl:flex">
+        <nav aria-label="Main" className="hidden flex-1 items-center gap-4 xl:flex">
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} className={navLink}>
               {l.label}
