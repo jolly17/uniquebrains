@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import * as XLSX from "xlsx";
+import { readSheet } from "read-excel-file/browser";
 
 import { getValidMilestoneIds } from "@/data/milestones";
 import { geocodeAddress } from "@/lib/geocoding";
@@ -139,8 +139,8 @@ function validateRow(row: Row) {
 function parseFile(file: File) {
   const extension = file.name.split(".").pop()?.toLowerCase();
   if (extension === "csv") return parseCSV(file);
-  if (extension === "xlsx" || extension === "xls") return parseExcel(file);
-  throw new Error("Unsupported file format. Please upload CSV or Excel (.xlsx, .xls) file.");
+  if (extension === "xlsx") return parseExcel(file);
+  throw new Error("Unsupported file format. Please upload CSV or Excel (.xlsx) file.");
 }
 
 function parseCSV(file: File) {
@@ -170,22 +170,13 @@ function parseCSV(file: File) {
 }
 
 async function parseExcel(file: File) {
-  let data: ArrayBuffer;
   try {
-    data = await file.arrayBuffer();
-  } catch {
-    throw new Error("Failed to read Excel file");
-  }
-  try {
-    const workbook = XLSX.read(new Uint8Array(data), { type: "array" });
-    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json<Record<string, string>>(sheet, {
-      raw: false,
-      defval: "",
-    });
-    return rows.map((row) =>
-      Object.fromEntries(Object.entries(row).map(([k, v]) => [k.trim().toLowerCase(), v])),
-    );
+    // first sheet, first row is the header
+    const [header = [], ...rows] = await readSheet(file);
+    const keys = header.map((h) => String(h ?? "").trim().toLowerCase());
+    return rows
+      .filter((row) => row.some((v) => v !== null))
+      .map((row): Row => Object.fromEntries(keys.map((k, i) => [k, String(row[i] ?? "")])));
   } catch (error) {
     throw new Error(`Failed to parse Excel: ${(error as Error).message}`, { cause: error });
   }
