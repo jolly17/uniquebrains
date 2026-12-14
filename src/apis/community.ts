@@ -13,11 +13,13 @@ import {
   getTopicBySlug,
   listQuestions,
   markBestAnswer,
+  removeAnswerImage,
   updateAnswer,
   updateQuestion,
-  uploadQuestionImage,
   voteAnswer,
   voteQuestion,
+  withImage,
+  type AnswerInput,
   type QuestionSort,
 } from "@/services/communityService";
 import { trackEvent } from "@/utils/analytics";
@@ -72,20 +74,14 @@ type NewQuestion = {
   author_id: string;
   title: string;
   is_anonymous: boolean;
-  image_url?: string | null;
   imageFile?: File | null;
 };
 
-export const useUploadQuestionImage = () =>
-  useMutation({
-    mutationFn: ({ userId, file }: { userId: string; file: File }) =>
-      uploadQuestionImage(userId, file),
-  });
-
 export const useCreateQuestion = () =>
-  useWrite(async ({ imageFile, image_url = null, ...question }: NewQuestion) => {
-    if (imageFile) image_url = await uploadQuestionImage(question.author_id, imageFile);
-    const created = await createQuestion({ ...question, image_url });
+  useWrite(async ({ imageFile, ...question }: NewQuestion) => {
+    const created = await withImage(imageFile, (image_url) =>
+      createQuestion({ ...question, image_url }),
+    );
     trackEvent("question_asked");
     return created;
   });
@@ -98,8 +94,10 @@ export const useUpdateQuestion = () =>
 export const useDeleteQuestion = () => useWrite(deleteQuestion);
 
 export const useCreateAnswer = () =>
-  useWrite(async (answer: Parameters<typeof createAnswer>[0]) => {
-    const created = await createAnswer(answer);
+  useWrite(async ({ imageFile, ...answer }: AnswerInput & { imageFile?: File | null }) => {
+    const created = await withImage(imageFile, (image_url) =>
+      createAnswer({ ...answer, image_url }),
+    );
     trackEvent("answer_posted");
     return created;
   });
@@ -108,6 +106,9 @@ export const useUpdateAnswer = () =>
   useWrite(({ id, content }: { id: string; content: string }) => updateAnswer(id, { content }));
 
 export const useDeleteAnswer = () => useWrite(deleteAnswer);
+
+export const useRemoveAnswerImage = () =>
+  useWrite(({ id, url }: { id: string; url: string }) => removeAnswerImage(id, url));
 
 export const useMarkBest = () =>
   useWrite(({ questionId, answerId }: { questionId: string; answerId: string }) =>

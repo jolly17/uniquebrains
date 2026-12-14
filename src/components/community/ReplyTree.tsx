@@ -6,6 +6,7 @@ import {
   useCreateAnswer,
   useDeleteAnswer,
   useMarkBest,
+  useRemoveAnswerImage,
   useUpdateAnswer,
   useVote,
 } from "@/apis/community";
@@ -14,10 +15,12 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
+import type { ReplyValues } from "@/schema/community";
 import { formatLinksInText } from "@/utils/linkFormatter";
 
 import { ConfirmDelete } from "./ConfirmDelete";
 import { authorName, timeAgo } from "./format";
+import { PostPhoto } from "./PostPhoto";
 import { countAll, reportLink, type TreeNode } from "./replies";
 import { ReplyForm } from "./ReplyForm";
 import { ShareMenu } from "./ShareMenu";
@@ -47,7 +50,7 @@ function ReplyNode({
   canNest,
   requireLogin,
 }: { node: TreeNode } & Shared) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [open, setOpen] = useState(true);
   const [replying, setReplying] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -57,13 +60,14 @@ function ReplyNode({
   const update = useUpdateAnswer();
   const remove = useDeleteAnswer();
   const best = useMarkBest();
+  const removePhoto = useRemoveAnswerImage();
 
   const mine = user?.id === node.author_id;
   const hidden = countAll(node);
   const url = `${window.location.origin}${window.location.pathname}#reply-${node.id}`;
   const fail = (msg: string) => ({ onError: () => toast.error(msg) });
 
-  const reply = (content: string, anonymous: boolean, reset: () => void) => {
+  const reply = ({ content, anonymous, image }: ReplyValues, reset: () => void) => {
     if (!user) return requireLogin();
     create.mutate(
       {
@@ -72,6 +76,7 @@ function ReplyNode({
         content,
         is_anonymous: anonymous,
         parent_id: node.id,
+        imageFile: image,
       },
       { onSuccess: () => (reset(), setReplying(false)), ...fail("Failed to post reply") },
     );
@@ -150,6 +155,13 @@ function ReplyNode({
             </p>
           )}
 
+          {node.image_url && (
+            <PostPhoto
+              src={node.image_url}
+              alt={`Photo added by ${authorName(node.is_anonymous, node.profiles)}`}
+            />
+          )}
+
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base">
             {canNest && (
               <Action onClick={() => (user ? setReplying((r) => !r) : requireLogin())}>
@@ -188,6 +200,19 @@ function ReplyNode({
                   <Action>Delete</Action>
                 </ConfirmDelete>
               </>
+            )}
+            {profile?.role === "admin" && node.image_url && (
+              <ConfirmDelete
+                what="photo"
+                onConfirm={() =>
+                  removePhoto.mutate(
+                    { id: node.id, url: node.image_url! },
+                    fail("Failed to remove photo"),
+                  )
+                }
+              >
+                <Action>Remove photo</Action>
+              </ConfirmDelete>
             )}
           </div>
 

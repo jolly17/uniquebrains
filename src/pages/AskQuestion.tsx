@@ -1,12 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { useCreateQuestion, useTopic, useUploadQuestionImage } from "@/apis/community";
+import { useCreateQuestion, useTopic } from "@/apis/community";
+import { PhotoPicker } from "@/components/community/PhotoPicker";
 import CommunityForm from "@/components/CommunityForm";
-import { toast } from "sonner";
-
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -18,7 +17,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
@@ -41,51 +39,27 @@ export default function AskQuestion() {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { data: topic, isError, isPending } = useTopic(slug);
-  const upload = useUploadQuestionImage();
   const create = useCreateQuestion();
-  const uploading = upload.isPending;
-  const submitting = uploading || create.isPending;
   const form = useForm<QuestionValues>({
     resolver: zodResolver(questionSchema),
     defaultValues: { title: "", anonymous: false, image: null },
   });
   const title = useWatch({ control: form.control, name: "title" });
-  const [preview, setPreview] = useState<string | null>(null);
-  const imageInput = useRef<HTMLInputElement>(null);
-
   useEffect(() => {
     if (authLoading || user) return;
     navigate("/login", { state: { from: `/community/${slug}/ask` } });
   }, [slug, user, authLoading, navigate]);
 
-  const pickImage = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) return void toast.error("Please select an image file");
-    if (file.size > 5 * 1024 * 1024) return void toast.error("Image size must be less than 5MB");
-    form.setValue("image", file);
-    const reader = new FileReader();
-    reader.onloadend = () => setPreview(reader.result as string);
-    reader.readAsDataURL(file);
-  };
-
-  const removeImage = () => {
-    form.setValue("image", null);
-    setPreview(null);
-  };
-
   const submit = async ({ title, anonymous, image }: QuestionValues) => {
-    upload.reset();
     create.reset();
     if (!user || !topic) return;
 
     try {
-      const image_url = image ? await upload.mutateAsync({ userId: user.id, file: image }) : null;
       const question = await create.mutateAsync({
         topic_id: topic.id,
         author_id: user.id,
         title,
-        image_url,
+        imageFile: image,
         is_anonymous: anonymous,
       });
       navigate(`/community/${slug}/question/${question.id}`);
@@ -94,8 +68,7 @@ export default function AskQuestion() {
     }
   };
 
-  const error =
-    upload.isError || create.isError ? "Failed to create question. Please try again." : "";
+  const error = create.isError ? "Failed to create question. Please try again." : "";
 
   if (authLoading || !user || isPending) {
     return (
@@ -142,8 +115,8 @@ export default function AskQuestion() {
         error={error}
         onSubmit={form.handleSubmit(submit)}
         cancelTo={`/community/${slug}`}
-        submitLabel={uploading ? "Uploading image..." : submitting ? "Posting..." : "Post question"}
-        isSubmitting={submitting}
+        submitLabel={create.isPending ? "Posting..." : "Post question"}
+        isSubmitting={create.isPending}
       >
         <FormField
           control={form.control}
@@ -190,42 +163,16 @@ export default function AskQuestion() {
           )}
         />
 
-        <div className="mt-5 flex flex-col items-start gap-2">
-          <Label htmlFor="image">Add image (optional)</Label>
-          <input
-            ref={imageInput}
-            type="file"
-            id="image"
-            accept="image/*"
-            onChange={pickImage}
-            hidden
-          />
-          <Button type="button" variant="outline" onClick={() => imageInput.current?.click()}>
-            📷 Choose image
-          </Button>
-          <p className="text-sm text-muted-foreground">
-            Upload an image to help illustrate your question (max 5MB)
-          </p>
-
-          {preview && (
-            <div className="relative my-4 w-full">
-              <img
-                src={preview}
-                alt="Preview"
-                className="max-h-[300px] w-full max-w-full rounded-2xl border border-border object-cover"
-              />
-              <Button
-                type="button"
-                onClick={removeImage}
-                variant="destructive"
-                size="sm"
-                className="absolute top-2 right-2"
-              >
-                Remove image
-              </Button>
-            </div>
+        <FormField
+          control={form.control}
+          name="image"
+          render={({ field }) => (
+            <FormItem className="mt-5">
+              <PhotoPicker value={field.value} onChange={field.onChange} />
+              <FormMessage />
+            </FormItem>
           )}
-        </div>
+        />
       </CommunityForm>
     </Form>
   );
