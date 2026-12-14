@@ -64,7 +64,9 @@ export function SiteHeader() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="secondary" size="pill" className="min-w-24 border-2 border-edge">
-          {profile?.first_name || profile?.full_name?.split(" ")[0] || "Account"}
+          <span className="max-w-28 truncate">
+            {profile?.first_name || profile?.full_name?.split(" ")[0] || "Account"}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -93,10 +95,10 @@ export function SiteHeader() {
     <header className="sticky top-0 z-50 bg-background">
       <BenefitsBanner signedIn={!!user} />
 
-      <div className="mx-auto flex max-w-page items-center gap-6 px-6 py-3 md:px-12 xl:gap-8">
+      <div className="mx-auto flex max-w-page items-center gap-6 px-6 py-3 md:px-12">
         <BrandLink />
 
-        <nav aria-label="Main" className="hidden flex-1 items-center gap-5 xl:flex xl:gap-6">
+        <nav aria-label="Main" className="hidden flex-1 items-center gap-5 xl:flex">
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} className={navLink}>
               {l.label}

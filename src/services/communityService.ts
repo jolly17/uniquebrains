@@ -14,10 +14,12 @@ export async function getAllTopics() {
   const { data, error } = await supabase
     .from("topics")
     .select(`*, ${CREATOR}, questions:questions(count)`)
-    .order("is_featured", { ascending: false })
-    .order("question_count", { ascending: false });
+    .order("is_featured", { ascending: false });
   if (error) throw error;
-  return data.map((t) => ({ ...t, question_count: t.questions?.[0]?.count || 0 }));
+  // busiest first within featured and not
+  return data
+    .map((t) => ({ ...t, question_count: t.questions?.[0]?.count || 0 }))
+    .sort((a, b) => b.is_featured - a.is_featured || b.question_count - a.question_count);
 }
 
 export async function getTopicBySlug(slug: string) {
@@ -93,15 +95,8 @@ export async function getQuestionById(questionId: string) {
 }
 
 export async function countQuestionView(questionId: string) {
-  const { data } = await supabase
-    .from("questions")
-    .select("view_count")
-    .eq("id", questionId)
-    .single();
-  await supabase
-    .from("questions")
-    .update({ view_count: (data?.view_count || 0) + 1 })
-    .eq("id", questionId);
+  const { error } = await supabase.rpc("count_question_view", { question: questionId });
+  if (error) console.error("Failed to count view:", error);
   return true;
 }
 
@@ -115,14 +110,6 @@ export async function uploadQuestionImage(userId: string, file: File) {
 export async function createQuestion(question: Row & { topic_id: string }) {
   const { data, error } = await supabase.from("questions").insert([question]).select().single();
   if (error) throw error;
-  const { error: countError } = await supabase.rpc("increment", {
-    table_name: "topics",
-    row_id: question.topic_id,
-    column_name: "question_count",
-  });
-  if (countError) {
-    console.error("Question created, but topic count could not be updated:", countError);
-  }
   return data;
 }
 
@@ -138,25 +125,8 @@ export async function updateQuestion(questionId: string, updates: Row) {
 }
 
 export async function deleteQuestion(questionId: string) {
-  const { data: question } = await supabase
-    .from("questions")
-    .select("topic_id")
-    .eq("id", questionId)
-    .single();
   const { error } = await supabase.from("questions").delete().eq("id", questionId);
   if (error) throw error;
-
-  if (question?.topic_id) {
-    const { data: topic } = await supabase
-      .from("topics")
-      .select("question_count")
-      .eq("id", question.topic_id)
-      .single();
-    await supabase
-      .from("topics")
-      .update({ question_count: Math.max(0, (topic?.question_count || 0) - 1) })
-      .eq("id", question.topic_id);
-  }
 }
 
 // answers
@@ -184,16 +154,6 @@ export async function createAnswer(answer: AnswerInput) {
   const { data, error } = await supabase.from("answers").insert([answer]).select().single();
   if (error) throw error;
 
-  const { data: question } = await supabase
-    .from("questions")
-    .select("answer_count")
-    .eq("id", answer.question_id)
-    .single();
-  await supabase
-    .from("questions")
-    .update({ answer_count: (question?.answer_count || 0) + 1, is_answered: true })
-    .eq("id", answer.question_id);
-
   // the function works out whether the asker gets an email
   callFunction("send-answer-notification-email", { answerId: data.id }).catch((err) =>
     console.error("Failed to send answer notification email:", err),
@@ -217,17 +177,15 @@ export async function deleteAnswer(answerId: string) {
   if (error) throw error;
 }
 
+// a db trigger moves the badge on the answers
 export async function markBestAnswer(questionId: string, answerId: string) {
-  await supabase.from("answers").update({ is_best_answer: false }).eq("question_id", questionId);
-  const { data, error } = await supabase
-    .from("answers")
-    .update({ is_best_answer: true })
-    .eq("id", answerId)
+  const { error } = await supabase
+    .from("questions")
+    .update({ best_answer_id: answerId })
+    .eq("id", questionId)
     .select()
     .single();
   if (error) throw error;
-  await supabase.from("questions").update({ best_answer_id: answerId }).eq("id", questionId);
-  return data;
 }
 
 // votes: same button again removes the vote, the other button flips it

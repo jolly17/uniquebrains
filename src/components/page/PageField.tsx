@@ -49,7 +49,7 @@ export function PageField({
       <div className="relative mx-auto max-w-page px-6 py-12 md:px-12 md:py-16">
         {breadcrumbs.length > 0 && (
           <Breadcrumb className="mb-6">
-            <BreadcrumbList className="m-0 list-none gap-y-2 p-0 text-base leading-relaxed text-foreground">
+            <BreadcrumbList className="gap-y-2 text-base leading-relaxed text-foreground">
               {breadcrumbs.map((b, i) => {
                 const isLast = i === breadcrumbs.length - 1;
                 return (
