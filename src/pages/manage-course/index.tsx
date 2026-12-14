@@ -3,10 +3,11 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useCourse } from "@/apis/courses";
 import { useCourseEnrollments, useCourseSessions } from "@/apis/teaching";
 import BackButton from "@/components/BackButton";
-import ComingSoonBanner from "@/components/ComingSoonBanner";
 import CourseTabs from "@/components/CourseTabs";
 import { StatGrid } from "@/components/Dashboard";
+import { InstructorHomework } from "@/components/homework/instructor-homework";
 import { PageContainer, PageDescription, PageHeader, PageTitle } from "@/components/page";
+import { InstructorResources } from "@/components/resources/instructor-resources";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import CourseChat from "@/pages/course-chat";
@@ -78,16 +79,8 @@ export default function ManageCourse() {
         {tab === "details" && <DetailsTab course={course} />}
         {tab === "sessions" && <ManageSessions />}
         {tab === "students" && <CourseStudents course={course} />}
-        {tab === "homework" && (
-          <div className="py-4">
-            <ComingSoonBanner featureName="homework assignments" />
-          </div>
-        )}
-        {tab === "resources" && (
-          <div className="py-4">
-            <ComingSoonBanner featureName="course resources" />
-          </div>
-        )}
+        {tab === "homework" && <InstructorHomework courseId={courseId} />}
+        {tab === "resources" && <InstructorResources courseId={courseId} />}
         {tab === "chat" && <CourseChat course={course} />}
       </div>
     </PageContainer>
