@@ -30,8 +30,8 @@ export default function AdminCareResources() {
 
   const pick = (f: File) => {
     const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
-    if (!["csv", "xlsx", "xls"].includes(ext)) {
-      toast.warning("Please upload a CSV or Excel file (.csv, .xlsx, .xls)");
+    if (!["csv", "xlsx"].includes(ext)) {
+      toast.warning("Please upload a CSV or Excel file (.csv, .xlsx)");
       return;
     }
     setFile(f);

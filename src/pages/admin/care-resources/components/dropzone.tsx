@@ -60,7 +60,7 @@ export function Dropzone({
       <input
         ref={inputRef}
         type="file"
-        accept=".csv,.xlsx,.xls"
+        accept=".csv,.xlsx"
         disabled={uploading}
         onChange={(e) => e.target.files?.[0] && onPick(e.target.files[0])}
         className="hidden"
@@ -79,7 +79,7 @@ export function Dropzone({
           <Upload aria-hidden="true" className="mb-2 size-10 text-primary" />
           <p>Drag & drop your CSV or Excel file here</p>
           <p className="text-sm">or click to browse</p>
-          <p className="text-sm">Supports: .csv, .xlsx, .xls</p>
+          <p className="text-sm">Supports: .csv, .xlsx</p>
         </div>
       )}
     </div>

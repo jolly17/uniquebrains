@@ -6,7 +6,7 @@ Admins can upload multiple care resources at once using CSV or Excel files. The 
 
 ## Features
 
-- ✅ Upload CSV or Excel (.xlsx, .xls) files
+- ✅ Upload CSV or Excel (.xlsx) files
 - ✅ Automatic address geocoding (no manual coordinates needed)
 - ✅ Batch processing with progress tracking
 - ✅ Detailed error reporting with row numbers
@@ -197,7 +197,7 @@ Bulk upload uses:
 ## Troubleshooting
 
 **Upload Stuck at 0%**
-- Check file format (CSV or .xlsx/.xls)
+- Check file format (CSV or .xlsx)
 - Verify file has header row
 - Ensure file is not empty
 
