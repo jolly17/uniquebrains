@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 
+import { PhotoPicker } from "@/components/community/PhotoPicker";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -28,17 +29,16 @@ export function ReplyForm({
   submitLabel?: string;
   rows?: number;
   pending?: boolean;
-  onSubmit: (content: string, anonymous: boolean, reset: () => void) => void;
+  onSubmit: (values: ReplyValues, reset: () => void) => void;
   onCancel?: () => void;
 }) {
   const form = useForm<ReplyValues>({
     resolver: zodResolver(replySchema),
-    defaultValues: { content: "", anonymous: false },
+    defaultValues: { content: "", anonymous: false, image: null },
   });
   const content = useWatch({ control: form.control, name: "content" });
 
-  const submit = ({ content, anonymous }: ReplyValues) =>
-    onSubmit(content, anonymous, () => form.reset());
+  const submit = (values: ReplyValues) => onSubmit(values, () => form.reset());
 
   return (
     <Form {...form}>
@@ -58,6 +58,16 @@ export function ReplyForm({
                   className="bg-card text-base md:text-base"
                 />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="image"
+          render={({ field }) => (
+            <FormItem>
+              <PhotoPicker value={field.value} onChange={field.onChange} />
               <FormMessage />
             </FormItem>
           )}

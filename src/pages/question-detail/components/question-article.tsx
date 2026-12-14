@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { type useQuestion } from "@/apis/community";
 import { ConfirmDelete } from "@/components/community/ConfirmDelete";
 import { authorName, timeAgo } from "@/components/community/format";
+import { PostPhoto } from "@/components/community/PostPhoto";
 import { reportLink } from "@/components/community/replies";
 import { ShareMenu } from "@/components/community/ShareMenu";
 import { Button } from "@/components/ui/button";
@@ -72,11 +73,12 @@ export function QuestionArticle({
       </div>
 
       {q.image_url && (
-        <img
-          src={q.image_url}
-          alt="Question media"
-          className="mt-5 max-w-full rounded-2xl border-2 border-edge"
-        />
+        <div className="mt-5">
+          <PostPhoto
+            src={q.image_url}
+            alt={`Photo added by ${authorName(q.is_anonymous, q.profiles)}`}
+          />
+        </div>
       )}
 
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-base">

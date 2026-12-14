@@ -6,6 +6,7 @@ export type Answer = {
   is_best_answer: boolean;
   created_at: string;
   vote_count: number;
+  image_url?: string | null;
   // only there once the answer_replies migration has run
   parent_id?: string | null;
   profiles?: { first_name?: string; last_name?: string } | null;

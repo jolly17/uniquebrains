@@ -17,6 +17,7 @@ import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
+import type { ReplyValues } from "@/schema/community";
 
 import { AnswerBox } from "./components/answer-box";
 import { QuestionArticle } from "./components/question-article";
@@ -84,10 +85,10 @@ export default function QuestionDetail() {
     );
   };
 
-  const postAnswer = (content: string, anonymous: boolean, reset: () => void) => {
+  const postAnswer = ({ content, anonymous, image }: ReplyValues, reset: () => void) => {
     if (!user) return requireLogin();
     create.mutate(
-      { question_id: id, author_id: user.id, content, is_anonymous: anonymous },
+      { question_id: id, author_id: user.id, content, is_anonymous: anonymous, imageFile: image },
       { onSuccess: reset, onError: () => toast.error("Failed to post answer") },
     );
   };

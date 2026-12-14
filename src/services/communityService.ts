@@ -1,4 +1,7 @@
+import imageCompression from "browser-image-compression";
+
 import { supabase } from "@/lib/supabase";
+import { imageSchema } from "@/schema/community";
 import { callFunction } from "@/services/shared";
 
 type Row = Record<string, unknown>;
@@ -7,6 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CREATOR = "profiles:created_by (id, first_name, last_name)";
 const AUTHOR = "profiles:author_id (id, first_name, last_name, avatar_url)";
 const TOPIC = "topics (id, name, slug)";
+const IMAGES = "community-images";
 
 // topics
 
@@ -42,6 +46,51 @@ export async function createTopic(topic: Row & { created_by: string }) {
     throw error;
   }
   return data;
+}
+
+// photos
+
+export async function uploadImage(file: File) {
+  const check = imageSchema.safeParse(file);
+  if (!check.success) throw new Error(check.error.issues[0].message);
+
+  // redrawing also drops location data. gifs are left alone or they stop moving
+  const body =
+    file.type === "image/gif"
+      ? file
+      : await imageCompression(file, {
+          maxWidthOrHeight: 1600,
+          initialQuality: 0.85,
+          // the worker would load its script from a cdn
+          useWebWorker: false,
+        });
+  // random name, the link is public and the post may be anonymous
+  const path = `${crypto.randomUUID()}.${body.type.split("/")[1]}`;
+  const { error } = await supabase.storage.from(IMAGES).upload(path, body);
+  if (error) throw new Error("Failed to upload photo");
+  return supabase.storage.from(IMAGES).getPublicUrl(path).data.publicUrl;
+}
+
+// only logs, a leftover file shouldn't fail whatever we were doing
+export async function removeImage(url: string) {
+  const path = url.split(`/${IMAGES}/`)[1];
+  if (!path) return;
+  const { error } = await supabase.storage.from(IMAGES).remove([path]);
+  if (error) console.error("Failed to remove photo:", error);
+}
+
+// uploads first, and takes the file back if saving the post fails
+export async function withImage<T>(
+  file: File | null | undefined,
+  save: (imageUrl: string | null) => Promise<T>,
+) {
+  const url = file ? await uploadImage(file) : null;
+  try {
+    return await save(url);
+  } catch (err) {
+    if (url) await removeImage(url);
+    throw err;
+  }
 }
 
 // questions
@@ -100,13 +149,6 @@ export async function countQuestionView(questionId: string) {
   return true;
 }
 
-export async function uploadQuestionImage(userId: string, file: File) {
-  const path = `community/${userId}-${Date.now()}.${file.name.split(".").pop()}`;
-  const { error } = await supabase.storage.from("course-materials").upload(path, file);
-  if (error) throw new Error("Failed to upload image");
-  return supabase.storage.from("course-materials").getPublicUrl(path).data.publicUrl;
-}
-
 export async function createQuestion(question: Row & { topic_id: string }) {
   const { data, error } = await supabase.from("questions").insert([question]).select().single();
   if (error) throw error;
@@ -142,10 +184,11 @@ export async function getAnswersByQuestion(questionId: string) {
   return data;
 }
 
-type AnswerInput = Row & {
+export type AnswerInput = Row & {
   question_id: string;
   author_id: string;
   content: string;
+  image_url?: string | null;
   // set when replying to another answer, needs the answer_replies migration
   parent_id?: string;
 };
@@ -173,8 +216,21 @@ export async function updateAnswer(answerId: string, updates: Row) {
 }
 
 export async function deleteAnswer(answerId: string) {
-  const { error } = await supabase.from("answers").delete().eq("id", answerId);
+  const { data, error } = await supabase
+    .from("answers")
+    .delete()
+    .eq("id", answerId)
+    .select("image_url");
   if (error) throw error;
+  const url = data?.[0]?.image_url;
+  if (url) await removeImage(url);
+}
+
+// admins only, the text stays
+export async function removeAnswerImage(answerId: string, url: string) {
+  const { error } = await supabase.rpc("remove_answer_image", { answer: answerId });
+  if (error) throw error;
+  await removeImage(url);
 }
 
 // a db trigger moves the badge on the answers
