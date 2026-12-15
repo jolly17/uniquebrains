@@ -52,10 +52,10 @@ function Detail({ label, value }: { label: string; value: string }) {
 export default function StudentCourseView() {
   const { courseId = "" } = useParams();
   const [params, setParams] = useSearchParams();
-  const { user, activeStudent } = useAuth();
+  const { user } = useAuth();
   const tab = params.get("tab") || "sessions";
   const courseQuery = useCourse(courseId);
-  const studentId = activeStudent?.id || user?.id;
+  const studentId = user?.id;
   const sessionsQuery = useCourseSessions(courseId, studentId);
   const enrollment = useEnrollment(courseId, studentId);
   const course: Course | undefined = courseQuery.data;

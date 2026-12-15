@@ -36,14 +36,12 @@ type Course = {
   totalRatings: number;
 };
 
-const capitalize = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : "");
-
 export default function MyCourses() {
-  const { user, profile, activeStudent } = useAuth();
+  const { user, profile } = useAuth();
   const [asking, setAsking] = useState<Course | null>(null);
 
-  const studentId = activeStudent?.id ?? user?.id;
-  const { data, isError, isPending } = useMyCourses(studentId, !!activeStudent);
+  const studentId = user?.id;
+  const { data, isError, isPending } = useMyCourses(studentId);
   const leave = useLeaveCourse(studentId);
 
   if (isError && !data) {
@@ -89,25 +87,23 @@ export default function MyCourses() {
     enrollments.filter((e) => e.status === "pending").map((e) => [e.course_id, e.enrolled_at]),
   );
   const joined = courses.filter((c) => !requests.has(c.id));
-  const name = activeStudent ? capitalize(activeStudent.first_name) : "";
-  const neuro = activeStudent
-    ? activeStudent.neurodiversity_profile
-    : profile?.neurodiversity_profile;
   // progress is a rough 0-100 per course, ten points to a session
   const sessionsDone = Math.floor(enrollments.reduce((sum, e) => sum + (e.progress || 0), 0) / 10);
 
   return (
     <PageContainer>
       <DashboardHeader
-        title={activeStudent ? `${name}'s dashboard` : "My learning dashboard"}
+        title="My learning dashboard"
         summary={
           <div className="flex flex-col gap-2">
             <p className="m-0 text-muted-foreground">
-              {activeStudent
-                ? `Learning progress for ${name}`
-                : `Welcome back, ${profile?.first_name || "Student"}!`}
+              Welcome back, {profile?.first_name || "Student"}!
             </p>
-            <NeurodiversityBadges profile={neuro} size="small" showLabel={false} />
+            <NeurodiversityBadges
+              profile={profile?.neurodiversity_profile}
+              size="small"
+              showLabel={false}
+            />
           </div>
         }
         actions={

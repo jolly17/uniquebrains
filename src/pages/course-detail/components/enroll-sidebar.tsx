@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { useAuth } from "@/context/AuthContext";
 import { formatPrice, requestExpiry } from "@/lib/pricing";
 import { Card } from "@/components/ui/card";
 
@@ -38,7 +37,6 @@ export function EnrollSidebar({
   onDelete: () => void;
   onDismissSuccess: () => void;
 }) {
-  const { activeStudent } = useAuth();
   const limit = course.enrollmentLimit;
   const current = course.currentEnrollment ?? 0;
   const spotsLeft = limit ? limit - current : null;
@@ -129,11 +127,8 @@ export function EnrollSidebar({
           >
             <strong className="text-lg">Enrollment successful!</strong>
             <span className="text-base leading-relaxed">
-              {activeStudent
-                ? `${activeStudent.first_name} has been enrolled`
-                : "You have been enrolled"}{" "}
-              in <strong>{course.title}</strong>. You can now access the course materials and join
-              sessions.
+              You have been enrolled in <strong>{course.title}</strong>. You can now access the
+              course materials and join sessions.
             </span>
             <div className="flex flex-wrap items-center gap-5">
               <Button asChild size="pill">
