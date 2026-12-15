@@ -14,13 +14,11 @@ export function OAuthButton({
   children,
   className,
   next,
-  role,
 }: {
   provider: Provider;
   children: ReactNode;
   className?: string;
   next?: string | null;
-  role?: string;
 }) {
   const signIn = async () => {
     if (window.location.pathname === "/register") trackEvent("sign_up_start", { method: "google" });
@@ -30,7 +28,7 @@ export function OAuthButton({
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: callbackUrl(next, role),
+          redirectTo: callbackUrl(next),
           queryParams: { access_type: "offline", prompt: "consent" },
           ...(provider === "google" && { scopes: "email profile" }),
         },

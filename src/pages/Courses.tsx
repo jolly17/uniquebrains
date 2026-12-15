@@ -79,15 +79,17 @@ export default function Courses() {
         description="Here every brain learns differently. Explore free courses taught by passionate instructors who celebrate unique learning styles."
       >
         {user && (
-          <>
-            <Button asChild size="pill">
-              <Link to="/courses/my-courses">My courses</Link>
-            </Button>
-            <Link to="/teach/create-course" className={TEXT_LINK}>
-              Create course
-            </Link>
-          </>
+          <Button asChild size="pill">
+            <Link to="/courses/my-courses">My courses</Link>
+          </Button>
         )}
+        <Link
+          to={user ? "/teach" : "/register?next=%2Fteach"}
+          className={TEXT_LINK}
+          onClick={() => trackEvent("start_teaching_click", { location: "courses" })}
+        >
+          Start teaching
+        </Link>
       </PageField>
 
       <div className="mx-auto max-w-page px-6 py-12 md:px-12">

@@ -328,7 +328,7 @@ async function loadInstructorProfile(instructorId: string) {
     getProfileById(instructorId),
     getAllPublishedCourses(instructorId),
   ]);
-  if ((person as Instructor).role !== "instructor") {
+  if ((person as Instructor).role !== "instructor" && courses.length === 0) {
     throw new Error("This profile is not an instructor");
   }
   const reviews = await getReviewsForCourses(courses.map((c) => c.id));

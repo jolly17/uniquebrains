@@ -20,10 +20,9 @@ export const safeNext = (next?: string | null) => {
 };
 
 // where google and the confirmation email land. supabase's allow list has to cover the query
-export const callbackUrl = (next?: string | null, role?: string) => {
+export const callbackUrl = (next?: string | null) => {
   const url = new URL("/auth/callback", window.location.origin);
   if (next) url.searchParams.set("next", next);
-  if (role === "instructor") url.searchParams.set("role", role);
   return url.toString();
 };
 
@@ -32,7 +31,6 @@ type SignUpInput = {
   password: string;
   firstName: string;
   lastName: string;
-  role?: string;
   next?: string | null;
 };
 
@@ -41,7 +39,6 @@ export async function signUp({
   password,
   firstName,
   lastName,
-  role = "student",
   next,
 }: SignUpInput) {
   const none = { user: null, session: null };
@@ -52,18 +49,12 @@ export async function signUp({
     if (password.length < 8) {
       return { ...none, error: fail("Password must be at least 8 characters long") };
     }
-    if (!["instructor", "student"].includes(role)) {
-      return {
-        ...none,
-        error: fail("Invalid role specified. Only students and instructors can create accounts."),
-      };
-    }
 
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { first_name: firstName, last_name: lastName, role },
+        data: { first_name: firstName, last_name: lastName },
         emailRedirectTo: callbackUrl(next),
       },
     });
@@ -76,7 +67,6 @@ export async function signUp({
         email,
         first_name: firstName,
         last_name: lastName,
-        role,
       });
       if (profileError && profileError.code !== "23505") {
         console.error("Error creating profile:", profileError);

@@ -1,21 +1,19 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { AuthError, AuthField, AuthNote, AuthShell, Divider } from "@/components/AuthShell";
 import { Button } from "@/components/ui/button";
-import { Form, FormField } from "@/components/ui/form";
+import { Form } from "@/components/ui/form";
 import { OAuthButton } from "@/components/OAuthButton";
 import { ResendEmail } from "@/components/ResendEmail";
-import { RolePicker } from "@/components/RolePicker";
 import { useAuth } from "@/context/AuthContext";
 import { useNext } from "@/hooks/useNext";
 import { registerSchema, type RegisterValues } from "@/schema/auth";
 import { trackEvent } from "@/utils/analytics";
 
 export default function Register() {
-  const [params] = useSearchParams();
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -24,23 +22,18 @@ export default function Register() {
       email: "",
       password: "",
       confirmPassword: "",
-      role: params.get("role") === "instructor" ? "instructor" : "student",
     },
   });
-  const [email, role] = useWatch({ control: form.control, name: ["email", "role"] });
+  const email = useWatch({ control: form.control, name: "email" });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
-  const [step, setStep] = useState(0);
   const { register } = useAuth();
   const { next, withNext } = useNext();
   const signIn = { text: "Already have an account?", label: "Sign in", to: withNext("/login") };
 
   const submit = async (values: RegisterValues) => {
     setError("");
-    if (step === 0) {
-      trackEvent("sign_up_start", { method: "email" });
-      return setStep(1);
-    }
+    trackEvent("sign_up_start", { method: "email" });
     try {
       const result = await register({ ...values, next });
       if (result.error) setError("Registration failed: " + result.error.message);
@@ -51,7 +44,7 @@ export default function Register() {
   };
 
   const field = (
-    name: Exclude<keyof RegisterValues, "role">,
+    name: keyof RegisterValues,
     label: string,
     type = "text",
     autoComplete?: string,
@@ -83,10 +76,7 @@ export default function Register() {
           type="button"
           variant="text"
           className="mt-4"
-          onClick={() => {
-            setSuccess(false);
-            setStep(0);
-          }}
+          onClick={() => setSuccess(false)}
         >
           Wrong email? Change it
         </Button>
@@ -96,59 +86,35 @@ export default function Register() {
 
   return (
     <AuthShell
-      title={step === 0 ? "Create your account" : "I'm here as"}
-      subtitle={
-        step === 0
-          ? "Join UniqueBrains and start your journey"
-          : "We need to know your role to set up your account properly"
-      }
-      step={step}
+      title="Create your account"
+      subtitle="Join UniqueBrains and start your journey"
+      step={0}
       switchTo={signIn}
     >
       <AuthError>{error}</AuthError>
 
-      {step === 0 && (
-        <>
-          <OAuthButton provider="google" next={next} role={role}>
-            Continue with Google
-          </OAuthButton>
-          <Divider />
-        </>
-      )}
+      <OAuthButton provider="google" next={next}>
+        Continue with Google
+      </OAuthButton>
+      <Divider />
 
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(submit, () => setError(""))}
           className="flex flex-col gap-5"
         >
-          {step === 1 && (
-            <FormField
-              control={form.control}
-              name="role"
-              render={({ field }) => <RolePicker value={field.value} onChange={field.onChange} />}
-            />
-          )}
-          <div className={step === 0 ? "contents" : "hidden"}>
-            <div className="grid gap-5 sm:grid-cols-2">
-              {field("firstName", "First name", "text", "given-name")}
-              {field("lastName", "Last name", "text", "family-name")}
-            </div>
-            {field("email", "Email", "email", "email")}
-            <div className="grid gap-5 sm:grid-cols-2">
-              {field("password", "Password", "password", "new-password")}
-              {field("confirmPassword", "Confirm password", "password", "new-password")}
-            </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {field("firstName", "First name", "text", "given-name")}
+            {field("lastName", "Last name", "text", "family-name")}
           </div>
-          <div className="flex items-center gap-6">
-            {step === 1 && (
-              <Button type="button" variant="link" onClick={() => setStep(0)}>
-                Back
-              </Button>
-            )}
-            <Button type="submit" isLoading={form.formState.isSubmitting} size="pill">
-              {step === 0 ? "Next" : `Continue as ${role}`}
-            </Button>
+          {field("email", "Email", "email", "email")}
+          <div className="grid gap-5 sm:grid-cols-2">
+            {field("password", "Password", "password", "new-password")}
+            {field("confirmPassword", "Confirm password", "password", "new-password")}
           </div>
+          <Button type="submit" isLoading={form.formState.isSubmitting} size="pill">
+            Create account
+          </Button>
         </form>
       </Form>
     </AuthShell>

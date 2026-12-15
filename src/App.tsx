@@ -59,7 +59,7 @@ const PrivacyPolicy = lazy(() => import("@/pages/Privacy"));
 const QuestionDetail = lazy(() => import("@/pages/question-detail"));
 const Register = lazy(() => import("@/pages/Register"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
-const RoleSelection = lazy(() => import("@/pages/RoleSelection"));
+const Teach = lazy(() => import("@/pages/Teach"));
 const SensoryDifferences = lazy(() => import("@/pages/SensoryDifferences"));
 const StudentCourseView = lazy(() => import("@/pages/StudentCourseView"));
 const StudentProfile = lazy(() => import("@/pages/student-profile"));
@@ -130,7 +130,7 @@ export default function App() {
           <Route path="/auth/reset-password" element={<ResetPassword />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/onboarding" element={<Onboarding />} />
-          <Route path="/role-selection" element={<RoleSelection />} />
+          <Route path="/role-selection" element={<Navigate to="/" replace />} />
 
           <Route element={<Layout />}>
             <Route index element={<LandingPage />} />
@@ -168,6 +168,7 @@ export default function App() {
             />
 
             <Route path="teach">
+              <Route index element={<Teach />} />
               <Route path="dashboard" element={to("/courses/my-courses?tab=teach")} />
               <Route path="marketplace" element={guard(<Courses />)} />
               <Route path="my-courses" element={to("/courses/my-courses?tab=teach")} />
