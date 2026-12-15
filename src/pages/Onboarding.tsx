@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -11,8 +11,10 @@ import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAuth } from "@/context/AuthContext";
 import { useNext } from "@/hooks/useNext";
+import { SECTIONS } from "@/lib/sections";
 import { supabase } from "@/lib/supabase";
 import { onboardingSchema, type OnboardingValues } from "@/schema/profile";
 import { getOwnProfile } from "@/services/profileService";
@@ -27,6 +29,11 @@ const OPTIONS = [
   { value: "other", label: "Other" },
 ];
 
+const GOALS = [
+  ...SECTIONS.map((s) => ({ label: s.verb, path: s.path })),
+  { label: "Teach a course", path: "/teach" },
+];
+
 const SECTION = "flex flex-col gap-3";
 const SECTION_TITLE = "text-xl font-bold";
 const NOTE = "text-muted-foreground";
@@ -35,6 +42,7 @@ export default function Onboarding() {
   const location = useLocation();
   const { user } = useAuth();
   const { next } = useNext();
+  const [goals, setGoals] = useState<string[]>([]);
   const state = location.state as { userId?: string; userName?: string } | null;
   const userId = user?.id || state?.userId;
   const userName = state?.userName || user?.user_metadata?.full_name?.split(" ")[0] || "there";
@@ -74,7 +82,7 @@ export default function Onboarding() {
   // remembered so skipping doesn't bring them back here next sign in
   const finish = () => {
     supabase.auth.updateUser({ data: { onboarded: true } });
-    navigate(next || "/courses/my-courses", { replace: true });
+    navigate(next || goals[0] || "/courses/my-courses", { replace: true });
   };
 
   const submit = async (values: OnboardingValues) => {
@@ -125,6 +133,33 @@ export default function Onboarding() {
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(submit)} className="flex flex-col gap-8">
+          <div className={SECTION}>
+            <h3 className={SECTION_TITLE}>What are you here for? (optional)</h3>
+            <p className={NOTE}>
+              Pick whatever you'd like to explore first—you can always skip this or visit anything
+              later.
+            </p>
+            <ToggleGroup
+              type="multiple"
+              spacing={2}
+              value={goals}
+              onValueChange={setGoals}
+              aria-label="What are you here for?"
+              className="flex-wrap justify-start"
+            >
+              {GOALS.map((g) => (
+                <ToggleGroupItem
+                  key={g.path}
+                  value={g.path}
+                  variant="chip"
+                  className="h-auto text-base"
+                >
+                  {g.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+
           <div className={SECTION}>
             <h3 className={SECTION_TITLE}>Your name</h3>
             <p className={NOTE}>

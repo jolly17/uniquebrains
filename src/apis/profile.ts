@@ -28,17 +28,6 @@ export function useUpdateProfile() {
   });
 }
 
-// no toasts, role selection shows its own banner
-export function useSetRole() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ userId, role }: { userId: string; role: string }) =>
-      updateProfile(userId, { role }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["profile"] }),
-    onError: (error) => console.error("Error updating role:", error),
-  });
-}
-
 export const useUpdatePassword = () =>
   useMutation({
     mutationFn: async (password: string) => {

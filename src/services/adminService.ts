@@ -70,43 +70,70 @@ export async function fetchAllCourses() {
 }
 
 export async function fetchAllInstructors() {
-  const instructors = await list("profiles", "*", "instructors", ["role", "instructor"]);
-  if (!instructors.length) return [];
-
   const { data: courses, error: coursesError } = await supabase
     .from("courses")
-    .select("instructor_id, id")
-    .in(
-      "instructor_id",
-      instructors.map((i) => i.id),
-    );
-  if (coursesError) console.error("Error fetching courses:", coursesError);
+    .select("instructor_id, id, is_published");
+  if (coursesError) {
+    console.error("Error fetching instructors:", coursesError);
+    throw new Error(`Failed to fetch instructors: ${coursesError.message}`);
+  }
 
-  let enrollments: { course_id: string; student_id: string }[] = [];
-  if (courses?.length) {
-    const { data, error } = await supabase
+  const published = (courses ?? []).filter((c) => c.is_published);
+  const instructorIds = [...new Set(published.map((c) => c.instructor_id))];
+  if (!instructorIds.length) return [];
+
+  const instructorCourses = (courses ?? []).filter((c) => instructorIds.includes(c.instructor_id));
+  const [profiles, enrollmentsRes] = await Promise.all([
+    profilesById(instructorIds),
+    supabase
       .from("enrollments")
       .select("course_id, student_id")
       .in(
         "course_id",
-        courses.map((c) => c.id),
-      );
-    if (error) console.error("Error fetching enrollments:", error);
-    else enrollments = data || [];
-  }
+        instructorCourses.map((c) => c.id),
+      ),
+  ]);
+  if (enrollmentsRes.error) console.error("Error fetching enrollments:", enrollmentsRes.error);
+  const enrollments = enrollmentsRes.data ?? [];
 
-  return instructors.map((instructor) => {
-    const mine = (courses ?? []).filter((c) => c.instructor_id === instructor.id).map((c) => c.id);
-    const students = new Set(
-      enrollments.filter((e) => mine.includes(e.course_id)).map((e) => e.student_id),
-    );
-    return { ...instructor, courses_count: mine.length, students_taught: students.size };
-  });
+  return instructorIds
+    .map((id) => profiles.get(id))
+    .filter(Boolean)
+    .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
+    .map((instructor) => {
+      const mine = instructorCourses
+        .filter((c) => c.instructor_id === instructor.id)
+        .map((c) => c.id);
+      const students = new Set(
+        enrollments.filter((e) => mine.includes(e.course_id)).map((e) => e.student_id),
+      );
+      return { ...instructor, courses_count: mine.length, students_taught: students.size };
+    });
 }
 
 export async function fetchAllStudents() {
-  const students = await list("profiles", "*, enrollments(count)", "students", ["role", "student"]);
-  return students.map((s) => ({ ...s, enrollments_count: s.enrollments?.[0]?.count || 0 }));
+  const [profilesRes, publishedRes] = await Promise.all([
+    supabase
+      .rpc("profile_details")
+      .select("*, enrollments(count)")
+      .neq("role", "admin")
+      .order("created_at", { ascending: false }),
+    supabase.from("courses").select("instructor_id").eq("is_published", true),
+  ]);
+  if (profilesRes.error) {
+    console.error("Error fetching students:", profilesRes.error);
+    throw new Error(`Failed to fetch students: ${profilesRes.error.message}`);
+  }
+  if (publishedRes.error) {
+    console.error("Error fetching published courses:", publishedRes.error);
+    throw new Error(`Failed to fetch students: ${publishedRes.error.message}`);
+  }
+
+  const instructorIds = new Set((publishedRes.data ?? []).map((c) => c.instructor_id));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return ((profilesRes.data || []) as any[])
+    .filter((s) => !instructorIds.has(s.id))
+    .map((s) => ({ ...s, enrollments_count: s.enrollments?.[0]?.count || 0 }));
 }
 
 export async function fetchAllSessions() {

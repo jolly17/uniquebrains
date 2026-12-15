@@ -14,7 +14,8 @@ type None = Record<string, never>;
 // the list of events, keep TECHNICAL_DOCS.md in step. no personal data in here
 export type Events = {
   sign_up_start: { method: Method };
-  sign_up_complete: { method: Method; role: string };
+  sign_up_complete: { method: Method };
+  start_teaching_click: { location: "landing" | "courses" | "menu" | "my_courses" };
   login: { method: Method };
   enroll_click: Enroll;
   enroll_success: Enroll;

@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { requestExpiry } from "@/lib/pricing";
+import { trackEvent } from "@/utils/analytics";
 
 type Course = {
   id: string;
@@ -185,11 +186,23 @@ export default function MyCourses() {
             ))}
           </div>
         ) : (
-          <DashboardEmpty
-            text="You haven't enrolled in any courses yet."
-            to="/courses"
-            label="Browse courses"
-          />
+          <div className="flex flex-col gap-4">
+            <DashboardEmpty
+              text="You haven't enrolled in any courses yet."
+              to="/courses"
+              label="Browse courses"
+            />
+            <p className="text-center text-sm text-muted-foreground">
+              Want to share what you know?{" "}
+              <Link
+                to="/teach"
+                onClick={() => trackEvent("start_teaching_click", { location: "my_courses" })}
+                className="font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                Teach a course
+              </Link>
+            </p>
+          </div>
         )}
       </DashboardSection>
 

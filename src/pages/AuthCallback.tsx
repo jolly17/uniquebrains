@@ -94,21 +94,12 @@ export function AuthCallback() {
         const uid = session.user.id;
         const meta = (session.user.user_metadata || {}) as Metadata;
         const onboarding = `/onboarding${query}`;
-        let role = "student";
         if (sessionStorage.getItem("oauthPending")) {
           sessionStorage.removeItem("oauthPending");
           // the db trigger makes the profile, so go by the account's age
           const { created_at, last_sign_in_at = created_at } = session.user;
           if (Date.parse(last_sign_in_at) - Date.parse(created_at) < 10000) {
-            // google can't carry a role, so set it on new accounts
-            if (searchParams.get("role") === "instructor") {
-              role = "instructor";
-              const { error } = await supabase.from("profiles").update({ role }).eq("id", uid);
-              if (error) throw error;
-              // makes AuthContext reload the profile
-              await supabase.auth.updateUser({ data: { role } });
-            }
-            trackEvent("sign_up_complete", { method: "google", role });
+            trackEvent("sign_up_complete", { method: "google" });
           } else trackEvent("login", { method: "google" });
         }
         let profile: Profile | null = null;
@@ -130,7 +121,6 @@ export function AuthCallback() {
               email: session.user.email,
               first_name: firstName,
               last_name: lastName,
-              role,
               avatar_url: meta.avatar_url || meta.picture || null,
               neurodiversity_profile: [],
               expertise: [],

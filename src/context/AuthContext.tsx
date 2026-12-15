@@ -29,7 +29,6 @@ export type AuthContextValue = {
     lastName: string;
     email: string;
     password: string;
-    role: string;
     next?: string | null;
   }) => Promise<{ user?: User | null; error: AuthError }>;
   logout: () => Promise<{ error: AuthError }>;
@@ -93,8 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error };
     }
     // supabase returns a user with no identities when the email is already taken
-    if (user?.identities?.length)
-      trackEvent("sign_up_complete", { method: "email", role: data.role ?? "student" });
+    if (user?.identities?.length) trackEvent("sign_up_complete", { method: "email" });
     setUser(user);
     setSession(session);
     if (user) {

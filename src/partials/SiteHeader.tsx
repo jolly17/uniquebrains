@@ -18,6 +18,7 @@ import { useAuth } from "@/context/AuthContext";
 import { SECTIONS } from "@/lib/sections";
 import { TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/utils/analytics";
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -72,6 +73,14 @@ export function SiteHeader() {
       <DropdownMenuContent align="end">
         <DropdownMenuItem asChild>
           <Link to="/courses/my-courses">My courses</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link
+            to="/teach"
+            onClick={() => trackEvent("start_teaching_click", { location: "menu" })}
+          >
+            Teach a course
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/profile">Profile</Link>

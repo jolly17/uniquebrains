@@ -17,7 +17,6 @@ export const registerSchema = z
     email,
     password,
     confirmPassword: z.string(),
-    role: z.enum(["student", "instructor"]),
   })
   .refine((v) => v.password === v.confirmPassword, {
     path: ["confirmPassword"],

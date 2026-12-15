@@ -38,7 +38,7 @@ export default function LandingPage() {
     s.id === "courses"
       ? {
           label: user ? "My courses" : s.secondary!.label,
-          to: user ? "/courses/my-courses" : "/register?role=instructor",
+          to: user ? "/courses/my-courses" : "/register?next=%2Fteach",
         }
       : (s.secondary ?? EXTRA_SECONDARY[s.id]);
 
@@ -156,9 +156,12 @@ export default function LandingPage() {
                     <Link
                       to={second.to}
                       className={TEXT_LINK}
-                      onClick={() =>
-                        trackEvent("cta_click", { location: "band", label: second.label })
-                      }
+                      onClick={() => {
+                        trackEvent("cta_click", { location: "band", label: second.label });
+                        if (s.id === "courses" && !user) {
+                          trackEvent("start_teaching_click", { location: "landing" });
+                        }
+                      }}
                     >
                       {second.label}
                     </Link>
