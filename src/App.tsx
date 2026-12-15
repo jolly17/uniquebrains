@@ -49,7 +49,7 @@ const InstructorProfile = lazy(() => import("@/pages/InstructorProfile"));
 const Login = lazy(() => import("@/pages/Login"));
 const ManageCourse = lazy(() => import("@/pages/manage-course"));
 const ManageSessions = lazy(() => import("@/pages/manage-sessions"));
-const ManageStudents = lazy(() => import("@/pages/ManageStudents"));
+
 const MilestonePage = lazy(() => import("@/pages/milestone-page"));
 const MyCourses = lazy(() => import("@/pages/MyCourses"));
 const MyCoursesUnified = lazy(() => import("@/pages/MyCoursesUnified"));
@@ -182,12 +182,11 @@ export default function App() {
               <Route path="my-courses" element={to("/courses/my-courses")} />
               <Route path="course/:courseId/view" element={guard(<StudentCourseView />)} />
               <Route path="onboarding" element={guard(<Onboarding />)} />
-              <Route path="manage-students" element={guard(<ManageStudents />)} />
+
             </Route>
 
             {/* legacy urls, keep them working */}
             <Route path="my-courses" element={guard(<MyCourses />)} />
-            <Route path="manage-students" element={guard(<ManageStudents />)} />
             <Route path="instructor/dashboard" element={to("/teach/dashboard")} />
             <Route path="instructor/create-course" element={to("/teach/create-course")} />
 

@@ -8,9 +8,9 @@ import { getCourseSessions } from "@/services/sessionService";
 
 // keyed under courses so enrolling or withdrawing anywhere refreshes these too
 
-export const useMyCourses = (studentId: string | undefined, asChild: boolean) =>
+export const useMyCourses = (studentId: string | undefined) =>
   useQuery({
-    queryKey: [...courseKeys.all, "mine", { studentId, asChild }],
+    queryKey: [...courseKeys.all, "mine", { studentId }],
     queryFn: async () => {
       const enrollments: {
         course_id: string;

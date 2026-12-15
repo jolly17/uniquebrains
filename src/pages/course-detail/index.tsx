@@ -42,13 +42,13 @@ import { type Course } from "./types";
 
 function CourseDetailContent() {
   const { courseId = "" } = useParams();
-  const { user, activeStudent } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [showSuccess, setShowSuccess] = useState(false);
   const [confirming, setConfirming] = useState<"unenroll" | "delete" | null>(null);
 
-  const studentId = activeStudent?.id ?? user?.id;
+  const studentId = user?.id;
   const { data, isLoading, error, refetch } = useCourse(courseId);
   const course = data as Course | undefined;
   const { data: enrollment, isSuccess: checked } = useEnrollment(courseId, studentId);
