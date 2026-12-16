@@ -8,6 +8,7 @@ import { PageField } from "@/components/page/PageField";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BENEFIT_CATEGORIES, BENEFIT_COUNTRIES } from "@/data/benefits";
@@ -46,6 +47,37 @@ export default function Benefits() {
       (!term || [b.company, b.title, b.summary].some((s) => s?.toLowerCase().includes(term))),
   );
 
+  const active = (country !== "all" ? 1 : 0) + (category !== "all" ? 1 : 0);
+  const filters = (
+    <>
+      <FilterGroup
+        label="Country"
+        value={country}
+        onChange={(v) => setParam("country", v)}
+        items={[
+          { value: "all", label: "All countries" },
+          ...BENEFIT_COUNTRIES.map((c) => ({
+            value: c.code,
+            label: `${c.flag} ${c.name}`,
+          })),
+        ]}
+      />
+      <FilterGroup
+        label="Category"
+        value={category}
+        onChange={(v) => setParam("category", v)}
+        items={[
+          { value: "all", label: "All", icon: sparkles },
+          ...BENEFIT_CATEGORIES.map((c) => ({
+            value: c.value,
+            label: c.label,
+            icon: CATEGORY_EMOJI[c.value],
+          })),
+        ]}
+      />
+    </>
+  );
+
   return (
     <>
       <SEO
@@ -58,8 +90,8 @@ export default function Benefits() {
         title="Discounts and benefits"
         description="Free discounts and concessions for disabled people and carers, from travel to days out. Each offer is checked against the company's own page."
         emojis={[
-          { icon: wrappedGift, size: 220, className: "-right-10 -top-8" },
-          { icon: sparkles, size: 120, className: "right-64 bottom-4" },
+          { icon: wrappedGift, size: 220, className: "-right-10 -top-8 max-sm:opacity-25" },
+          { icon: sparkles, size: 120, className: "right-64 bottom-4 max-sm:hidden" },
         ]}
       />
 
@@ -84,31 +116,18 @@ export default function Benefits() {
                   className="h-auto rounded-xl border-2 px-3.5 py-3 text-base md:text-base"
                 />
               </div>
-              <FilterGroup
-                label="Country"
-                value={country}
-                onChange={(v) => setParam("country", v)}
-                items={[
-                  { value: "all", label: "All countries" },
-                  ...BENEFIT_COUNTRIES.map((c) => ({
-                    value: c.code,
-                    label: `${c.flag} ${c.name}`,
-                  })),
-                ]}
-              />
-              <FilterGroup
-                label="Category"
-                value={category}
-                onChange={(v) => setParam("category", v)}
-                items={[
-                  { value: "all", label: "All", icon: sparkles },
-                  ...BENEFIT_CATEGORIES.map((c) => ({
-                    value: c.value,
-                    label: c.label,
-                    icon: CATEGORY_EMOJI[c.value],
-                  })),
-                ]}
-              />
+              <div className="flex flex-col gap-6 max-lg:hidden">{filters}</div>
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="outline" className="lg:hidden">
+                    Filters{active > 0 && ` (${active})`}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="bottom" className="max-h-[85dvh] gap-6 overflow-y-auto p-6">
+                  <SheetTitle>Filters</SheetTitle>
+                  {filters}
+                </SheetContent>
+              </Sheet>
             </aside>
           </Card>
 

@@ -82,7 +82,7 @@ export default function Onboarding() {
   // remembered so skipping doesn't bring them back here next sign in
   const finish = () => {
     supabase.auth.updateUser({ data: { onboarded: true } });
-    navigate(next || goals[0] || "/courses/my-courses", { replace: true });
+    navigate(next || goals[0] || "/", { replace: true });
   };
 
   const submit = async (values: OnboardingValues) => {
@@ -119,6 +119,7 @@ export default function Onboarding() {
       name={name}
       label={label}
       placeholder={`Enter your ${label.toLowerCase()}`}
+      autoComplete={name === "firstName" ? "given-name" : "family-name"}
       required
     />
   );

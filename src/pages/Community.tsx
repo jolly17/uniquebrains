@@ -63,6 +63,17 @@ export default function Community() {
           </div>
           <Popover>
             <PopoverTrigger asChild>
+              <Button type="button" variant="outline" size="pill" className="lg:hidden">
+                Browse topics
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-80 p-1">
+              <p className="px-3 pt-2 text-base font-bold">Topics</p>
+              <TopicCommand topics={ordered} to={(t) => `/community/${t.slug}`} />
+            </PopoverContent>
+          </Popover>
+          <Popover>
+            <PopoverTrigger asChild>
               <Button type="button" size="pill">
                 Start a discussion
               </Button>
@@ -102,7 +113,7 @@ export default function Community() {
         </main>
 
         <aside className="space-y-6" id="topics">
-          <Card variant="panel" asChild className="p-5">
+          <Card variant="panel" asChild className="p-5 max-lg:hidden">
             <section>
               <h2 className="text-xl font-bold">Topics</h2>
               <ToggleGroup

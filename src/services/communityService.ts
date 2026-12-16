@@ -14,7 +14,7 @@ const AUTHOR = "profiles:public_author_id (id, first_name, last_name, avatar_url
 const PRO_AUTHOR =
   "profiles:public_author_id (id, first_name, last_name, avatar_url, professional_title, is_verified_professional)";
 const QUESTION =
-  "id, topic_id, public_author_id, title, image_url, answer_count, vote_count, view_count, is_answered, best_answer_id, created_at, updated_at, is_anonymous" as "*";
+  "id, topic_id, public_author_id, title, image_url, answer_count, vote_count, view_count, is_answered, best_answer_id, created_at, updated_at, is_anonymous, is_imported" as "*";
 const ANSWER =
   "id, question_id, public_author_id, content, image_url, vote_count, is_best_answer, created_at, updated_at, parent_id, is_anonymous" as "*";
 const TOPIC = "topics (id, name, slug)";

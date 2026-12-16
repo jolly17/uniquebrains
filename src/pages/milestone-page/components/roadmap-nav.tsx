@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 
 import Emoji from "@/components/Emoji";
@@ -6,8 +7,21 @@ import { section } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 
 export function RoadmapNav({ activeId, countryCode }: { activeId: string; countryCode: string }) {
+  const nav = useRef<HTMLElement>(null);
+  // phones scroll sideways, bring the current step into view
+  useEffect(() => {
+    const el = nav.current?.querySelector<HTMLElement>("[aria-current]");
+    if (el && nav.current) {
+      nav.current.scrollLeft = el.offsetLeft - nav.current.clientWidth / 2 + el.offsetWidth / 2;
+    }
+  }, [activeId]);
+
   return (
-    <nav aria-label="Care roadmap" className={cn(section("care").field, "overflow-x-auto pb-12")}>
+    <nav
+      ref={nav}
+      aria-label="Care roadmap"
+      className={cn(section("care").field, "overflow-x-auto pb-12")}
+    >
       <ol className="relative mx-auto grid max-w-page min-w-[780px] grid-cols-7 gap-2 px-6 md:px-12">
         <span
           aria-hidden="true"

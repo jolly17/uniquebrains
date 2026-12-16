@@ -10,6 +10,7 @@ import { PageContainer } from "@/components/page";
 import { PageField } from "@/components/page/PageField";
 import ReviewModal from "@/components/ReviewModal";
 import SaveButton from "@/components/SaveButton";
+import SEO from "@/components/SEO";
 import StarRating from "@/components/StarRating";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/context/AuthContext";
@@ -65,6 +66,13 @@ export default function ResourceDetailPage() {
 
   return (
     <>
+      <SEO
+        title={`${resource.name}${resource.city ? ` in ${resource.city}` : ""} | UniqueBrains`}
+        description={
+          resource.description?.slice(0, 160) ||
+          `Reviews and contact details for ${resource.name}, a care resource for neurodivergent individuals and families.`
+        }
+      />
       <PageField
         sectionId="care"
         title={resource.name}

@@ -3,10 +3,24 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { canNativeShare, nativeShare } from "@/lib/share";
 import { trackEvent } from "@/utils/analytics";
 
 export function ShareResource({ name }: { name: string }) {
   const track = (method: string) => trackEvent("share", { content_type: "resource", method });
+  if (canNativeShare()) {
+    return (
+      <div className="mt-12 border-t-2 border-border pt-8">
+        <Button
+          variant="outline"
+          onClick={() => (track("native"), nativeShare({ title: name, url: window.location.href }))}
+        >
+          Share this resource
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="mt-12 border-t-2 border-border pt-8">
       <h3 className={cn(HEADING, "mb-4 text-2xl")}>Share this resource</h3>

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import ContentComments from "@/components/ContentComments";
 import Emoji from "@/components/Emoji";
 import { PageField } from "@/components/page/PageField";
+import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -45,6 +46,7 @@ export function ArticlePage({
 
   return (
     <Size.Provider value={{ large, setLarge }}>
+      <SEO title={`${title} | UniqueBrains`} description={intro.slice(0, 200)} />
       <PageField
         sectionId="content"
         title={title}
@@ -134,7 +136,9 @@ export function SharePanel({
           >
             Email it
           </a>
-          <span className="text-base text-muted-foreground">{url.replace("https://", "")}</span>
+          <span className="text-base break-all text-muted-foreground">
+            {url.replace("https://", "")}
+          </span>
         </CollapsibleContent>
       </Collapsible>
     </Card>
@@ -235,7 +239,7 @@ export function ComparisonCard({
 }) {
   return (
     <Field.Provider value={field}>
-      <Card variant="panel" className="p-8">
+      <Card variant="panel" className="p-5 sm:p-8">
         <div className="mb-6 flex items-center gap-3.5">
           <span
             aria-hidden
@@ -312,7 +316,7 @@ export function Pills({ items }: { items: string[] }) {
 
 export function Note({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card variant="panel" className="mb-14 p-8">
+    <Card variant="panel" className="mb-14 p-5 sm:p-8">
       <h2 className={cn(HEADING, "mb-3 text-2xl md:text-3xl")}>{title}</h2>
       <div className="max-w-prose">{children}</div>
     </Card>

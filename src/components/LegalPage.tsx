@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { PageContainer } from "@/components/page";
 import { PageField } from "@/components/page/PageField";
+import SEO from "@/components/SEO";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,7 @@ type Props = {
 export default function LegalPage({ title, updated, children }: Props) {
   return (
     <>
+      <SEO title={`${title} | UniqueBrains`} description={`${title} for UniqueBrains. Last updated ${updated}.`} />
       <PageField
         sectionId="content"
         title={title}

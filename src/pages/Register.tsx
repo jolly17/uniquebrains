@@ -61,7 +61,7 @@ export default function Register() {
 
   if (success) {
     return (
-      <AuthShell title="Check your email" step={2} switchTo={signIn}>
+      <AuthShell title="Check your email" step={1} switchTo={signIn}>
         <AuthNote>
           We've sent a confirmation email to <strong>{email}</strong>. Please click the link in the
           email to verify your account. Once verified, you can log in and complete your profile

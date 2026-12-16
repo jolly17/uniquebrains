@@ -12,12 +12,24 @@ export function ContactInfo({ resource }: { resource: Resource }) {
       </p>
       {resource.phone && (
         <p className={cn(BODY_P, "my-4")}>
-          <strong>Phone:</strong> {resource.phone}
+          <strong>Phone:</strong>{" "}
+          <a
+            href={`tel:${resource.phone}`}
+            className="font-medium text-primary underline underline-offset-4"
+          >
+            {resource.phone}
+          </a>
         </p>
       )}
       {resource.email && (
         <p className={cn(BODY_P, "my-4")}>
-          <strong>Email:</strong> {resource.email}
+          <strong>Email:</strong>{" "}
+          <a
+            href={`mailto:${resource.email}`}
+            className="font-medium text-primary underline underline-offset-4"
+          >
+            {resource.email}
+          </a>
         </p>
       )}
       {resource.hours && (

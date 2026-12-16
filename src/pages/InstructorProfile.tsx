@@ -8,6 +8,7 @@ import CourseCarousel from "@/components/CourseCarousel";
 import ErrorState from "@/components/ErrorState";
 import PageErrorBoundary from "@/components/PageErrorBoundary";
 import { PageContainer } from "@/components/page";
+import SEO from "@/components/SEO";
 import StarRating from "@/components/StarRating";
 import VerifiedBadge, { ADVICE_DISCLAIMER } from "@/components/VerifiedBadge";
 import { Badge } from "@/components/ui/badge";
@@ -86,6 +87,10 @@ function InstructorProfileContent() {
 
   return (
     <PageContainer>
+      <SEO
+        title={`${name}, Instructor | UniqueBrains`}
+        description={`Courses taught by ${name} on UniqueBrains${instructor.expertise?.length ? `, covering ${instructor.expertise.join(", ")}` : ""}.`}
+      />
       <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground md:p-10">
         <div className="flex items-center gap-8 max-tablet:flex-col max-tablet:text-center">
           <div className="size-32 shrink-0 overflow-hidden rounded-full border-4 border-primary-foreground/30 md:size-36">

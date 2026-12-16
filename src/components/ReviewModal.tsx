@@ -191,7 +191,7 @@ export default function ReviewModal({ isOpen, onClose, resourceId, resourceName 
                     className="min-h-32 resize-y text-base"
                   />
                 </FormControl>
-                <p className="absolute top-0 right-0 m-0 mt-2 text-right text-sm text-muted-foreground">
+                <p className="m-0 text-right text-sm text-muted-foreground">
                   {field.value.length}/1000 characters
                 </p>
                 <FormMessage />

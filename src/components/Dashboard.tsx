@@ -93,6 +93,9 @@ export function CourseRow({ children }: { children: ReactNode }) {
   );
 }
 
+// labels show on phones, icon-only from md
+const ACTION = "h-11 w-auto gap-2 px-3 md:size-10 md:px-0";
+
 export const META = "text-sm text-muted-foreground";
 
 export function CourseRowTitle({ id, title }: { id: string; title: string }) {
@@ -131,12 +134,13 @@ export function CourseRowActions({
           asChild
           variant="outline"
           size="icon"
-          className="size-10"
+          className={ACTION}
           aria-label="Chat"
           title="Chat"
         >
           <Link to={chatTo}>
             <MessageSquare />
+            <span className="md:sr-only">Chat</span>
           </Link>
         </Button>
         {meetingLink ? (
@@ -144,12 +148,13 @@ export function CourseRowActions({
             asChild
             variant="outline"
             size="icon"
-            className="size-10"
+            className={ACTION}
             aria-label="Join meeting"
             title="Join meeting"
           >
             <a href={meetingLink} target="_blank" rel="noopener noreferrer">
               <Video />
+              <span className="md:sr-only">Join</span>
             </a>
           </Button>
         ) : (
@@ -157,12 +162,13 @@ export function CourseRowActions({
             asChild
             variant="outline"
             size="icon"
-            className="size-10"
+            className={ACTION}
             aria-label="Join meeting"
             title="Join meeting"
           >
             <Link to={sessionsTo}>
               <Video />
+              <span className="md:sr-only">Join</span>
             </Link>
           </Button>
         )}
@@ -174,9 +180,10 @@ export function CourseRowActions({
           disabled={remove.busy}
           variant="destructive"
           size="icon"
-          className="size-10"
+          className={ACTION}
         >
           {remove.busy ? <LoaderCircle className="animate-spin" /> : <X />}
+          <span className="md:sr-only">{remove.title}</span>
         </Button>
       </div>
     </div>

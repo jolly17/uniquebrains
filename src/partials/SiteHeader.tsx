@@ -1,5 +1,6 @@
 import { Menu } from "lucide-react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import admissionTickets from "@iconify-icons/fluent-emoji-flat/admission-tickets";
 import Emoji from "@/components/Emoji";
@@ -37,7 +38,7 @@ export function BrandLink() {
 
 function BenefitsBanner({ signedIn }: { signedIn: boolean }) {
   return (
-    <div className="flex items-center justify-center gap-3 bg-primary px-4 py-2.5 text-center text-primary-foreground calm:bg-muted calm:text-foreground">
+    <div className="flex items-center justify-center gap-3 bg-primary px-4 py-2.5 text-center text-sm text-primary-foreground sm:text-base calm:bg-muted calm:text-foreground">
       <Emoji icon={admissionTickets} size={22} className="focus-mode:hidden" />
       <span>Discounts and free carer tickets for disabled people and families.</span>
       <Link to={signedIn ? "/benefits" : "/login"} className={TEXT_LINK}>
@@ -50,6 +51,11 @@ function BenefitsBanner({ signedIn }: { signedIn: boolean }) {
 export function SiteHeader() {
   const { user, profile, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // close the phone menu after any navigation
+  useEffect(() => setMenuOpen(false), [pathname]);
 
   const links = [
     ...SECTIONS.map((s) => ({ to: s.path, label: s.label })),
@@ -101,54 +107,55 @@ export function SiteHeader() {
   );
 
   return (
-    <header className="sticky top-0 z-50 bg-background">
+    <>
       <BenefitsBanner signedIn={!!user} />
+      <header className="sticky top-0 z-50 bg-background">
+        <div className="mx-auto flex max-w-page items-center gap-6 px-6 py-3 md:px-12 xl:gap-4">
+          <BrandLink />
 
-      <div className="mx-auto flex max-w-page items-center gap-6 px-6 py-3 md:px-12 xl:gap-4">
-        <BrandLink />
+          <nav aria-label="Main" className="hidden flex-1 items-center gap-4 xl:flex">
+            {links.map((l) => (
+              <NavLink key={l.to} to={l.to} className={navLink}>
+                {l.label}
+              </NavLink>
+            ))}
+          </nav>
 
-        <nav aria-label="Main" className="hidden flex-1 items-center gap-4 xl:flex">
-          {links.map((l) => (
-            <NavLink key={l.to} to={l.to} className={navLink}>
-              {l.label}
-            </NavLink>
-          ))}
-        </nav>
+          <div className="ml-auto hidden items-center gap-4 xl:flex">
+            <ModeToggle />
+            <SensoryToggle />
+            {account}
+          </div>
 
-        <div className="ml-auto hidden items-center gap-4 xl:flex">
-          <ModeToggle />
-          <SensoryToggle />
-          {account}
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="ml-auto xl:hidden"
+                aria-label="Open menu"
+              >
+                <Menu className="size-6" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="gap-6 p-6">
+              <SheetTitle className="sr-only">Menu</SheetTitle>
+              <nav aria-label="Main" className="flex flex-col gap-3">
+                {links.map((l) => (
+                  <NavLink key={l.to} to={l.to} className={navLink}>
+                    {l.label}
+                  </NavLink>
+                ))}
+              </nav>
+              <div className="flex flex-col items-start gap-5">
+                <SensoryToggle />
+                <ModeToggle />
+                {account}
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
-
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="ml-auto xl:hidden"
-              aria-label="Open menu"
-            >
-              <Menu className="size-6" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="right" className="gap-6 p-6">
-            <SheetTitle className="sr-only">Menu</SheetTitle>
-            <nav aria-label="Main" className="flex flex-col gap-3">
-              {links.map((l) => (
-                <NavLink key={l.to} to={l.to} className={navLink}>
-                  {l.label}
-                </NavLink>
-              ))}
-            </nav>
-            <div className="flex flex-col items-start gap-5">
-              <SensoryToggle />
-              <ModeToggle />
-              {account}
-            </div>
-          </SheetContent>
-        </Sheet>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }

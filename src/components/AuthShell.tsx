@@ -15,7 +15,7 @@ import { SiteFooter } from "@/partials/SiteFooter";
 const AUTH_INPUT = "h-12 rounded-xl border-2 border-edge bg-background px-4 text-base";
 
 const SIGN_IN = { text: "Already have an account?", label: "Sign in", to: "/login" };
-const SIGNUP_STEPS = ["Account", "I'm here as", "About you"];
+const SIGNUP_STEPS = ["Account", "Verify email", "About you"];
 
 type Props = {
   title: string;
@@ -23,7 +23,7 @@ type Props = {
   children: ReactNode;
   // top right "Already have an account? Sign in"
   switchTo?: { text: string; label: string; to: string } | null;
-  // index into account, role, profile
+  // index into account, verify, profile
   step?: number;
   pitch?: string;
   wide?: boolean;
@@ -54,14 +54,14 @@ export function AuthShell({
       </header>
 
       <main className="grid flex-1 lg:grid-cols-2">
-        <section className="relative flex items-center overflow-hidden bg-join px-6 py-10 md:px-12 lg:py-0">
+        <section className="relative flex items-center overflow-hidden bg-join px-6 py-5 md:px-12 md:py-10 lg:py-0">
           <img
             src="/Uniquebrains-mascot.png"
             alt=""
             aria-hidden
             className="pointer-events-none absolute -right-24 -bottom-24 hidden w-[34rem] max-w-none lg:block calm:w-80 calm:opacity-80 focus-mode:hidden"
           />
-          <h1 className="relative max-w-md text-4xl leading-tight font-bold tracking-tight text-balance md:text-5xl">
+          <h1 className="relative max-w-md text-xl leading-tight font-bold tracking-tight text-balance sm:text-3xl md:text-5xl">
             {pitch}
           </h1>
         </section>

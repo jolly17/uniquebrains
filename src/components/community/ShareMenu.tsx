@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { canNativeShare, nativeShare } from "@/lib/share";
 import { trackEvent } from "@/utils/analytics";
 
 const TARGETS = [
@@ -41,6 +42,19 @@ export function ShareMenu({
     }
   };
   const item = "h-auto w-full justify-start rounded-md px-3 py-2 text-left text-base font-bold";
+
+  if (canNativeShare()) {
+    return (
+      <Button
+        variant="text"
+        className={cn("gap-1.5 text-base", className)}
+        onClick={() => (track("native"), nativeShare({ url, text }))}
+      >
+        <Share2 className="size-4" />
+        Share
+      </Button>
+    );
+  }
 
   return (
     <Popover>
