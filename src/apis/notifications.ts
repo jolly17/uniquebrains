@@ -10,6 +10,7 @@ import {
   markAllRead,
   markRead,
   saveSetting,
+  unsubscribeWithToken,
 } from "@/services/notificationService";
 import { setupNotificationChannel } from "@/services/realtimeService";
 import { trackEvent } from "@/utils/analytics";
@@ -89,3 +90,6 @@ export function useSaveNotificationSetting(userId?: string) {
     },
   });
 }
+
+export const useUnsubscribe = () =>
+  useMutation({ mutationFn: (token: string) => unsubscribeWithToken(token) });

@@ -6,6 +6,7 @@ import {
   getCardsOf,
   getMyClaim,
   submitClaim,
+  submitDispute,
   updateOwnCard,
 } from "@/services/professionalService";
 import { trackEvent } from "@/utils/analytics";
@@ -54,3 +55,10 @@ export const useAnswersBy = (userId: string, enabled = true) =>
     queryFn: () => getAnswersBy(userId),
     enabled: enabled && !!userId,
   });
+
+export function useSubmitDispute(resourceId: string, userId: string) {
+  return useMutation({
+    mutationFn: (v: Parameters<typeof submitDispute>[2]) => submitDispute(resourceId, userId, v),
+    onSuccess: () => toast.success("Thanks. An admin will look into it."),
+  });
+}

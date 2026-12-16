@@ -40,5 +40,10 @@ export const cardSchema = z.object({
   services: z.string().trim().max(500),
 });
 
+export const disputeSchema = z.object({
+  message: z.string().trim().min(10, "Tell us a little more").max(1000),
+});
+
+export type DisputeValues = z.infer<typeof disputeSchema>;
 export type ClaimValues = z.infer<typeof claimSchema>;
 export type CardValues = z.infer<typeof cardSchema>;

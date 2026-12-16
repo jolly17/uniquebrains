@@ -132,12 +132,14 @@ export async function sendEmail({
   subject,
   html,
   attachments,
+  unsubscribe,
 }: {
   to: string
   bcc?: string[]
   subject: string
   html: string
   attachments?: unknown[]
+  unsubscribe?: string
 }) {
   if (!RESEND_API_KEY) throw new Error('RESEND_API_KEY environment variable is not set')
   const body: Record<string, unknown> = {
@@ -149,6 +151,9 @@ export async function sendEmail({
   }
   if (bcc?.length) body.bcc = bcc
   if (attachments?.length) body.attachments = attachments
+  if (unsubscribe) {
+    body.headers = { 'List-Unsubscribe': `<${unsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
+  }
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${RESEND_API_KEY}` },

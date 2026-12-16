@@ -2,6 +2,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { db, esc, fullName, handle, HttpError, json, requireUser, sendEmail } from '../_shared/guard.ts'
 import { wantsEmail } from '../_shared/prefs.ts'
+import { unsubscribePage, unsubscribeUrl } from '../_shared/unsub.ts'
 
 interface AnswerNotificationData {
   questionTitle: string
@@ -10,6 +11,8 @@ interface AnswerNotificationData {
   answerAuthorName: string
   answerContent: string
   questionAuthorEmail: string
+  unsubscribe: string
+  unsubscribePage: string
 }
 
 serve(handle(async (req) => {
@@ -19,7 +22,7 @@ serve(handle(async (req) => {
 
   const { data: answer } = await db
     .from('answers')
-    .select('id, author_id, content, is_anonymous, question_id, profiles:author_id(first_name, last_name)')
+    .select('id, author_id, content, is_anonymous, question_id, profiles:author_id(first_name, last_name, is_verified_professional)')
     .eq('id', answerId)
     .maybeSingle()
   if (!answer || answer.author_id !== userId) throw new HttpError(403, 'Not your answer')
@@ -30,7 +33,11 @@ serve(handle(async (req) => {
     .eq('id', answer.question_id)
     .single()
   const email = (question?.profiles as { email?: string } | null)?.email
-  if (!question || !email || question.author_id === userId || !(await wantsEmail(question.author_id, 'community_reply'))) return json({ success: true, message: 'No email to notify' })
+  // a verified professional's answer has its own setting
+  const type = !answer.is_anonymous && (answer.profiles as { is_verified_professional?: boolean } | null)?.is_verified_professional
+    ? 'professional_answer'
+    : 'community_reply'
+  if (!question || !email || question.author_id === userId || !(await wantsEmail(question.author_id, type))) return json({ success: true, message: 'No email to notify' })
 
   await sendAnswerNotificationEmail({
     questionTitle: question.title,
@@ -39,6 +46,8 @@ serve(handle(async (req) => {
     answerAuthorName: answer.is_anonymous ? 'Someone' : fullName(answer.profiles as never),
     answerContent: answer.content,
     questionAuthorEmail: email,
+    unsubscribe: await unsubscribeUrl(question.author_id, type),
+    unsubscribePage: await unsubscribePage(question.author_id, type),
   })
   return json({ success: true })
 }))
@@ -91,6 +100,7 @@ async function sendAnswerNotificationEmail(data: AnswerNotificationData) {
         <div class="footer">
           <p>UniqueBrains - Celebrating Neurodiversity in Learning</p>
           <p><a href="https://uniquebrains.org">uniquebrains.org</a></p>
+          <p><a href="${esc(data.unsubscribePage)}">Stop these emails</a></p>
         </div>
       </div>
     </body>
@@ -101,5 +111,6 @@ async function sendAnswerNotificationEmail(data: AnswerNotificationData) {
     to: data.questionAuthorEmail,
     subject: `New answer to your question: "${data.questionTitle}"`,
     html,
+    unsubscribe: data.unsubscribe,
   })
 }
