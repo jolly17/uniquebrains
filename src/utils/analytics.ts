@@ -28,6 +28,8 @@ export type Events = {
   feedback_click: None;
   question_asked: None;
   answer_posted: None;
+  notification_opened: { type: string };
+  preference_changed: { type: string; channel: string };
   claim_started: None;
   claim_submitted: None;
   claim_approved: None;

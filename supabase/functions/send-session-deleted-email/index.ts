@@ -1,6 +1,7 @@
 // Supabase Edge Function for sending session deletion notification emails
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { activeStudentEmails, db, escapeAll, fullName, handle, HttpError, isAdmin, json, plain, requireUser, sendEmail } from '../_shared/guard.ts'
+import { db, escapeAll, fullName, handle, HttpError, isAdmin, json, plain, requireUser, sendEmail } from '../_shared/guard.ts'
+import { studentEmailsFor } from '../_shared/prefs.ts'
 
 
 interface SessionDeletedData {
@@ -27,7 +28,7 @@ serve(handle(async (req) => {
   if (!course) throw new HttpError(404, 'Course not found')
   if (course.instructor_id !== userId && !(await isAdmin(userId))) throw new HttpError(403, 'Not allowed')
 
-  const studentEmails = await activeStudentEmails(body.courseId)
+  const studentEmails = await studentEmailsFor(body.courseId, 'session_cancelled')
   if (!studentEmails.length) return json({ success: true, message: 'No students to notify' })
 
   await sendSessionDeletedEmail({

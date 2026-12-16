@@ -1,6 +1,7 @@
 // Supabase Edge Function for sending enrollment emails via Resend
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { db, esc, escapeAll, fullName, handle, HttpError, isAdmin, json, meetingLink, requireUser, sendEmail, teaches } from '../_shared/guard.ts'
+import { wantsEmail } from '../_shared/prefs.ts'
 
 
 interface EnrollmentEmailData {
@@ -45,7 +46,7 @@ serve(handle(async (req) => {
   const [{ data: course }, { data: student }] = await Promise.all([
     db
       .from('courses')
-      .select('id, title, start_date, session_time, meeting_link, price, currency, selected_days, timezone, profiles!instructor_id(email, full_name, first_name, last_name)')
+      .select('id, title, instructor_id, start_date, session_time, meeting_link, price, currency, selected_days, timezone, profiles!instructor_id(email, full_name, first_name, last_name)')
       .eq('id', courseId)
       .single(),
     db.from('profiles').select('email, full_name, first_name, last_name').eq('id', studentId).single(),
@@ -71,7 +72,7 @@ serve(handle(async (req) => {
       })
       sent.push('student')
     }
-    if (instructor?.email) {
+    if (instructor?.email && (await wantsEmail(course.instructor_id, 'enrollment_new'))) {
       await sendEmail({
         to: instructor.email,
         subject: `Payment to confirm for ${course.title}`,
@@ -95,7 +96,7 @@ serve(handle(async (req) => {
       sent.push('student')
     }
     // no "new student" mail when the teacher is the one confirming
-    if (instructor?.email && studentId === userId) {
+    if (instructor?.email && studentId === userId && (await wantsEmail(course.instructor_id, 'enrollment_new'))) {
       await sendInstructorNotificationEmail({
         ...base,
         type: 'instructor_notification',
@@ -109,7 +110,7 @@ serve(handle(async (req) => {
       await sendStudentUnenrollmentEmail({ ...base, type: 'student_unenrolled', studentEmail: student.email })
       sent.push('student')
     }
-    if (instructor?.email && studentId === userId) {
+    if (instructor?.email && studentId === userId && (await wantsEmail(course.instructor_id, 'enrollment_dropped'))) {
       await sendInstructorUnenrollmentNotificationEmail({
         ...base,
         type: 'instructor_unenrollment_notification',
