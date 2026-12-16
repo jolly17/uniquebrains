@@ -6,6 +6,7 @@ import { useDebouncedCallback } from "use-debounce";
 import { usePublishedCourses } from "@/apis/courses";
 import CourseCard, { type CourseSummary } from "@/components/CourseCard";
 import ErrorState from "@/components/ErrorState";
+import FollowButton from "@/components/FollowButton";
 import { PageField } from "@/components/page/PageField";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
@@ -135,6 +136,11 @@ export default function Courses() {
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
+          {category !== "all" && (
+            <div>
+              <FollowButton kind="course_category" target={category} label="Follow this category" />
+            </div>
+          )}
           {!isLoading && !error && (
             <p role="status" className="text-base text-muted-foreground">
               {shown.length} {shown.length === 1 ? "course" : "courses"}

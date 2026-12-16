@@ -30,6 +30,7 @@ export type Events = {
   answer_posted: None;
   notification_opened: { type: string };
   preference_changed: { type: string; channel: string };
+  follow_toggled: { kind: "topic" | "course_category" | "question"; following: boolean };
   claim_started: None;
   claim_submitted: None;
   claim_approved: None;

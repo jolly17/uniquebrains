@@ -4,6 +4,7 @@ import { useQuestions, useTopic, useTopics } from "@/apis/community";
 import { DiscussionList } from "@/components/community/DiscussionList";
 import { useListParams } from "@/components/community/useListParams";
 import { QuestionComposer } from "@/components/community/QuestionComposer";
+import FollowButton from "@/components/FollowButton";
 import { PageField } from "@/components/page/PageField";
 import SEO from "@/components/SEO";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,6 +62,7 @@ export default function TopicDetail() {
         breadcrumbs={[{ label: "Community", path: "/community" }, { label: name }]}
       >
         <strong className="text-lg">{questions.data?.total ?? 0} discussions</strong>
+        <FollowButton kind="topic" target={topic.data.id} label="Follow topic" />
         <Button asChild size="pill">
           <Link to={`/community/${slug}/ask`}>Start a discussion</Link>
         </Button>
