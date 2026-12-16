@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Card } from "@/components/ui/card";
-import { TEXT_LINK } from "@/lib/styles";
+import { TAP, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const SCOPES = [
@@ -87,7 +87,7 @@ export default function Community() {
       </PageField>
 
       <div className="mx-auto grid max-w-page gap-12 px-6 py-12 md:px-12 lg:grid-cols-[1fr_20rem]">
-        <main>
+        <main className="min-w-0">
           <DiscussionList
             showTopic
             heading={search ? `Results for "${search}"` : "Latest discussions"}
@@ -147,7 +147,7 @@ export default function Community() {
               </p>
               <Link
                 to="/community/create-topic"
-                className={cn(TEXT_LINK, "mt-3 inline-block text-base")}
+                className={cn(TEXT_LINK, TAP, "mt-3 inline-block text-base")}
               >
                 Create new topic
               </Link>

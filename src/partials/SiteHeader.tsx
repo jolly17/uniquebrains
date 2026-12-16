@@ -18,13 +18,13 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/context/AuthContext";
 import { SECTIONS } from "@/lib/sections";
-import { TEXT_LINK } from "@/lib/styles";
+import { TAP, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "py-1 text-lg font-bold decoration-[3px] underline-offset-8 hover:underline",
+    "py-1 text-lg font-bold decoration-[3px] underline-offset-8 hover:underline pointer-coarse:py-2.5",
     isActive && "underline",
   );
 
@@ -32,7 +32,7 @@ export function BrandLink() {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="UniqueBrains home">
       <img src="/Uniquebrains-mascot.png" alt="" className="h-11 w-auto" />
-      <img src="/uniquebrains-wordmark.png" alt="UniqueBrains" className="h-6 w-auto xl:h-5" />
+      <img src="/uniquebrains-wordmark.png" alt="UniqueBrains" className="h-5 w-auto sm:h-6 xl:h-5" />
     </Link>
   );
 }
@@ -42,7 +42,7 @@ function BenefitsBanner({ signedIn }: { signedIn: boolean }) {
     <div className="flex items-center justify-center gap-3 bg-primary px-4 py-2.5 text-center text-sm text-primary-foreground sm:text-base calm:bg-muted calm:text-foreground">
       <Emoji icon={admissionTickets} size={22} className="focus-mode:hidden" />
       <span>Discounts and free carer tickets for disabled people and families.</span>
-      <Link to={signedIn ? "/benefits" : "/login"} className={TEXT_LINK}>
+      <Link to={signedIn ? "/benefits" : "/login"} className={cn(TEXT_LINK, TAP)}>
         {signedIn ? "See them" : "Sign in to see them"}
       </Link>
     </div>
@@ -99,7 +99,7 @@ export function SiteHeader() {
     </DropdownMenu>
   ) : (
     <div className="flex items-center gap-4">
-      <Link to="/login" className={cn(TEXT_LINK, "whitespace-nowrap")}>
+      <Link to="/login" className={cn(TEXT_LINK, TAP, "whitespace-nowrap")}>
         Sign in
       </Link>
       <Button asChild size="pill">
@@ -112,7 +112,7 @@ export function SiteHeader() {
     <>
       <BenefitsBanner signedIn={!!user} />
       <header className="sticky top-0 z-50 bg-background">
-        <div className="mx-auto flex max-w-page items-center gap-6 px-6 py-3 md:px-12 xl:gap-4">
+        <div className="mx-auto flex max-w-page items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6 md:px-12 xl:gap-4">
           <BrandLink />
 
           <nav aria-label="Main" className="hidden flex-1 items-center gap-4 xl:flex">

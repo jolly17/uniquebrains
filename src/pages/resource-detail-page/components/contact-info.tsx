@@ -1,3 +1,4 @@
+import { TAP } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 import { BODY_P } from "../constants";
@@ -15,7 +16,7 @@ export function ContactInfo({ resource }: { resource: Resource }) {
           <strong>Phone:</strong>{" "}
           <a
             href={`tel:${resource.phone}`}
-            className="font-medium text-primary underline underline-offset-4"
+            className={cn("font-medium text-primary underline underline-offset-4", TAP)}
           >
             {resource.phone}
           </a>
@@ -26,7 +27,7 @@ export function ContactInfo({ resource }: { resource: Resource }) {
           <strong>Email:</strong>{" "}
           <a
             href={`mailto:${resource.email}`}
-            className="font-medium text-primary underline underline-offset-4"
+            className={cn("font-medium text-primary underline underline-offset-4", TAP)}
           >
             {resource.email}
           </a>
@@ -44,7 +45,7 @@ export function ContactInfo({ resource }: { resource: Resource }) {
             href={resource.website}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-primary underline underline-offset-4"
+            className={cn("font-medium text-primary underline underline-offset-4", TAP)}
           >
             {resource.website}
           </a>

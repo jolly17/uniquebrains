@@ -11,7 +11,7 @@ const LINKS = [
   { href: "https://www.instagram.com/ouruniquebrains", label: "Follow us on Instagram" },
 ];
 
-const LINK = "underline underline-offset-4 hover:decoration-2";
+const LINK = "inline-flex min-h-11 items-center underline underline-offset-4 hover:decoration-2";
 
 export function SiteFooter() {
   return (
@@ -20,7 +20,7 @@ export function SiteFooter() {
         <img src="/uniquebrains-logo.png.png" alt="UniqueBrains" className="h-20 w-auto" />
         <p>&copy; 2025 UniqueBrains. Where every brain learns differently.</p>
       </div>
-      <nav aria-label="Footer" className="flex flex-wrap gap-5">
+      <nav aria-label="Footer" className="flex flex-wrap gap-x-5">
         {LINKS.map((l) =>
           l.to ? (
             <Link key={l.label} to={l.to} className={LINK}>

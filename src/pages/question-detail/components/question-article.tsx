@@ -9,7 +9,7 @@ import { reportLink } from "@/components/community/replies";
 import { ShareMenu } from "@/components/community/ShareMenu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TEXT_LINK } from "@/lib/styles";
+import { TAP, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 export function QuestionArticle({
@@ -42,7 +42,7 @@ export function QuestionArticle({
 }) {
   return (
     <article>
-      <Link to={`/community/${slug}`} className={cn(TEXT_LINK, "text-base")}>
+      <Link to={`/community/${slug}`} className={cn(TEXT_LINK, TAP, "text-base")}>
         {q.topics?.name}
       </Link>
       {editing ? (

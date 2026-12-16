@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 import { type useQuestions } from "@/apis/community";
 import { Card } from "@/components/ui/card";
-import { TEXT_LINK } from "@/lib/styles";
+import { TAP, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 export function QuestionSidebar({
@@ -62,13 +62,13 @@ export function JumpTo({
         <ul className="space-y-2 text-base">
           {bestId && (
             <li>
-              <a href={`#reply-${bestId}`} className={TEXT_LINK}>
+              <a href={`#reply-${bestId}`} className={`${TEXT_LINK} ${TAP}`}>
                 Best answer
               </a>
             </li>
           )}
           <li>
-            <a href={`#reply-${latestId}`} className={TEXT_LINK}>
+            <a href={`#reply-${latestId}`} className={`${TEXT_LINK} ${TAP}`}>
               Latest reply
             </a>
           </li>

@@ -17,7 +17,7 @@ import COURSE_CATEGORIES from "@/data/categories.json";
 import { useAuth } from "@/context/AuthContext";
 import { section } from "@/lib/sections";
 import { Card } from "@/components/ui/card";
-import { DISPLAY, TEXT_LINK } from "@/lib/styles";
+import { DISPLAY, TAP, TEXT_LINK } from "@/lib/styles";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { cn } from "@/lib/utils";
 import { scrub, trackEvent } from "@/utils/analytics";
@@ -86,7 +86,7 @@ export default function Courses() {
         )}
         <Link
           to={user ? "/teach" : "/register?next=%2Fteach"}
-          className={TEXT_LINK}
+          className={`${TEXT_LINK} ${TAP}`}
           onClick={() => trackEvent("start_teaching_click", { location: "courses" })}
         >
           Start teaching

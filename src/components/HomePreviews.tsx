@@ -38,7 +38,7 @@ export function ReadPreview() {
           <li key={a.path} className="flex items-start gap-4 px-6 py-4">
             <Emoji icon={a.emoji} size={40} />
             <span className="flex flex-1 flex-col gap-1">
-              <Link to={a.path} className="text-lg font-bold hover:underline">
+              <Link to={a.path} className="text-lg font-bold hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                 {a.title}
               </Link>
               <span className="text-sm leading-snug text-muted-foreground">{a.description}</span>
@@ -68,7 +68,7 @@ export function RoadmapPreview() {
               {m.order}
             </span>
             <Emoji icon={m.icon} size={28} />
-            <Link to={m.path} className="text-lg font-bold hover:underline">
+            <Link to={m.path} className="text-lg font-bold hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
               {m.title}
             </Link>
           </li>
