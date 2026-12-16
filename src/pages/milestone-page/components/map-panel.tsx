@@ -21,7 +21,7 @@ export function MapPanel({
   return (
     <aside
       aria-label="Interactive map"
-      className="h-[520px] min-w-0 max-lg:order-first lg:sticky lg:top-[var(--site-header-clearance)] lg:h-[min(720px,calc(100dvh-var(--site-header-clearance)-1rem))]"
+      className="h-[45dvh] min-h-72 min-w-0 max-lg:order-first lg:sticky lg:top-[var(--site-header-clearance)] lg:h-[min(720px,calc(100dvh-var(--site-header-clearance)-1rem))]"
     >
       <Suspense
         fallback={

@@ -160,6 +160,7 @@ export default function InteractiveMap({
             attributionControl
             keyboard
             keyboardPanDelta={80}
+            dragging={!L.Browser.mobile}
             className="z-[1] size-full"
           >
             <TileLayer
@@ -205,7 +206,8 @@ export default function InteractiveMap({
                       position={[r.coordinates.lat, r.coordinates.lng]}
                       icon={r.radius_m ? areaIcon(active) : markerIcon(active)}
                       eventHandlers={{
-                        click: () => onResourceClick?.(r.id),
+                        // on touch the popup opens first, details come from its button
+                        click: () => !L.Browser.mobile && onResourceClick?.(r.id),
                         mouseover: () => hover(r.id),
                         mouseout: () => hover(null),
                       }}
@@ -223,6 +225,13 @@ export default function InteractiveMap({
                           )}
                           {!!r.radius_m && <p className="text-sm font-bold">Approximate area</p>}
                           {r.verified && <Badge className="w-fit">✓ Verified</Badge>}
+                          <button
+                            type="button"
+                            onClick={() => onResourceClick?.(r.id)}
+                            className="mt-1 min-h-11 text-left font-bold underline underline-offset-4 lg:hidden"
+                          >
+                            View details
+                          </button>
                         </div>
                       </Popup>
                     </Marker>

@@ -49,7 +49,9 @@ export default function StudentChat({ courseId, course }: Props) {
   }, [courseId, user, group, instructor, append]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    // scroll the list only, not the whole page
+    const list = endRef.current?.parentElement;
+    list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
   if (!user) return null;
