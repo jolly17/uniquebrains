@@ -6,6 +6,7 @@ import { Pager } from "@/components/common/Pager";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
+import { ImportedNotice, NotMedicalAdvice } from "./ImportedNotice";
 import { authorName, isNew, timeAgo } from "./format";
 import { PAGE_SIZE, SORTS, useListParams } from "./useListParams";
 
@@ -14,6 +15,7 @@ export type QuestionRow = {
   title: string;
   created_at: string;
   is_anonymous: boolean;
+  is_imported?: boolean;
   answer_count: number;
   profiles?: { first_name?: string; last_name?: string } | null;
   topics?: { name: string; slug: string } | null;
@@ -78,6 +80,12 @@ export function DiscussionList({
         </ToggleGroup>
       </div>
 
+      {rows.some((q) => q.is_imported) && (
+        <div className="mt-5">
+          <ImportedNotice />
+        </div>
+      )}
+
       <ul className="mt-5 list-none divide-y divide-border border-y border-border">
         {loading && !rows.length
           ? Array.from({ length: 6 }, (_, i) => (
@@ -102,6 +110,7 @@ export function DiscussionList({
                       {isNew(q.created_at) && (
                         <Badge className="bg-community text-foreground">New</Badge>
                       )}
+                      {q.is_imported && <NotMedicalAdvice />}
                     </span>
                   </span>
                   <span className="shrink-0 text-base text-muted-foreground sm:text-right">
