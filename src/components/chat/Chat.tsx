@@ -107,7 +107,8 @@ export function ChatComposer({
   above?: ReactNode;
 }) {
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    // phones keep Enter as a new line, the send button sends
+    if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) {
       e.preventDefault();
       onSubmit();
     }
@@ -125,6 +126,7 @@ export function ChatComposer({
           placeholder="Type your message..."
           aria-label="Message"
           rows={1}
+          enterKeyHint="send"
           disabled={sending}
           className="max-h-32 min-h-11 min-w-0 flex-1 resize-none"
         />

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { type useQuestion } from "@/apis/community";
 import { ConfirmDelete } from "@/components/community/ConfirmDelete";
 import { authorName, timeAgo } from "@/components/community/format";
+import { ImportedNotice } from "@/components/community/ImportedNotice";
 import { PostPhoto } from "@/components/community/PostPhoto";
 import { reportLink } from "@/components/community/replies";
 import { ShareMenu } from "@/components/community/ShareMenu";
@@ -74,6 +75,12 @@ export function QuestionArticle({
         <span>{timeAgo(q.created_at)}</span>
         <span>{q.view_count} views</span>
       </div>
+
+      {q.is_imported && (
+        <div className="mt-5">
+          <ImportedNotice />
+        </div>
+      )}
 
       {q.image_url && (
         <div className="mt-5">

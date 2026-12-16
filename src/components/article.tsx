@@ -237,7 +237,7 @@ export function ComparisonCard({
 }) {
   return (
     <Field.Provider value={field}>
-      <Card variant="panel" className="p-8">
+      <Card variant="panel" className="p-5 sm:p-8">
         <div className="mb-6 flex items-center gap-3.5">
           <span
             aria-hidden
@@ -314,7 +314,7 @@ export function Pills({ items }: { items: string[] }) {
 
 export function Note({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card variant="panel" className="mb-14 p-8">
+    <Card variant="panel" className="mb-14 p-5 sm:p-8">
       <h2 className={cn(HEADING, "mb-3 text-2xl md:text-3xl")}>{title}</h2>
       <div className="max-w-prose">{children}</div>
     </Card>
