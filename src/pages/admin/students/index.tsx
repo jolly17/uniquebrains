@@ -34,7 +34,7 @@ export default function AdminStudents() {
 
   return (
     <div className="mx-auto w-full max-w-page">
-      <PageHeader title="Students management" subtitle="Manage student accounts and profiles" />
+      <PageHeader title="Members" subtitle="Members without a published course" />
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
       {error && <ErrorBanner message={error} onDismiss={dismiss} />}

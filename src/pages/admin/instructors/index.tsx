@@ -69,8 +69,8 @@ export default function AdminInstructors() {
   return (
     <div className="mx-auto w-full max-w-page">
       <PageHeader
-        title="Instructors management"
-        subtitle="Manage instructor accounts and profiles"
+        title="Teachers with courses"
+        subtitle="Members with a published course"
       />
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
