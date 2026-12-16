@@ -17,7 +17,7 @@ export function SiteFooter() {
   return (
     <footer className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-6 px-6 py-10 md:px-12">
       <div className="flex items-center gap-5">
-        <img src="/uniquebrains-logo.png.png" alt="UniqueBrains" className="h-20 w-auto" />
+        <img src="/uniquebrains-logo.png.png" alt="UniqueBrains" loading="lazy" className="h-20 w-auto" />
         <p>&copy; 2025 UniqueBrains. Where every brain learns differently.</p>
       </div>
       <nav aria-label="Footer" className="flex flex-wrap gap-x-5">

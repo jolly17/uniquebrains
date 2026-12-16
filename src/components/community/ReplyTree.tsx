@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { TAP } from "@/lib/styles";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -127,7 +128,7 @@ function ReplyNode({
         {pro ? (
           <Link
             to={`/professional/${node.public_author_id}`}
-            className="font-bold underline underline-offset-4"
+            className={`font-bold underline underline-offset-4 ${TAP}`}
           >
             {authorName(node.is_anonymous, node.profiles)}
           </Link>
@@ -151,7 +152,7 @@ function ReplyNode({
             aria-label="Collapse this branch"
             variant="ghost"
             className={cn(
-              "group h-full w-7 shrink-0 rounded-none px-0 py-1 focus-visible:ring-2",
+              "group h-full w-7 shrink-0 rounded-none px-0 py-1 focus-visible:ring-2 pointer-coarse:w-11",
               depth >= MAX_RAIL_DEPTH && "max-sm:hidden",
             )}
           >
