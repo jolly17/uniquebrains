@@ -20,10 +20,6 @@ import { isService } from '../_shared/guard.ts'
 const GITHUB_PAT = Deno.env.get('GITHUB_PAT')
 const GITHUB_REPO = 'jolly17/uniquebrains'
 
-// Debounce: Don't trigger more than once every 2 minutes
-let lastTriggerTime = 0
-const DEBOUNCE_MS = 2 * 60 * 1000 // 2 minutes
-
 interface WebhookPayload {
   type: 'INSERT' | 'UPDATE' | 'DELETE'
   table: string
@@ -88,15 +84,6 @@ serve(async (req) => {
       )
     }
 
-    // Debounce: prevent rapid-fire triggers
-    const now = Date.now()
-    if (now - lastTriggerTime < DEBOUNCE_MS) {
-      console.log('Skipping: debounce active (last trigger was', Math.round((now - lastTriggerTime) / 1000), 'seconds ago)')
-      return new Response(
-        JSON.stringify({ message: 'Skipped: debounce active, will be picked up by next trigger' }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
 
     // Trigger GitHub Actions workflow via repository_dispatch
     console.log('Triggering GitHub Actions workflow...')
@@ -126,7 +113,6 @@ serve(async (req) => {
       throw new Error(`GitHub API error (${response.status}): ${errorText}`)
     }
 
-    lastTriggerTime = now
     console.log('✅ GitHub Actions workflow triggered successfully!')
 
     return new Response(

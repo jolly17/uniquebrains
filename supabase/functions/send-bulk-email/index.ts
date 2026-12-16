@@ -1,6 +1,6 @@
 // admin or the course's instructor emails everyone actively enrolled in a course
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { activeStudentEmails, db, esc, handle, HttpError, isAdmin, json, requireUser, sendEmail } from '../_shared/guard.ts'
+import { activeStudentEmails, db, esc, fullName, handle, HttpError, isAdmin, json, requireUser, sendEmail } from '../_shared/guard.ts'
 
 interface BulkEmailData {
   subject: string
@@ -29,13 +29,26 @@ serve(handle(async (req) => {
   const recipientEmails = await activeStudentEmails(courseId)
   if (!recipientEmails.length) return json({ success: true, message: 'No recipients to email' })
 
+  // one class email an hour per course, the log row is also the lock
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+  const { count } = await db
+    .from('bulk_email_log')
+    .select('id', { count: 'exact', head: true })
+    .eq('course_id', courseId)
+    .gt('sent_at', hourAgo)
+  if (count) throw new HttpError(429, 'You already emailed this class in the last hour. Please wait a bit.')
+  const { error: logError } = await db.from('bulk_email_log').insert({ course_id: courseId, sender_id: userId })
+  if (logError) throw logError
+
+  const { data: sender } = await db.from('profiles').select('full_name, first_name, last_name').eq('id', userId).maybeSingle()
+
   await sendBulkEmail({
     subject: String(subject).slice(0, 200),
     message: String(message).slice(0, 10000),
     courseTitle: course.title,
     courseId,
     recipientEmails,
-    senderName: 'UniqueBrains Admin',
+    senderName: fullName(sender),
   })
   return json({ success: true, emailsSent: recipientEmails.length })
 }))
@@ -79,7 +92,7 @@ async function sendBulkEmail(data: BulkEmailData) {
           <a href="https://uniquebrains.org/learn/course/${encodeURIComponent(data.courseId)}" class="button" style="color: #ffffff !important;">View Course</a>
           
           <p>Best regards,</p>
-          <p><strong>${esc(data.senderName)}</strong><br>UniqueBrains Admin</p>
+          <p><strong>${esc(data.senderName)}</strong><br>Sent through UniqueBrains</p>
         </div>
         <div class="footer">
           <p>UniqueBrains - Celebrating Neurodiversity in Learning</p>

@@ -10,7 +10,7 @@ import { ShareMenu } from "@/components/community/ShareMenu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TAP, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export function QuestionArticle({
   q,

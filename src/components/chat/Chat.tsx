@@ -4,7 +4,7 @@ import { SendHorizonal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { CHAT_SCROLLBAR, formatTime } from "@/lib/chat";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export function OnlineDot({ label = "Online" }: { label?: string }) {
   return (

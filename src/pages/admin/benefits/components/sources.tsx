@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BENEFIT_CATEGORIES, categoryLabel, formatChecked } from "@/data/benefits";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { benefitSourceSchema, type BenefitSourceValues } from "@/schema/admin";
 import type { BenefitSource } from "@/services/benefitsService";
 

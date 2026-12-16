@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { showCookieSettings } from "@/lib/consent";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const LINKS = [
   { to: "/content", label: "Content and resources" },

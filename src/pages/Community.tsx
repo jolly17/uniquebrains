@@ -14,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Card } from "@/components/ui/card";
 import { TAP, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const SCOPES = [
   { value: "popular", label: "Popular" },

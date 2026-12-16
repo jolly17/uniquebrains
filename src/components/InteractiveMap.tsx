@@ -10,7 +10,7 @@ import type { Resource } from "@/components/ResourceCard";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 L.Marker.prototype.options.icon = L.icon({
   iconUrl: icon,

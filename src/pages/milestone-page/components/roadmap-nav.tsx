@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import Emoji from "@/components/Emoji";
 import { MILESTONES } from "@/data/milestones";
 import { section } from "@/lib/sections";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export function RoadmapNav({ activeId, countryCode }: { activeId: string; countryCode: string }) {
   const nav = useRef<HTMLElement>(null);

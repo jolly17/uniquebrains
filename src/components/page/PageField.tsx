@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { section, type SectionId } from "@/lib/sections";
 import { DISPLAY } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 type Crumb = { label: ReactNode; path?: string };
 

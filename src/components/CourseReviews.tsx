@@ -21,7 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
 import { HEADING } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { courseReviewSchema, type CourseReviewValues } from "@/schema/review";
 
 type Props = { courseId: string; isEnrolled: boolean };

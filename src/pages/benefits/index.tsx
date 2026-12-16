@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BENEFIT_CATEGORIES, BENEFIT_COUNTRIES } from "@/data/benefits";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { BenefitCard } from "./components/benefit-card";
 import { FilterGroup } from "./components/filter-group";
 import { CATEGORY_EMOJI } from "./constants";

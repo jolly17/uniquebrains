@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { type useQuestions } from "@/apis/community";
 import { Card } from "@/components/ui/card";
 import { TAP, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export function QuestionSidebar({
   slug,

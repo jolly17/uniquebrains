@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useIsSaved, useToggleSaved } from "@/apis/saved";
 import { Toggle } from "@/components/ui/toggle";
 import { useAuth } from "@/context/AuthContext";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import type { SavedRef } from "@/services/savedService";
 
 export default function SaveButton({

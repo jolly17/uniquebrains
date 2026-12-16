@@ -2,7 +2,7 @@ import { FormDialog } from "@/components/common/FormDialog";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 import { INFO, STATUSES, TONE } from "../constants";
 import type { Enrollment, Status } from "../types";

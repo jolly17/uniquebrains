@@ -1,6 +1,6 @@
 import { ADMIN_CARD } from "@/components/admin/AdminUI";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export function TopicsSkeleton() {
   return (

@@ -3,7 +3,7 @@ import { TAP } from "@/lib/styles";
 import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export const ADVICE_DISCLAIMER = "General information, not medical advice or a diagnosis.";
 

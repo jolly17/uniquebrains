@@ -2,7 +2,7 @@ import { ADMIN_CARD } from "@/components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
 import { SimpleTable } from "@/components/ui/data-table";
 import { categoryLabel, formatChecked } from "@/data/benefits";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import type { Benefit } from "@/services/benefitsService";
 
 import { diffColumns } from "../columns";

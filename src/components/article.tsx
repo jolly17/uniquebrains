@@ -13,7 +13,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ARTICLES } from "@/data/articles";
 import { HEADING, TAP, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { trackEvent } from "@/utils/analytics";
 
 const SITE = "https://uniquebrains.org";

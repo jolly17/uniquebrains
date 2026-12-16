@@ -2,8 +2,13 @@ import { supabase } from "@/lib/supabase";
 import { getActiveChannels, WITH_SENDER } from "@/services/realtimeService";
 import { callFunction, checkCourseAccess, requireOwnCourse } from "@/services/shared";
 
-const between = (a: string, b: string) =>
-  `and(sender_id.eq.${a},recipient_id.eq.${b}),and(sender_id.eq.${b},recipient_id.eq.${a})`;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// ids go into a filter string, so only real uuids get in
+const between = (a: string, b: string) => {
+  if (!UUID.test(a) || !UUID.test(b)) throw new Error("Invalid user ID");
+  return `and(sender_id.eq.${a},recipient_id.eq.${b}),and(sender_id.eq.${b},recipient_id.eq.${a})`;
+};
 
 type MessageInput = {
   content: string;

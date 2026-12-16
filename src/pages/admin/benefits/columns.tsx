@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 import { LABEL, VALUE } from "./constants";
 

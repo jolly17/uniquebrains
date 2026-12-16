@@ -31,7 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AGE_GROUPS, CATEGORIES, WEEKDAYS } from "@/lib/courseForm";
 import { CURRENCIES } from "@/lib/pricing";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 type Options = [string, string][];
 type FieldInfo = { name: string; label?: string; hint?: ReactNode };

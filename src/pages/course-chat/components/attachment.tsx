@@ -1,6 +1,6 @@
 import { Paperclip } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const IMAGE = /\.(jpg|jpeg|png|gif|webp)$/i;
 

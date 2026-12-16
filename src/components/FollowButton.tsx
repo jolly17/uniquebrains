@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useIsFollowing, useToggleFollow } from "@/apis/follows";
 import { Toggle } from "@/components/ui/toggle";
 import { useAuth } from "@/context/AuthContext";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import type { FollowRef } from "@/services/followService";
 
 export default function FollowButton({

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, type LucideIcon } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 // big number with an icon, links through when `to` is set
 export function StatCard({

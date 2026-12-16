@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { downloadIcs, sessionsToIcs, type CalendarSession } from "@/lib/calendar";
 import { TAP, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 // a session stays joinable until it ends, not just until it starts
 const endsAt = (s: CalendarSession) =>

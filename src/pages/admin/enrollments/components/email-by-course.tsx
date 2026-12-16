@@ -2,7 +2,7 @@ import { Mail } from "lucide-react";
 
 import { ADMIN_CARD } from "@/components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export function EmailByCourse({
   courses,

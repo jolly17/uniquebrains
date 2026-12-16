@@ -12,7 +12,7 @@ import { ADMIN_CARD, ErrorBanner, PageHeader, SuccessBanner } from "@/components
 import EditModal, { type Row } from "@/components/admin/EditModal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import type { Benefit } from "@/services/benefitsService";
 
 import { BenefitRow } from "./components/benefit-row";

@@ -28,7 +28,7 @@ import { addBreadcrumb } from "@/lib/sentry";
 import { section } from "@/lib/sections";
 import { formatPrice } from "@/lib/pricing";
 import { HEADING } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { getCategoryLabel } from "@/utils/courseImageGenerator";
 import { trackEvent } from "@/utils/analytics";
 import { resetMetaTags, updateCourseMetaTags } from "@/utils/metaTags";

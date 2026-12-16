@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 
 import { HEADING } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (

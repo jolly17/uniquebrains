@@ -43,6 +43,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/teach</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://uniquebrains.org/care</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
@@ -91,11 +97,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://uniquebrains.org/privacy-policy</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
@@ -103,6 +104,12 @@
   </url>
   <url>
     <loc>https://uniquebrains.org/terms-of-service</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://uniquebrains.org/verification</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
@@ -174,24 +181,37 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/instructor/2147cf29-3ba7-4334-bb25-f058e167a154</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://uniquebrains.org/instructor/921c9040-f3c4-4f3d-8620-0a2ba5c074f4</loc>
+    <lastmod>2026-03-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://uniquebrains.org/instructor/26b1fe58-55ad-4f83-9115-6146d5ba4d94</loc>
     <lastmod>2026-03-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://uniquebrains.org/instructor/6538b29a-1f6d-4280-9acb-c1405cf5a062</loc>
-    <lastmod>2026-02-13</lastmod>
+    <lastmod>2026-03-19</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://uniquebrains.org/instructor/abaa6461-f1e7-4529-9302-dc7decc26b61</loc>
-    <lastmod>2026-02-04</lastmod>
+    <lastmod>2026-03-19</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/community/benefits-money</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
@@ -251,6 +271,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/community/school-suggestions/question/0e54e44c-8c22-4ecc-8219-ed5702e1947a</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://uniquebrains.org/community/unfiltered-parenting/question/cf93beb8-298c-49ba-8081-6cdb991f4d6c</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
@@ -281,13 +307,13 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://uniquebrains.org/community/school-suggestions/question/2b864cac-7667-4dde-a219-d489a162f1c7</loc>
+    <loc>https://uniquebrains.org/community/sensory-needs/question/e585292f-c9c6-4d85-b1c9-a91e7a93ef26</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://uniquebrains.org/community/sensory-needs/question/e585292f-c9c6-4d85-b1c9-a91e7a93ef26</loc>
+    <loc>https://uniquebrains.org/community/school-suggestions/question/2b864cac-7667-4dde-a219-d489a162f1c7</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -335,6 +361,7 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/community/benefits-money/question/2bd320f0-4482-4ad8-a561-5146de38acb8</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -376,6 +403,7 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/community/benefits-money/question/a706f87c-f4fd-4a25-9b63-93ee40d80938</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -429,6 +457,7 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/community/benefits-money/question/77b5dd27-ba33-4427-aa3b-2022294a9aee</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -494,6 +523,7 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/community/benefits-money/question/315cca5f-043d-4f0c-a153-49b1c6599a7d</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -601,6 +631,7 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/community/benefits-money/question/418c3907-f54c-4809-ad2c-1ee2a70bd1b9</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -624,6 +655,7 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/community/benefits-money/question/8042c89f-a204-4e13-960c-a648edacb75b</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -683,6 +715,7 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/community/benefits-money/question/c5c264fc-d7a3-4589-9cf0-a05d44053f8e</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -700,6 +733,7 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/community/benefits-money/question/7029846f-7996-43b1-811b-71cbefe37289</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -765,6 +799,7 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://uniquebrains.org/community/benefits-money/question/542cfb75-3527-4e15-b1bf-3ed2d9e2cadb</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -1113,12 +1148,6 @@
   </url>
   <url>
     <loc>https://uniquebrains.org/community/school-suggestions/question/f80c130d-0d77-4bba-8eb6-216c065cbb64</loc>
-    <lastmod>2026-12-12</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://uniquebrains.org/community/school-suggestions/question/0e54e44c-8c22-4ecc-8219-ed5702e1947a</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>

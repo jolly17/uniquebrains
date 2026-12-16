@@ -17,7 +17,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const LINKS: { to: string; icon: LucideIcon; label: string; end?: boolean }[] = [
   { to: "/admin", icon: BarChart3, label: "Dashboard", end: true },

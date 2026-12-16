@@ -2,7 +2,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { HEADING } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { canNativeShare, nativeShare } from "@/lib/share";
 import { trackEvent } from "@/utils/analytics";
 

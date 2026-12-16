@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { callbackUrl } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { trackEvent } from "@/utils/analytics";
 
 type Provider = "google" | "github";

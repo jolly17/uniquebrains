@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 import { MetricCard } from "./components/metric-card";
 import { METRICS, RANGES } from "./constants";

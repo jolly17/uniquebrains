@@ -4,7 +4,7 @@ import { Check, ChevronDown, ChevronUp, GripVertical } from "lucide-react";
 import { ADMIN_CARD } from "@/components/admin/AdminUI";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 import type { Course } from "../types";
 import { published } from "../utils";
