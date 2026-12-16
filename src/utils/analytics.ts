@@ -28,6 +28,10 @@ export type Events = {
   feedback_click: None;
   question_asked: None;
   answer_posted: None;
+  claim_started: None;
+  claim_submitted: None;
+  claim_approved: None;
+  professional_answer_viewed: None;
 };
 
 export const trackEvent = <K extends keyof Events>(

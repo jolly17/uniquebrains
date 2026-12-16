@@ -1,7 +1,10 @@
 import { useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { useCareResource, useCareReviews } from "@/apis/care";
+import { usePublishedCourses } from "@/apis/courses";
+import CourseCarousel from "@/components/CourseCarousel";
+import type { CourseSummary } from "@/components/CourseCard";
 import BackButton from "@/components/BackButton";
 import { PageContainer } from "@/components/page";
 import { PageField } from "@/components/page/PageField";
@@ -15,6 +18,7 @@ import { HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 import { AddressEditor } from "./components/address-editor";
+import { ClaimSection } from "./components/claim-section";
 import { ContactInfo } from "./components/contact-info";
 import { LocationSection } from "./components/location-section";
 import { ResourceSkeleton } from "./components/resource-skeleton";
@@ -33,6 +37,8 @@ export default function ResourceDetailPage() {
   const resource: Resource | undefined = resourceQuery.data;
   const reviews: Review[] = useCareReviews(resourceId).data ?? [];
   const [showModal, setShowModal] = useState(false);
+  const claimedBy = resource?.claimed_by ?? "";
+  const offered = usePublishedCourses(claimedBy, !!claimedBy).data as CourseSummary[] | undefined;
   const reviewed = !!user && reviews.some((r) => r.user_id === user.id);
 
   if (resourceQuery.isPending) {
@@ -70,6 +76,11 @@ export default function ResourceDetailPage() {
               <span>{resource.experience_years} years of experience</span>
             )}
             {resource.verified && <Badge>✓ Verified</Badge>}
+            {resource.claimed_by && (
+              <Badge asChild variant="secondary" className="text-sm">
+                <Link to={`/professional/${resource.claimed_by}`}>Claimed by the provider</Link>
+              </Badge>
+            )}
           </span>
         }
         breadcrumbs={[
@@ -106,6 +117,12 @@ export default function ResourceDetailPage() {
             </Section>
           )}
 
+          {!!offered?.length && (
+            <Section title="Offers courses">
+              <CourseCarousel courses={offered} />
+            </Section>
+          )}
+
           {coords && <LocationSection resource={resource} coords={coords} />}
 
           <ReviewsSection
@@ -115,6 +132,8 @@ export default function ResourceDetailPage() {
           />
 
           <ShareResource name={resource.name} />
+
+          <ClaimSection resource={resource} />
         </Card>
       </PageContainer>
 

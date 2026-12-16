@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 
+import { useCardsOf } from "@/apis/professional";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { TabsContent } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
@@ -10,6 +12,7 @@ import { scheduleFacts } from "../utils";
 
 export function AboutTab({ course }: { course: Course }) {
   const facts = scheduleFacts(course);
+  const card = useCardsOf(course.instructorVerified ? course.instructor_id : "").data?.[0];
   const initials = (course.instructorName ?? "")
     .split(" ")
     .map((w) => w[0])
@@ -31,6 +34,7 @@ export function AboutTab({ course }: { course: Course }) {
           <span className="flex flex-col">
             <span className="text-sm font-semibold text-muted-foreground">Instructor</span>
             <strong className="text-xl">{course.instructorName}</strong>
+            {course.instructorVerified && <VerifiedBadge title={course.instructorTitle} />}
             {!!course.instructorExpertise?.length && (
               <span className="text-base text-muted-foreground">
                 Specializes in: {course.instructorExpertise.join(", ")}
@@ -39,6 +43,14 @@ export function AboutTab({ course }: { course: Course }) {
           </span>
         </Link>
       </Card>
+      {card && (
+        <Link
+          to={`/care/${card.milestone}/${card.id}`}
+          className="-mt-4 max-w-lg text-base font-bold underline underline-offset-4"
+        >
+          See their care listing: {card.name}
+        </Link>
+      )}
 
       <div className="flex flex-col gap-3">
         <h2 className="text-3xl font-bold tracking-tight">Course schedule</h2>

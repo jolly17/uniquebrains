@@ -11,6 +11,8 @@ const CREATOR = "profiles:created_by (id, first_name, last_name)";
 const AUTHOR = "profiles:public_author_id (id, first_name, last_name, avatar_url)";
 // spelled out because author_id is private, so select * is refused.
 // typed as "*" so supabase-js keeps the rows loose like before
+const PRO_AUTHOR =
+  "profiles:public_author_id (id, first_name, last_name, avatar_url, professional_title, is_verified_professional)";
 const QUESTION =
   "id, topic_id, public_author_id, title, image_url, answer_count, vote_count, view_count, is_answered, best_answer_id, created_at, updated_at, is_anonymous" as "*";
 const ANSWER =
@@ -206,7 +208,7 @@ export async function removeQuestionImage(questionId: string, url: string) {
 export async function getAnswersByQuestion(questionId: string) {
   const { data, error } = await supabase
     .from("answers")
-    .select(`${ANSWER}, ${AUTHOR}`)
+    .select(`${ANSWER}, ${PRO_AUTHOR}`)
     .eq("question_id", questionId)
     .order("is_best_answer", { ascending: false })
     .order("vote_count", { ascending: false });

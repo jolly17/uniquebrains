@@ -1,3 +1,4 @@
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { Star } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -22,6 +23,8 @@ export type CourseSummary = {
   enrollmentLimit?: number | null;
   currentEnrollment?: number;
   instructorName?: string;
+  instructorVerified?: boolean;
+  instructorTitle?: string | null;
   averageRating?: number;
   totalRatings?: number;
 };
@@ -71,7 +74,10 @@ export default function CourseCard({
           <p className="line-clamp-3 text-base leading-snug text-muted-foreground">
             {course.description}
           </p>
-          <p className="text-base">By {course.instructorName}</p>
+          <p className="flex flex-wrap items-center gap-2 text-base">
+            By {course.instructorName}
+            {course.instructorVerified && <VerifiedBadge title={course.instructorTitle} />}
+          </p>
           <div className="mt-auto flex items-center justify-between pt-2 text-base font-bold">
             <span className="flex items-center gap-1.5">
               <Star aria-hidden className="size-4 fill-current" />
