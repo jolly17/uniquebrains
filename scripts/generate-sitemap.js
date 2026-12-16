@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import dotenv from 'dotenv'
+import { milestones } from './milestones.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -32,9 +33,9 @@ const staticPages = [
   { url: '/content', priority: '0.8', changefreq: 'weekly' },
   { url: '/content/neurodiversity', priority: '0.7', changefreq: 'monthly' },
   { url: '/content/sensory-differences', priority: '0.7', changefreq: 'monthly' },
+  { url: '/content/hygiene-guide', priority: '0.7', changefreq: 'monthly' },
   { url: '/care', priority: '0.8', changefreq: 'weekly' },
-  { url: '/login', priority: '0.5', changefreq: 'monthly' },
-  { url: '/register', priority: '0.5', changefreq: 'monthly' },
+  ...milestones.map(m => ({ url: `/care/${m.id}`, priority: '0.7', changefreq: 'weekly' })),
   { url: '/privacy-policy', priority: '0.3', changefreq: 'yearly' },
   { url: '/terms-of-service', priority: '0.3', changefreq: 'yearly' }
 ]
@@ -152,9 +153,11 @@ async function generateSitemap() {
 ${urls.join('\n')}
 </urlset>`
 
-  // Write to file
-  const sitemapPath = path.join(__dirname, '../docs/sitemap.xml')
+  // public/ is copied into docs/ by vite, so write both to keep them in step
+  const sitemapPath = path.join(__dirname, '../public/sitemap.xml')
   fs.writeFileSync(sitemapPath, sitemap, 'utf8')
+  fs.mkdirSync(path.join(__dirname, '../docs'), { recursive: true })
+  fs.writeFileSync(path.join(__dirname, '../docs/sitemap.xml'), sitemap, 'utf8')
 
   console.log(`✅ Sitemap generated successfully!`)
   console.log(`   Total URLs: ${urls.length}`)

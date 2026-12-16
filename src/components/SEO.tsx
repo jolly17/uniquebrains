@@ -2,12 +2,15 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
 const BASE_URL = "https://uniquebrains.org";
+const DEFAULT_IMAGE = `${BASE_URL}/og-image.png?v=20261211`;
 
 type Props = {
   title?: string;
   description?: string;
   keywords?: string;
   canonical?: string;
+  image?: string;
+  jsonLd?: object;
 };
 
 // index.html and the prerender scripts write these tags, so update them in place
@@ -26,6 +29,8 @@ export default function SEO({
   description = "A platform built for neurodivergent individuals and families. Learn with free courses, connect with supportive community, access curated content, and find care resources—all in one place.",
   keywords,
   canonical,
+  image = DEFAULT_IMAGE,
+  jsonLd,
 }: Props) {
   const { pathname } = useLocation();
   const url = canonical || `${BASE_URL}${pathname}`;
@@ -48,7 +53,20 @@ export default function SEO({
       setMeta(`${prefix}:description`, description, "property");
       setMeta(`${prefix}:url`, url, "property");
     }
-  }, [title, description, keywords, url]);
+    setMeta("og:image", image, "property");
+    setMeta("twitter:image", image, "property");
+  }, [title, description, keywords, url, image]);
+
+  const json = jsonLd ? JSON.stringify(jsonLd) : "";
+  useEffect(() => {
+    if (!json) return;
+    const el = document.createElement("script");
+    el.type = "application/ld+json";
+    el.dataset.seo = "";
+    el.text = json;
+    document.head.appendChild(el);
+    return () => el.remove();
+  }, [json]);
 
   return null;
 }

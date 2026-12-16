@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import ContentComments from "@/components/ContentComments";
 import Emoji from "@/components/Emoji";
 import { PageField } from "@/components/page/PageField";
+import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -45,6 +46,7 @@ export function ArticlePage({
 
   return (
     <Size.Provider value={{ large, setLarge }}>
+      <SEO title={`${title} | UniqueBrains`} description={intro.slice(0, 200)} />
       <PageField
         sectionId="content"
         title={title}
