@@ -17,6 +17,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
 import type { ReplyValues } from "@/schema/community";
+import { cn } from "@/lib/utils";
 import { formatLinksInText } from "@/utils/linkFormatter";
 
 import { ConfirmDelete } from "./ConfirmDelete";
@@ -26,12 +27,16 @@ import { countAll, reportLink, type TreeNode } from "./replies";
 import { ReplyForm } from "./ReplyForm";
 import { ShareMenu } from "./ShareMenu";
 
+// past this depth the rail goes away on phones so text keeps its width
+const MAX_RAIL_DEPTH = 2;
+
 type Shared = {
   questionId: string;
   isAsker: boolean;
   // false until the migration has run, hides the reply button
   canNest: boolean;
   requireLogin: () => void;
+  depth?: number;
 };
 
 export function ReplyTree({ nodes, ...shared }: { nodes: TreeNode[] } & Shared) {
@@ -50,6 +55,7 @@ function ReplyNode({
   isAsker,
   canNest,
   requireLogin,
+  depth = 0,
 }: { node: TreeNode } & Shared) {
   const { user, profile } = useAuth();
   const [open, setOpen] = useState(true);
@@ -103,7 +109,7 @@ function ReplyNode({
           <Button
             variant="ghost"
             size="icon"
-            className="size-7"
+            className="size-7 pointer-coarse:size-11"
             aria-label={open ? "Collapse this branch" : "Expand this branch"}
           >
             {open ? <ChevronDown /> : <ChevronRight />}
@@ -125,7 +131,10 @@ function ReplyNode({
             type="button"
             aria-label="Collapse this branch"
             variant="ghost"
-            className="group h-full w-7 shrink-0 rounded-none px-0 py-1 focus-visible:ring-2"
+            className={cn(
+              "group h-full w-7 shrink-0 rounded-none px-0 py-1 focus-visible:ring-2",
+              depth >= MAX_RAIL_DEPTH && "max-sm:hidden",
+            )}
           >
             <span className="mx-auto block h-full w-0.5 rounded-full bg-border group-hover:bg-foreground" />
           </Button>
@@ -233,6 +242,7 @@ function ReplyNode({
               isAsker={isAsker}
               canNest={canNest}
               requireLogin={requireLogin}
+              depth={depth + 1}
             />
           )}
         </div>

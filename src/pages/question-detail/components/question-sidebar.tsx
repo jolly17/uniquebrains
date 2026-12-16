@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { type useQuestions } from "@/apis/community";
 import { Card } from "@/components/ui/card";
 import { TEXT_LINK } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
 export function QuestionSidebar({
   slug,
@@ -21,27 +22,7 @@ export function QuestionSidebar({
 }) {
   return (
     <aside className="space-y-6 lg:sticky lg:top-[var(--site-header-clearance)] lg:self-start">
-      {hasReplies && (
-        <Card variant="panel" asChild className="p-5">
-          <section>
-            <h2 className="mb-3 text-xl font-bold">Jump to</h2>
-            <ul className="space-y-2 text-base">
-              {bestId && (
-                <li>
-                  <a href={`#reply-${bestId}`} className={TEXT_LINK}>
-                    Best answer
-                  </a>
-                </li>
-              )}
-              <li>
-                <a href={`#reply-${latestId}`} className={TEXT_LINK}>
-                  Latest reply
-                </a>
-              </li>
-            </ul>
-          </section>
-        </Card>
-      )}
+      {hasReplies && <JumpTo bestId={bestId} latestId={latestId} className="max-lg:hidden" />}
       {more.length > 0 && (
         <Card variant="panel" asChild className="p-5">
           <section>
@@ -62,5 +43,37 @@ export function QuestionSidebar({
         </Card>
       )}
     </aside>
+  );
+}
+
+export function JumpTo({
+  bestId,
+  latestId,
+  className,
+}: {
+  bestId?: string;
+  latestId?: string;
+  className?: string;
+}) {
+  return (
+    <Card variant="panel" asChild className={cn("p-5", className)}>
+      <section>
+        <h2 className="mb-3 text-xl font-bold">Jump to</h2>
+        <ul className="space-y-2 text-base">
+          {bestId && (
+            <li>
+              <a href={`#reply-${bestId}`} className={TEXT_LINK}>
+                Best answer
+              </a>
+            </li>
+          )}
+          <li>
+            <a href={`#reply-${latestId}`} className={TEXT_LINK}>
+              Latest reply
+            </a>
+          </li>
+        </ul>
+      </section>
+    </Card>
   );
 }

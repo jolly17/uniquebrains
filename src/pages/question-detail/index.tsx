@@ -24,7 +24,7 @@ import type { ReplyValues } from "@/schema/community";
 import { AnswerBox } from "./components/answer-box";
 import { QuestionArticle } from "./components/question-article";
 import { QuestionHeader } from "./components/question-header";
-import { QuestionSidebar } from "./components/question-sidebar";
+import { JumpTo, QuestionSidebar } from "./components/question-sidebar";
 import { RepliesSection } from "./components/replies-section";
 import { SORTS } from "./constants";
 
@@ -145,6 +145,10 @@ export default function QuestionDetail() {
               onVote={onVote}
               onDelete={deleteQuestion}
             />
+          )}
+
+          {list.length > 0 && (
+            <JumpTo bestId={bestId} latestId={latestId} className="mt-6 lg:hidden" />
           )}
 
           <RepliesSection

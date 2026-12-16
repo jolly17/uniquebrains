@@ -18,16 +18,17 @@ export function LocationSection({
         </p>
       )}
       <div className="relative">
+        {/* phones: the map ignores touch until opened, so swipes keep scrolling the page */}
         <iframe
           width="100%"
           height="300"
           scrolling="no"
           src={`https://www.openstreetmap.org/export/embed.html?bbox=${coords.lng - 0.01},${coords.lat - 0.01},${coords.lng + 0.01},${coords.lat + 0.01}&layer=mapnik${resource.radius_m ? "" : `&marker=${coords.lat},${coords.lng}`}`}
           title="Resource location map"
-          className="border-0"
+          className="border-0 max-sm:pointer-events-none"
         />
       </div>
-      <Button asChild variant="link" className="mt-3 h-auto p-0">
+      <Button asChild variant="link" className="mt-3 h-auto p-0 pointer-coarse:min-h-11">
         <a
           href={`https://www.google.com/maps/search/?api=1&query=${
             resource.radius_m
@@ -37,7 +38,7 @@ export function LocationSection({
           target="_blank"
           rel="noopener noreferrer"
         >
-          Open in Google Maps
+          Open map and get directions
         </a>
       </Button>
     </Section>

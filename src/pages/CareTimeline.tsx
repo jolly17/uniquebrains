@@ -136,7 +136,7 @@ export default function CareTimeline() {
                     className={cn(
                       "relative z-10 ml-14 flex flex-col items-start gap-3 p-4 sm:ml-20 sm:flex-row sm:gap-4 sm:p-5 lg:absolute lg:-top-24 lg:ml-0 lg:w-[min(480px,42%)]",
                       i % 2 === 0 ? "lg:left-0" : "lg:right-0",
-                      on && "bg-care",
+                      on && "lg:bg-care",
                     )}
                   >
                     <Link
@@ -152,7 +152,9 @@ export default function CareTimeline() {
                         <span className={cn(TEXT_LINK, "mt-1 text-base")}>
                           Find {m.noun} services
                         </span>
-                        {on && <span className="text-base font-bold">You are here</span>}
+                        {on && (
+                          <span className="text-base font-bold max-lg:hidden">You are here</span>
+                        )}
                       </span>
                     </Link>
                   </Card>

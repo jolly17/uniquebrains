@@ -166,7 +166,8 @@ export default function LocationSearch({
       <div className="relative flex min-w-0 flex-1 basis-48 items-center">
         <Input
           ref={inputRef}
-          type="text"
+          type="search"
+          enterKeyHint="search"
           placeholder={placeholder}
           value={query}
           onChange={(e) => {
@@ -197,7 +198,7 @@ export default function LocationSearch({
             aria-label="Clear search"
             variant="ghost"
             size="icon"
-            className="absolute right-2 size-8 text-muted-foreground hover:text-foreground"
+            className="absolute right-2 size-8 text-muted-foreground hover:text-foreground pointer-coarse:size-11"
           >
             <X aria-hidden className="size-4" />
           </Button>

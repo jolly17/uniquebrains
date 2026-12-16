@@ -26,11 +26,19 @@ export function PersonalInfoCard({
               control={control}
               name={key}
               label={`${ROLE_LABEL} ${key === "firstName" ? "first" : "last"} name`}
+              autoComplete={key === "firstName" ? "given-name" : "family-name"}
               required
             />
           ))}
         </div>
-        <TextField control={control} name="email" label="Email address" type="email" required />
+        <TextField
+          control={control}
+          name="email"
+          label="Email address"
+          type="email"
+          autoComplete="email"
+          required
+        />
         {!isInstructor && (
           <TextField
             control={control}

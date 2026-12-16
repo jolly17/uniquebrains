@@ -84,7 +84,7 @@ export function PerksPreview() {
     <div className="relative mt-12 max-w-lg">
       <Card
         variant="panel"
-        className="absolute -top-14 right-[-30px] left-14 flex rotate-3 items-center gap-3 px-4 pt-3 pb-9 text-sm calm:rotate-0 focus-mode:hidden"
+        className="absolute -top-14 right-[-30px] left-14 flex rotate-3 items-center gap-3 px-4 pt-3 pb-9 text-sm max-sm:right-0 calm:rotate-0 focus-mode:hidden"
       >
         <Emoji icon={locomotive} size={28} />
         <span>

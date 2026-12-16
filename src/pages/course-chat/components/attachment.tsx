@@ -12,6 +12,7 @@ export function Attachment({ url, path, mine }: { url: string; path: string; min
           <img
             src={url}
             alt="Attachment"
+            loading="lazy"
             className="block max-h-48 max-w-full rounded-lg md:max-h-72"
           />
         </a>

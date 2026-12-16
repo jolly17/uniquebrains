@@ -26,6 +26,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { addBreadcrumb } from "@/lib/sentry";
 import { section } from "@/lib/sections";
+import { formatPrice } from "@/lib/pricing";
 import { HEADING } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getCategoryLabel } from "@/utils/courseImageGenerator";
@@ -212,7 +213,7 @@ function CourseDetailContent() {
         <SaveButton courseId={courseId} />
       </PageField>
 
-      <div className="mx-auto grid max-w-page items-start gap-8 px-6 py-10 md:px-12 md:py-14 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mx-auto grid max-w-page items-start gap-8 px-6 py-10 max-lg:pb-24 md:px-12 md:py-14 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Tabs
           value={tab}
           onValueChange={(v) => setParams(v === "about" ? {} : { tab: v }, { replace: true })}
@@ -223,7 +224,7 @@ function CourseDetailContent() {
               <TabsTrigger
                 key={key}
                 value={key}
-                className="rounded-full px-3 py-2 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground sm:px-5 sm:text-base"
+                className="rounded-full px-3 py-2 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground sm:px-5 sm:text-base pointer-coarse:min-h-11"
               >
                 {label}
               </TabsTrigger>
@@ -257,6 +258,15 @@ function CourseDetailContent() {
           onDismissSuccess={() => setShowSuccess(false)}
         />
       </div>
+
+      {!isInstructor && !enrolled && !pending && (
+        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t-2 border-edge bg-background px-5 py-3 lg:hidden">
+          <span className="text-xl font-extrabold">
+            {formatPrice(course.price, course.currency)}
+          </span>
+          {enrollButton}
+        </div>
+      )}
 
       <CourseReviews courseId={courseId} isEnrolled={enrolled} />
 
