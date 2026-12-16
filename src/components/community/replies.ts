@@ -9,7 +9,13 @@ export type Answer = {
   image_url?: string | null;
   // only there once the answer_replies migration has run
   parent_id?: string | null;
-  profiles?: { first_name?: string; last_name?: string } | null;
+  profiles?: {
+    id?: string;
+    first_name?: string;
+    last_name?: string;
+    professional_title?: string | null;
+    is_verified_professional?: boolean;
+  } | null;
 };
 export type TreeNode = Answer & { children: TreeNode[] };
 
@@ -30,7 +36,9 @@ export function buildTree(answers: Answer[], sort: ReplySort): TreeNode[] {
     (parent ? parent.children : roots).push(n);
   }
   const order = (list: TreeNode[], top: boolean) => {
-    list.sort((a, b) => (top ? +b.is_best_answer - +a.is_best_answer : 0) || COMPARE[sort](a, b));
+    // best answer first, then verified professionals
+    const rank = (n: TreeNode) => +n.is_best_answer * 2 + +!!n.profiles?.is_verified_professional;
+    list.sort((a, b) => (top ? rank(b) - rank(a) : 0) || COMPARE[sort](a, b));
     list.forEach((n) => order(n.children, false));
   };
   order(roots, true);

@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import {
+  BadgeCheck,
   BarChart3,
   BookOpen,
   CalendarDays,
@@ -27,6 +28,7 @@ const LINKS: { to: string; icon: LucideIcon; label: string; end?: boolean }[] = 
   { to: "/admin/topics", icon: MessageSquareText, label: "Community topics" },
   { to: "/admin/sessions", icon: CalendarDays, label: "Sessions" },
   { to: "/admin/care-resources", icon: HeartPulse, label: "Care resources" },
+  { to: "/admin/claims", icon: BadgeCheck, label: "Professional claims" },
   { to: "/admin/benefits", icon: Ticket, label: "Benefits" },
 ];
 

@@ -32,6 +32,8 @@ import {
   fetchUserSignups,
 } from "@/services/analyticsService";
 import { bulkUploadResources } from "@/services/bulkUploadService";
+import { approveClaim, getClaims, rejectClaim, revokeClaim } from "@/services/professionalService";
+import { trackEvent } from "@/utils/analytics";
 
 const KEY = "admin";
 
@@ -171,3 +173,23 @@ export function useBulkUpload() {
     onError: (err) => toast.error(`Upload failed: ${err.message}`),
   });
 }
+
+// claims change the badge and the owner of a card, so the public caches go too
+export const useAdminClaims = () => useAdminRead("claims", getClaims);
+
+export const useApproveClaim = () =>
+  useAdminWrite(
+    async (id: string) => {
+      await approveClaim(id);
+      trackEvent("claim_approved");
+    },
+    "care",
+    "profile",
+  );
+
+type Review = { id: string; why: string };
+
+export const useRejectClaim = () => useAdminWrite(({ id, why }: Review) => rejectClaim(id, why));
+
+export const useRevokeClaim = () =>
+  useAdminWrite(({ id, why }: Review) => revokeClaim(id, why), "care", "profile");

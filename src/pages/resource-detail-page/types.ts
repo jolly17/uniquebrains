@@ -2,6 +2,8 @@ export type Resource = {
   id: string;
   name: string;
   verified?: boolean;
+  claimed_by?: string | null;
+  hours?: string | null;
   rating?: number | null;
   review_count?: number;
   experience_years?: number | null;
