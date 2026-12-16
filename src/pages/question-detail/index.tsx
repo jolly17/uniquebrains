@@ -28,6 +28,35 @@ import { JumpTo, QuestionSidebar } from "./components/question-sidebar";
 import { RepliesSection } from "./components/replies-section";
 import { SORTS } from "./constants";
 
+const describe = (title: string, topic?: string) =>
+  `${title}${topic ? ` Answers and advice from the ${topic} community` : " Answers and advice from the community"} on UniqueBrains.`;
+
+// QAPage structured data for Google's Q&A rich result
+function qaPage(q: { title: string; vote_count?: number; created_at: string }, list: Answer[]) {
+  const answer = (a: Answer) => ({
+    "@type": "Answer",
+    text: a.content,
+    dateCreated: a.created_at,
+    upvoteCount: a.vote_count ?? 0,
+  });
+  const best = list.find((a) => a.is_best_answer);
+  const rest = list.filter((a) => a !== best);
+  return {
+    "@context": "https://schema.org",
+    "@type": "QAPage",
+    mainEntity: {
+      "@type": "Question",
+      name: q.title,
+      text: q.title,
+      answerCount: list.length,
+      upvoteCount: q.vote_count ?? 0,
+      dateCreated: q.created_at,
+      ...(best && { acceptedAnswer: answer(best) }),
+      ...(rest.length && { suggestedAnswer: rest.map(answer) }),
+    },
+  };
+}
+
 export default function QuestionDetail() {
   const { slug = "", id = "" } = useParams();
   const { user, profile } = useAuth();
@@ -116,7 +145,13 @@ export default function QuestionDetail() {
 
   return (
     <>
-      {q && <SEO title={q.title} />}
+      {q && (
+        <SEO
+          title={`${q.title} | UniqueBrains`}
+          description={describe(q.title, q.topics?.name)}
+          jsonLd={qaPage(q, list)}
+        />
+      )}
       <QuestionHeader slug={slug} topic={q?.topics?.name} title={q?.title} />
 
       <div className="mx-auto grid max-w-page gap-12 px-6 py-10 md:px-12 lg:grid-cols-[minmax(0,45rem)_20rem]">

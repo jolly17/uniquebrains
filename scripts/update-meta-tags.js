@@ -3,6 +3,7 @@
 // Usage: node scripts/update-meta-tags.js [outDir]  (default: docs)
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
+import { milestones } from './milestones.js';
 
 const BASE_URL = 'https://uniquebrains.org';
 const outDir = process.argv[2] || process.env.OUT_DIR || 'docs';
@@ -62,6 +63,14 @@ const routes = {
     description: 'The terms and conditions for using UniqueBrains, including accounts, courses, community, and instructor responsibilities.',
   },
 };
+
+// one stub per care milestone, same text the page sets
+for (const m of milestones) {
+  routes[`/care/${m.id}`] = {
+    title: `${m.title} Support for Neurodivergent Families | UniqueBrains`,
+    description: m.description,
+  };
+}
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 

@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import Emoji from "@/components/Emoji";
 import { PageField } from "@/components/page/PageField";
+import SEO from "@/components/SEO";
 import {
   Select,
   SelectContent,
@@ -28,6 +29,11 @@ export default function CareTimeline() {
 
   return (
     <>
+      <SEO
+        title="Care Roadmap for Neurodivergent Individuals | UniqueBrains"
+        description="Navigate your care journey from diagnosis to employment. Find therapists, schools, and services with our interactive roadmap for neurodivergent individuals and families."
+        keywords="neurodiversity care, autism services, ADHD support, special education, therapy services, care roadmap"
+      />
       <PageField
         sectionId="care"
         title="Your care journey"

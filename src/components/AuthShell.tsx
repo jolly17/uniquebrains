@@ -15,7 +15,7 @@ import { SiteFooter } from "@/partials/SiteFooter";
 const AUTH_INPUT = "h-12 rounded-xl border-2 border-edge bg-background px-4 text-base";
 
 const SIGN_IN = { text: "Already have an account?", label: "Sign in", to: "/login" };
-const SIGNUP_STEPS = ["Account", "I'm here as", "About you"];
+const SIGNUP_STEPS = ["Account", "Verify email", "About you"];
 
 type Props = {
   title: string;
@@ -23,7 +23,7 @@ type Props = {
   children: ReactNode;
   // top right "Already have an account? Sign in"
   switchTo?: { text: string; label: string; to: string } | null;
-  // index into account, role, profile
+  // index into account, verify, profile
   step?: number;
   pitch?: string;
   wide?: boolean;

@@ -10,6 +10,7 @@ import type { Bounds, MapCenter } from "@/components/InteractiveMap";
 import type { FoundLocation } from "@/components/LocationSearch";
 import { PageField } from "@/components/page/PageField";
 import ResourceListings from "@/components/ResourceListings";
+import SEO from "@/components/SEO";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { COUNTRIES } from "@/data/countries";
@@ -112,6 +113,10 @@ export default function MilestonePage() {
 
   return (
     <>
+      <SEO
+        title={`${info.title} Support for Neurodivergent Families | UniqueBrains`}
+        description={info.description}
+      />
       <PageField
         sectionId="care"
         title="Your care journey"
