@@ -18,7 +18,7 @@ export function SensoryToggle() {
           key={m.value}
           value={m.value}
           title={m.description}
-          className="rounded-full! px-2.5 text-sm font-bold data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+          className="rounded-full! px-2.5 pointer-coarse:h-11 text-sm font-bold data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
         >
           {m.label}
         </ToggleGroupItem>

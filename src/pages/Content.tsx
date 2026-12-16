@@ -10,7 +10,7 @@ import SEO from "@/components/SEO";
 import { ARTICLES } from "@/data/articles";
 import { SENSE_GROUPS } from "@/data/sensoryDifferences";
 import { Card } from "@/components/ui/card";
-import { TEXT_LINK } from "@/lib/styles";
+import { TAP, TEXT_LINK } from "@/lib/styles";
 import { useTopicParam } from "@/lib/topicParam";
 
 const SENSES = SENSE_GROUPS.flatMap((g) => g.topics);
@@ -63,7 +63,7 @@ export default function Content() {
             <h2 className="text-4xl leading-tight font-bold tracking-tight">
               A look inside: sensory differences
             </h2>
-            <Link to="/content/sensory-differences" className={TEXT_LINK}>
+            <Link to="/content/sensory-differences" className={`${TEXT_LINK} ${TAP}`}>
               Read the full article
             </Link>
           </div>

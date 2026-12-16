@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ARTICLES } from "@/data/articles";
-import { HEADING, TEXT_LINK } from "@/lib/styles";
+import { HEADING, TAP, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 
@@ -131,7 +131,7 @@ export function SharePanel({
           </Button>
           <a
             href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}
-            className={TEXT_LINK}
+            className={`${TEXT_LINK} ${TAP}`}
             onClick={() => track("email")}
           >
             Email it

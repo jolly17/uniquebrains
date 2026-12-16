@@ -10,7 +10,7 @@ import { OAuthButton } from "@/components/OAuthButton";
 import { ResendEmail } from "@/components/ResendEmail";
 import { useAuth } from "@/context/AuthContext";
 import { useNext } from "@/hooks/useNext";
-import { TEXT_LINK } from "@/lib/styles";
+import { TAP, TEXT_LINK } from "@/lib/styles";
 import { loginSchema, type LoginValues } from "@/schema/auth";
 
 const UNCONFIRMED = "Please verify your email address. Check your inbox for the confirmation link.";
@@ -85,7 +85,7 @@ export default function Login() {
             placeholder="••••••••"
             autoComplete="current-password"
           />
-          <Link to="/forgot-password" className={TEXT_LINK}>
+          <Link to="/forgot-password" className={`${TEXT_LINK} ${TAP}`}>
             Forgot your password?
           </Link>
           <Button type="submit" isLoading={form.formState.isSubmitting} size="pill">

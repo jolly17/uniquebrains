@@ -5,7 +5,7 @@ import Emoji from "@/components/Emoji";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { TEXT_LINK } from "@/lib/styles";
+import { TAP, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 export type Resource = {
@@ -116,7 +116,7 @@ export default function ResourceCard({
                   href={resource.website}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={TEXT_LINK}
+                  className={cn(TEXT_LINK, TAP)}
                 >
                   Website
                 </a>
@@ -130,7 +130,7 @@ export default function ResourceCard({
                   }`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={TEXT_LINK}
+                  className={cn(TEXT_LINK, TAP)}
                 >
                   Get directions
                 </a>

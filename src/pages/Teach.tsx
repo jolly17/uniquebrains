@@ -5,7 +5,7 @@ import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
-import { HEADING, TEXT_LINK } from "@/lib/styles";
+import { HEADING, TAP, TEXT_LINK } from "@/lib/styles";
 
 const EXPECT = [
   {
@@ -65,7 +65,7 @@ export default function Teach() {
             {user ? "Create your first course" : "Sign up to start teaching"}
           </Link>
         </Button>
-        <Link to="/courses" className={TEXT_LINK}>
+        <Link to="/courses" className={`${TEXT_LINK} ${TAP}`}>
           Browse existing courses
         </Link>
       </PageField>

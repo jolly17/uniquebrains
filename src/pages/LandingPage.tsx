@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { trackEvent } from "@/utils/analytics";
 import { SECTIONS, type Section, type SectionId } from "@/lib/sections";
-import { DISPLAY, TEXT_LINK } from "@/lib/styles";
+import { DISPLAY, TAP, TEXT_LINK } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 export default function LandingPage() {
@@ -155,7 +155,7 @@ export default function LandingPage() {
                   {second && (
                     <Link
                       to={second.to}
-                      className={TEXT_LINK}
+                      className={`${TEXT_LINK} ${TAP}`}
                       onClick={() => {
                         trackEvent("cta_click", { location: "band", label: second.label });
                         if (s.id === "courses" && !user) {
@@ -237,7 +237,7 @@ export default function LandingPage() {
               )}
               <a
                 href={VOLUNTEER}
-                className={TEXT_LINK}
+                className={`${TEXT_LINK} ${TAP}`}
                 onClick={() =>
                   trackEvent("cta_click", { location: "footer", label: "Volunteer your time" })
                 }
