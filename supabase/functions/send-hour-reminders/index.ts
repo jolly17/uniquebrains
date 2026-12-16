@@ -1,6 +1,8 @@
 // "starts in about an hour" email. cron runs this every 15 minutes
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { activeStudentEmails, db, esc, handle, HttpError, isCron, json, meetingLink, safeUrl, sendEmail } from '../_shared/guard.ts'
+import { db, esc, handle, HttpError, isCron, json, meetingLink, safeUrl } from '../_shared/guard.ts'
+import { ring, studentsOf, wantingEmail } from '../_shared/prefs.ts'
+import { sendEach } from '../_shared/unsub.ts'
 
 serve(handle(async (req) => {
   if (!(await isCron(req))) throw new HttpError(401, 'Not allowed')
@@ -8,7 +10,7 @@ serve(handle(async (req) => {
   const now = new Date()
   const { data: sessions, error } = await db
     .from('sessions')
-    .select('id, title, session_date, course_id, student_id, courses(title, timezone, meeting_link, profiles(email))')
+    .select('id, title, session_date, course_id, student_id, courses(title, timezone, meeting_link, instructor_id, profiles(email))')
     .eq('status', 'scheduled')
     .gt('session_date', now.toISOString())
     .lte('session_date', new Date(now.getTime() + 60 * 60 * 1000).toISOString())
@@ -25,12 +27,25 @@ serve(handle(async (req) => {
     if (claimError) throw claimError
     if (!claimed.length) continue
 
-    const course = session.courses
-    let students
-    if (session.student_id) {
-      const { data } = await db.from('profiles').select('email').eq('id', session.student_id).single()
-      students = data?.email ? [data.email] : []
-    } else students = await activeStudentEmails(session.course_id)
+    // the untyped client reads this join as a list
+    const course = session.courses as unknown as {
+      title: string
+      timezone: string | null
+      meeting_link: string | null
+      instructor_id: string
+      profiles: { email?: string } | null
+    }
+    const teacher = { id: course.instructor_id, email: course.profiles?.email ?? '' }
+    const students = await studentsOf(session.course_id, session.student_id)
+    const people = [teacher, ...students].filter((p) => p.email)
+
+    // the bell for everyone who hasn't switched it off, email only for those who chose it
+    await Promise.all(
+      people.map((p) =>
+        ring(p.id, 'session_reminder', `Starting soon: ${session.title}`, course.title,
+          p.id === teacher.id ? '/courses/my-courses' : `/learn/course/${session.course_id}/view`),
+      ),
+    )
 
     const time = new Date(session.session_date).toLocaleString('en-US', {
       weekday: 'long',
@@ -40,18 +55,16 @@ serve(handle(async (req) => {
       timeZoneName: 'short',
     })
     const link = esc(safeUrl(await meetingLink(session.course_id, course.meeting_link)))
-    const emails = [course.profiles?.email, ...students].filter(Boolean)
-    for (let i = 0; i < emails.length; i += 50) {
-      await sendEmail({
-        to: 'hello@uniquebrains.org',
-        bcc: emails.slice(i, i + 50),
-        subject: `Starting soon: ${course.title}`,
-        html: `<p><strong>${esc(session.title)}</strong> (${esc(course.title)}) starts in about an hour, ${esc(time)}.</p>
-          ${link ? `<p><a href="${link}">Join the session</a></p>` : ''}
-          <p>The UniqueBrains Team</p>`,
-      })
-    }
-    sent += emails.length
+    const { sent: n } = await sendEach(
+      await wantingEmail(people, 'session_reminder'),
+      'session_reminder',
+      `Starting soon: ${course.title}`,
+      (stopUrl) => `<p><strong>${esc(session.title)}</strong> (${esc(course.title)}) starts in about an hour, ${esc(time)}.</p>
+        ${link ? `<p><a href="${link}">Join the session</a></p>` : ''}
+        <p>The UniqueBrains Team</p>
+        <p style="font-size:12px;color:#6b7280"><a href="${esc(stopUrl)}">Stop these reminders</a></p>`,
+    )
+    sent += n
   }
   return json({ sessions: sessions.length, sent })
 }))
