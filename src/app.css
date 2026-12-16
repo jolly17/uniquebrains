@@ -65,11 +65,8 @@
   --color-gray-900: oklch(0.21 0.034 264.665);
 }
 
-/* legacy breakpoints and motion, ported as-is */
+/* legacy breakpoint and motion, ported as-is */
 @theme {
-  /* the old css broke at 480 and 968 */
-  --breakpoint-xs: 30rem;
-  --breakpoint-tablet: 60.5rem;
   --breakpoint-desk: 75rem;
 
   --animate-gentle-pulse: gentle-pulse 3s ease-in-out infinite;
@@ -590,6 +587,14 @@ th {
   .leaflet-control-zoom a {
     width: 44px;
     height: 44px;
+    line-height: 44px;
+  }
+  .leaflet-container a.leaflet-popup-close-button {
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    font-size: 1.5rem;
     line-height: 44px;
   }
 }

@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { TAP } from "@/lib/styles";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -127,7 +128,7 @@ function ReplyNode({
         {pro ? (
           <Link
             to={`/professional/${node.public_author_id}`}
-            className="font-bold underline underline-offset-4 pointer-coarse:py-2.5"
+            className={`font-bold underline underline-offset-4 ${TAP}`}
           >
             {authorName(node.is_anonymous, node.profiles)}
           </Link>

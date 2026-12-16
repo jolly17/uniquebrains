@@ -29,6 +29,7 @@ export function TopicCard({
         <img
           src={t.cover_image_url ?? undefined}
           alt={t.name}
+          loading="lazy"
           onError={(e) => (e.currentTarget.src = FALLBACK_IMG)}
           className="size-full object-cover"
         />

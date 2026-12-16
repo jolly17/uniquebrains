@@ -130,6 +130,7 @@ export function SiteHeader() {
             {account}
           </div>
 
+          {/* the desktop header needs ~1104px, so the menu stays a sheet up to xl */}
           <div className="ml-auto flex items-center xl:hidden">
             <NotificationBell />
             <Sheet open={openOn === pathname} onOpenChange={(o) => setOpenOn(o ? pathname : null)}>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { TAP } from "@/lib/styles";
 import { LoaderCircle, MessageSquare, Video, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -103,7 +104,7 @@ export function CourseRowTitle({ id, title }: { id: string; title: string }) {
     <h3 className="mb-3 text-xl font-bold break-words md:text-2xl">
       <Link
         to={`/courses/${id}`}
-        className="font-semibold text-primary underline-offset-4 hover:underline"
+        className={`font-semibold text-primary underline-offset-4 hover:underline ${TAP}`}
       >
         {title}
       </Link>
