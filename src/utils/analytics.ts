@@ -28,6 +28,8 @@ export type Events = {
   feedback_click: None;
   question_asked: None;
   answer_posted: None;
+  notification_opened: { type: string };
+  preference_changed: { type: string; channel: string };
 };
 
 export const trackEvent = <K extends keyof Events>(

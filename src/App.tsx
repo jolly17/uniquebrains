@@ -62,6 +62,8 @@ const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const Teach = lazy(() => import("@/pages/Teach"));
 const SensoryDifferences = lazy(() => import("@/pages/SensoryDifferences"));
 const StudentCourseView = lazy(() => import("@/pages/StudentCourseView"));
+const Notifications = lazy(() => import("@/pages/Notifications"));
+const NotificationSettings = lazy(() => import("@/pages/NotificationSettings"));
 const StudentProfile = lazy(() => import("@/pages/student-profile"));
 const TermsOfService = lazy(() => import("@/pages/TermsOfService"));
 const TopicDetail = lazy(() => import("@/pages/TopicDetail"));
@@ -183,7 +185,6 @@ export default function App() {
               <Route path="my-courses" element={to("/courses/my-courses")} />
               <Route path="course/:courseId/view" element={guard(<StudentCourseView />)} />
               <Route path="onboarding" element={guard(<Onboarding />)} />
-
             </Route>
 
             {/* legacy urls, keep them working */}
@@ -192,6 +193,8 @@ export default function App() {
             <Route path="instructor/create-course" element={to("/teach/create-course")} />
 
             <Route path="profile" element={guard(<StudentProfile />)} />
+            <Route path="notifications" element={guard(<Notifications />)} />
+            <Route path="settings/notifications" element={guard(<NotificationSettings />)} />
           </Route>
 
           <Route

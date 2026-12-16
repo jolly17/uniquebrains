@@ -1,7 +1,8 @@
 // emails the course when someone posts a group message. the client only sends the message id,
 // recipients come from the db so this can't be pointed at arbitrary addresses
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { activeStudentEmails, db, esc, fullName, handle, HttpError, json, requireUser, sendEmail } from '../_shared/guard.ts'
+import { db, esc, fullName, handle, HttpError, json, requireUser, sendEmail } from '../_shared/guard.ts'
+import { studentEmailsFor, wantsEmail } from '../_shared/prefs.ts'
 
 interface ChatNotificationData {
   senderName: string
@@ -33,9 +34,9 @@ serve(handle(async (req) => {
   if (!course) throw new HttpError(404, 'Course not found')
 
   const isInstructor = course.instructor_id === userId
-  const recipientEmails = await activeStudentEmails(message.course_id, userId)
+  const recipientEmails = await studentEmailsFor(message.course_id, 'chat_message', userId)
   const instructorEmail = (course.profiles as { email?: string } | null)?.email
-  if (!isInstructor && instructorEmail) recipientEmails.unshift(instructorEmail)
+  if (!isInstructor && instructorEmail && (await wantsEmail(course.instructor_id, 'chat_message'))) recipientEmails.unshift(instructorEmail)
   if (!recipientEmails.length) return json({ success: true, message: 'No recipients to notify' })
 
   await sendChatNotificationEmail({

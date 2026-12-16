@@ -1,6 +1,7 @@
 // tells the asker someone answered. the client sends the answer id, the rest comes from the db
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { db, esc, fullName, handle, HttpError, json, requireUser, sendEmail } from '../_shared/guard.ts'
+import { wantsEmail } from '../_shared/prefs.ts'
 
 interface AnswerNotificationData {
   questionTitle: string
@@ -29,7 +30,7 @@ serve(handle(async (req) => {
     .eq('id', answer.question_id)
     .single()
   const email = (question?.profiles as { email?: string } | null)?.email
-  if (!question || !email || question.author_id === userId) return json({ success: true, message: 'No email to notify' })
+  if (!question || !email || question.author_id === userId || !(await wantsEmail(question.author_id, 'community_reply'))) return json({ success: true, message: 'No email to notify' })
 
   await sendAnswerNotificationEmail({
     questionTitle: question.title,

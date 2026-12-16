@@ -609,6 +609,8 @@ GA4, loaded by `src/utils/analytics.ts`. Analytics cookies stay off until the vi
 | `cta_click` | `location` (hero, band, footer), `label` |
 | `donate_click`, `feedback_click` | none |
 | `question_asked`, `answer_posted` | none |
+| `notification_opened` | `type` |
+| `preference_changed` | `type`, `channel` |
 
 Two GA4 stream settings matter. Keep "Page changes based on browser history events" on, it sends every page view after the first. Turn on URL query parameter redaction for `q`, `code`, `token` and `email`, or search text reaches GA in those page views.
 

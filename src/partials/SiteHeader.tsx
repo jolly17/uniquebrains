@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import admissionTickets from "@iconify-icons/fluent-emoji-flat/admission-tickets";
 import Emoji from "@/components/Emoji";
+import NotificationBell from "@/components/NotificationBell";
 import { ModeToggle } from "@/components/mode-toggle";
 import { SensoryToggle } from "@/components/sensory-toggle";
 import { Button } from "@/components/ui/button";
@@ -91,6 +92,9 @@ export function SiteHeader() {
         <DropdownMenuItem asChild>
           <Link to="/profile">Profile</Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/settings/notifications">Notification settings</Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={handleLogout}>Log out</DropdownMenuItem>
       </DropdownMenuContent>
@@ -124,36 +128,35 @@ export function SiteHeader() {
           <div className="ml-auto hidden items-center gap-4 xl:flex">
             <ModeToggle />
             <SensoryToggle />
+            <NotificationBell />
             {account}
           </div>
 
-          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-            <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="ml-auto xl:hidden"
-                aria-label="Open menu"
-              >
-                <Menu className="size-6" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="gap-6 p-6">
-              <SheetTitle className="sr-only">Menu</SheetTitle>
-              <nav aria-label="Main" className="flex flex-col gap-3">
-                {links.map((l) => (
-                  <NavLink key={l.to} to={l.to} className={navLink}>
-                    {l.label}
-                  </NavLink>
-                ))}
-              </nav>
-              <div className="flex flex-col items-start gap-5">
-                <SensoryToggle />
-                <ModeToggle />
-                {account}
-              </div>
-            </SheetContent>
-          </Sheet>
+          <div className="ml-auto flex items-center xl:hidden">
+            <NotificationBell />
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Open menu">
+                  <Menu className="size-6" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="gap-6 p-6">
+                <SheetTitle className="sr-only">Menu</SheetTitle>
+                <nav aria-label="Main" className="flex flex-col gap-3">
+                  {links.map((l) => (
+                    <NavLink key={l.to} to={l.to} className={navLink}>
+                      {l.label}
+                    </NavLink>
+                  ))}
+                </nav>
+                <div className="flex flex-col items-start gap-5">
+                  <SensoryToggle />
+                  <ModeToggle />
+                  {account}
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
       </header>
     </>

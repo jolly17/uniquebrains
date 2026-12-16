@@ -91,3 +91,29 @@ export function setupPresenceTracking(
   activeChannels.set(name, wrapper);
   return wrapper;
 }
+
+// the table is under rls, so the channel only ever carries this user's rows
+export function setupNotificationChannel(userId: string, onChange: () => void) {
+  const name = `notifications:${userId}`;
+  const existing = activeChannels.get(name);
+  if (existing) return existing;
+
+  const channel = supabase
+    .channel(name)
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+      onChange,
+    )
+    .subscribe();
+
+  const wrapper = {
+    channel,
+    unsubscribe: async () => {
+      await supabase.removeChannel(channel);
+      activeChannels.delete(name);
+    },
+  };
+  activeChannels.set(name, wrapper);
+  return wrapper;
+}
