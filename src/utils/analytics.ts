@@ -35,6 +35,7 @@ export type Events = {
   claim_submitted: None;
   claim_approved: None;
   professional_answer_viewed: None;
+  report_submitted: { kind: "answer" | "question" | "listing" | "profile" };
 };
 
 export const trackEvent = <K extends keyof Events>(

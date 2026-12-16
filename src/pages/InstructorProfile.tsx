@@ -10,7 +10,7 @@ import PageErrorBoundary from "@/components/PageErrorBoundary";
 import { PageContainer } from "@/components/page";
 import SEO from "@/components/SEO";
 import StarRating from "@/components/StarRating";
-import VerifiedBadge, { ADVICE_DISCLAIMER } from "@/components/VerifiedBadge";
+import VerifiedBadge, { ADVICE_DISCLAIMER, VerificationLink } from "@/components/VerifiedBadge";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
@@ -106,7 +106,12 @@ function InstructorProfileContent() {
           <div className="min-w-0 flex-1">
             <h1 className="mb-4 text-3xl font-bold break-words md:text-4xl">{name}</h1>
             <div className="mb-6 flex flex-wrap items-center gap-4 max-tablet:justify-center">
-              {verified && <VerifiedBadge title={instructor.professional_title} />}
+              {verified && (
+                <>
+                  <VerifiedBadge title={instructor.professional_title} />
+                  <VerificationLink />
+                </>
+              )}
               {courses.length > 0 && (
                 <Badge
                   variant="outline"

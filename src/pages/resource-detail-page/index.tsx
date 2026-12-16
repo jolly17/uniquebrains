@@ -12,6 +12,7 @@ import ReviewModal from "@/components/ReviewModal";
 import SaveButton from "@/components/SaveButton";
 import SEO from "@/components/SEO";
 import StarRating from "@/components/StarRating";
+import { VerificationLink } from "@/components/VerifiedBadge";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/context/AuthContext";
 import { Card } from "@/components/ui/card";
@@ -89,6 +90,7 @@ export default function ResourceDetailPage() {
                 <Link to={`/professional/${resource.claimed_by}`}>Claimed by the provider</Link>
               </Badge>
             )}
+            {resource.claimed_by && <VerificationLink />}
           </span>
         }
         breadcrumbs={[

@@ -39,8 +39,10 @@ import {
   getDisputes,
   rejectClaim,
   resolveDispute,
+  reverifyClaim,
   revokeClaim,
 } from "@/services/professionalService";
+import { getReports, setReportStatus } from "@/services/reportService";
 import { trackEvent } from "@/utils/analytics";
 
 const KEY = "admin";
@@ -207,3 +209,16 @@ export const useAdminDisputes = () => useAdminRead("disputes", getDisputes);
 export const useResolveDispute = () => useAdminWrite(resolveDispute);
 
 export const useAdminCardEdits = () => useAdminRead("card-edits", getCardEdits);
+
+export const useReverifyClaim = () =>
+  useAdminWrite(
+    ({ id, expiry }: { id: string; expiry: string }) => reverifyClaim(id, expiry),
+    "care",
+  );
+
+export const useAdminReports = () => useAdminRead("reports", getReports);
+
+export const useSetReportStatus = () =>
+  useAdminWrite(({ id, status }: { id: string; status: "resolved" | "dismissed" }) =>
+    setReportStatus(id, status),
+  );

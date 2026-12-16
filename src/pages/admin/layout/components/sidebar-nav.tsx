@@ -7,6 +7,7 @@ import {
   ClipboardList,
   GraduationCap,
   HeartPulse,
+  Flag,
   Home,
   MessageSquareText,
   Ticket,
@@ -29,6 +30,7 @@ const LINKS: { to: string; icon: LucideIcon; label: string; end?: boolean }[] = 
   { to: "/admin/sessions", icon: CalendarDays, label: "Sessions" },
   { to: "/admin/care-resources", icon: HeartPulse, label: "Care resources" },
   { to: "/admin/claims", icon: BadgeCheck, label: "Professional claims" },
+  { to: "/admin/reports", icon: Flag, label: "Reports" },
   { to: "/admin/benefits", icon: Ticket, label: "Benefits" },
 ];
 

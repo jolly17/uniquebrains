@@ -21,6 +21,7 @@ export const NOTIFICATION_TYPES = [
   "course_review",
   "new_course",
   "followed_activity",
+  "report_submitted",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -68,4 +69,5 @@ export const TYPE_LABELS: Record<NotificationType, { label: string; hint: string
     label: "Followed topics and questions",
     hint: "A new question in a topic you follow, or a new answer on a question you follow.",
   },
+  report_submitted: { label: "Reports", hint: "For admins: someone reports a post." },
 };
