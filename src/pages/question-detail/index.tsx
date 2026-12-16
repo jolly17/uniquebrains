@@ -31,7 +31,7 @@ import { SORTS } from "./constants";
 const describe = (title: string, topic?: string) =>
   `${title}${topic ? ` Answers and advice from the ${topic} community` : " Answers and advice from the community"} on UniqueBrains.`;
 
-// QAPage structured data for Google's Q&A rich result
+// QAPage structured data for Google's Q&A rich result, only valid when there is an answer
 function qaPage(q: { title: string; vote_count?: number; created_at: string }, list: Answer[]) {
   const answer = (a: Answer) => ({
     "@type": "Answer",
@@ -149,7 +149,7 @@ export default function QuestionDetail() {
         <SEO
           title={`${q.title} | UniqueBrains`}
           description={describe(q.title, q.topics?.name)}
-          jsonLd={qaPage(q, list)}
+          jsonLd={list.length ? qaPage(q, list) : undefined}
         />
       )}
       <QuestionHeader slug={slug} id={id} topic={q?.topics?.name} title={q?.title} />
