@@ -247,27 +247,25 @@ export async function updateCourseOrder(orders: { id: string; display_order: num
   return true;
 }
 
-const count = (table: string, role?: string) => {
-  const query = supabase.from(table).select("id", { count: "exact", head: true });
-  return role ? query.eq("role", role) : query;
-};
+const count = (table: string) => supabase.from(table).select("id", { count: "exact", head: true });
 
 export async function fetchDashboardStats() {
-  const [courses, instructors, students, enrollments, topics, care, questions, reviews] =
+  const [courses, teachers, profiles, enrollments, topics, care, questions, reviews] =
     await Promise.all([
       count("courses"),
-      count("profiles", "instructor"),
-      count("profiles", "student"),
+      supabase.from("courses").select("instructor_id").eq("is_published", true),
+      count("profiles"),
       count("enrollments"),
       count("topics"),
       count("care_resources"),
       count("questions"),
       count("care_reviews"),
     ]);
+  const teacherCount = new Set((teachers.data ?? []).map((c) => c.instructor_id)).size;
   return {
     total_courses: courses.count || 0,
-    total_instructors: instructors.count || 0,
-    total_students: students.count || 0,
+    total_instructors: teacherCount,
+    total_students: Math.max((profiles.count || 0) - teacherCount, 0),
     total_enrollments: enrollments.count || 0,
     total_topics: topics.count || 0,
     total_care_resources: care.count || 0,
@@ -350,7 +348,7 @@ export async function fetchRecentActivities() {
     ...users.map((u) => ({
       id: `user-${u.id}`,
       type: "user_registered",
-      description: `${u.role === "instructor" ? "Instructor" : u.role === "student" ? "Student" : "User"} registered`,
+      description: "Member registered",
       user_name: `${u.first_name} ${u.last_name}`.trim(),
       timestamp: u.created_at,
     })),

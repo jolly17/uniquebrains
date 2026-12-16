@@ -20,7 +20,7 @@ export function RoadmapNav({ activeId, countryCode }: { activeId: string; countr
     <nav
       ref={nav}
       aria-label="Care roadmap"
-      className={cn(section("care").field, "overflow-x-auto pb-12")}
+      className={cn(section("care").field, "overflow-x-auto pb-12 max-[780px]:mask-r-from-85%")}
     >
       <ol className="relative mx-auto grid max-w-page min-w-[780px] grid-cols-7 gap-2 px-6 md:px-12">
         <span
