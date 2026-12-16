@@ -1,15 +1,16 @@
 // emails the course when someone posts a group message. the client only sends the message id,
 // recipients come from the db so this can't be pointed at arbitrary addresses
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { db, esc, fullName, handle, HttpError, json, requireUser, sendEmail } from '../_shared/guard.ts'
-import { studentEmailsFor, wantsEmail } from '../_shared/prefs.ts'
+import { db, esc, fullName, handle, HttpError, json, requireUser } from '../_shared/guard.ts'
+import { studentRecipientsFor, wantsEmail, type Recipient } from '../_shared/prefs.ts'
+import { sendEach } from '../_shared/unsub.ts'
 
 interface ChatNotificationData {
   senderName: string
   messageContent: string
   courseTitle: string
   courseId: string
-  recipientEmails: string[]
+  recipients: Recipient[]
   isInstructor: boolean
 }
 
@@ -34,20 +35,22 @@ serve(handle(async (req) => {
   if (!course) throw new HttpError(404, 'Course not found')
 
   const isInstructor = course.instructor_id === userId
-  const recipientEmails = await studentEmailsFor(message.course_id, 'chat_message', userId)
+  const recipients = await studentRecipientsFor(message.course_id, 'chat_message', userId)
   const instructorEmail = (course.profiles as { email?: string } | null)?.email
-  if (!isInstructor && instructorEmail && (await wantsEmail(course.instructor_id, 'chat_message'))) recipientEmails.unshift(instructorEmail)
-  if (!recipientEmails.length) return json({ success: true, message: 'No recipients to notify' })
+  if (!isInstructor && instructorEmail && (await wantsEmail(course.instructor_id, 'chat_message'))) {
+    recipients.unshift({ id: course.instructor_id, email: instructorEmail })
+  }
+  if (!recipients.length) return json({ success: true, message: 'No recipients to notify' })
 
-  await sendChatNotificationEmail({
+  const { sent, failed } = await sendChatNotificationEmail({
     senderName: fullName(message.profiles as never),
     messageContent: message.content,
     courseTitle: course.title,
     courseId: message.course_id,
-    recipientEmails,
+    recipients,
     isInstructor,
   })
-  return json({ success: true, emailsSent: recipientEmails.length })
+  return json({ success: true, emailsSent: sent, emailsFailed: failed })
 }))
 
 async function sendChatNotificationEmail(data: ChatNotificationData) {
@@ -56,7 +59,7 @@ async function sendChatNotificationEmail(data: ChatNotificationData) {
     ? data.messageContent.substring(0, 150) + '...' 
     : data.messageContent
 
-  const html = `
+  const html = (stopUrl: string) => `
     <!DOCTYPE html>
     <html>
     <head>
@@ -96,17 +99,17 @@ async function sendChatNotificationEmail(data: ChatNotificationData) {
         <div class="footer">
           <p>UniqueBrains - Celebrating Neurodiversity in Learning</p>
           <p><a href="https://uniquebrains.org">uniquebrains.org</a></p>
+          <p><a href="${esc(stopUrl)}">Stop these emails</a></p>
         </div>
       </div>
     </body>
     </html>
   `
 
-  // Send single email with BCC to all recipients
-  return await sendEmail({
-    to: 'hello@uniquebrains.org', // Primary recipient (required by Resend)
-    bcc: data.recipientEmails, // All actual recipients in BCC
-    subject: `New message from ${data.senderName} in ${data.courseTitle}`,
+  return sendEach(
+    data.recipients,
+    'chat_message',
+    `New message from ${data.senderName} in ${data.courseTitle}`,
     html,
-  })
+  )
 }
