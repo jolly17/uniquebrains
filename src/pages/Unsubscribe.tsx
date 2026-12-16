@@ -14,7 +14,7 @@ export default function Unsubscribe() {
       <PageHeader>
         <PageTitle>Stop these emails</PageTitle>
         <PageDescription>
-          You will still see updates in the bell. You can change this any time in your notification
+          You'll still see these in the bell. You can change this any time in your notification
           settings.
         </PageDescription>
       </PageHeader>

@@ -1,7 +1,8 @@
 // Supabase Edge Function for sending session deletion notification emails
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { db, escapeAll, fullName, handle, HttpError, isAdmin, json, plain, requireUser, sendEmail } from '../_shared/guard.ts'
-import { studentEmailsFor } from '../_shared/prefs.ts'
+import { db, esc, escapeAll, fullName, handle, HttpError, isAdmin, json, plain, requireUser } from '../_shared/guard.ts'
+import { studentRecipientsFor, type Recipient } from '../_shared/prefs.ts'
+import { sendEach } from '../_shared/unsub.ts'
 
 
 interface SessionDeletedData {
@@ -10,7 +11,7 @@ interface SessionDeletedData {
   courseTitle: string
   courseId: string
   instructorName: string
-  studentEmails: string[]
+  students: Recipient[]
 }
 
 // the session row is already gone, so the instructor sends its title and date.
@@ -28,23 +29,23 @@ serve(handle(async (req) => {
   if (!course) throw new HttpError(404, 'Course not found')
   if (course.instructor_id !== userId && !(await isAdmin(userId))) throw new HttpError(403, 'Not allowed')
 
-  const studentEmails = await studentEmailsFor(body.courseId, 'session_cancelled')
-  if (!studentEmails.length) return json({ success: true, message: 'No students to notify' })
+  const students = await studentRecipientsFor(body.courseId, 'session_cancelled')
+  if (!students.length) return json({ success: true, message: 'No students to notify' })
 
-  await sendSessionDeletedEmail({
+  const { sent, failed } = await sendSessionDeletedEmail({
     sessionTitle: plain(body.sessionTitle),
     sessionDate: String(body.sessionDate ?? ''),
     courseTitle: course.title,
     courseId: body.courseId,
     instructorName: fullName(course.profiles as never),
-    studentEmails,
+    students,
   })
-  return json({ success: true, emailsSent: studentEmails.length })
+  return json({ success: true, emailsSent: sent, emailsFailed: failed })
 }))
 
 async function sendSessionDeletedEmail(data: SessionDeletedData) {
   const h = escapeAll(data)
-  const html = `
+  const html = (stopUrl: string) => `
     <!DOCTYPE html>
     <html>
     <head>
@@ -94,17 +95,12 @@ async function sendSessionDeletedEmail(data: SessionDeletedData) {
         <div class="footer">
           <p>UniqueBrains - Celebrating Neurodiversity in Learning</p>
           <p><a href="https://uniquebrains.org">uniquebrains.org</a></p>
+          <p><a href="${esc(stopUrl)}">Stop these emails</a></p>
         </div>
       </div>
     </body>
     </html>
   `
 
-  // Send single email with BCC to all students
-  return await sendEmail({
-    to: 'hello@uniquebrains.org', // Primary recipient (required by Resend)
-    bcc: data.studentEmails, // All students in BCC
-    subject: `Session Cancelled: ${data.sessionTitle}`,
-    html,
-  })
+  return sendEach(data.students, 'session_cancelled', `Session Cancelled: ${data.sessionTitle}`, html)
 }
