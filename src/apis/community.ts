@@ -57,6 +57,8 @@ export const useCountView = (id: string) =>
   useQuery({
     queryKey: [KEY, "view", id],
     queryFn: () => countQuestionView(id),
+    // the prerender build is not a reader
+    enabled: !navigator.userAgent.includes("ReactSnap"),
     staleTime: Infinity,
     gcTime: Infinity,
   });

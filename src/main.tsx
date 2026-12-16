@@ -16,9 +16,15 @@ import { ThemeProvider } from "./components/theme-provider";
 import { queryClient } from "./configs/query-client";
 import { initAnalytics } from "./utils/analytics";
 
-initSentry();
-initAnalytics();
-initConsent();
+// the prerender build runs this in headless Chrome, so no reports, analytics or banner there
+const snapshotting = navigator.userAgent.includes("ReactSnap");
+if (!snapshotting) {
+  initSentry();
+  initAnalytics();
+  initConsent();
+} else {
+  (window as unknown as { __queryClient: unknown }).__queryClient = queryClient;
+}
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("#root element not found");
@@ -37,4 +43,10 @@ const app = (
   </StrictMode>
 );
 
+// prerendered pages carry their query cache, so the first render has data and does not flash a skeleton
+const saved = (window as unknown as { __RQ__?: { key: unknown[]; data: unknown }[] }).__RQ__;
+saved?.forEach((q) => queryClient.setQueryData(q.key, q.data));
+
+// a plain render swaps the html in place. hydrating threw a text mismatch (#418) on every page
+document.querySelectorAll("script[data-seo]").forEach((el) => el.remove());
 createRoot(rootElement).render(app);
