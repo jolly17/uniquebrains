@@ -10,7 +10,7 @@ export function PostPhoto({ src, alt }: { src: string; alt: string }) {
             src={src}
             alt={alt}
             loading="lazy"
-            className="max-h-64 max-w-full rounded-2xl border-2 border-edge object-contain"
+            className="aspect-4/3 h-64 w-auto max-w-full rounded-2xl border-2 border-edge bg-muted object-cover"
           />
           <span className="sr-only">, open larger</span>
         </Button>
