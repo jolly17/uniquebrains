@@ -1,5 +1,6 @@
 // signed unsubscribe links: user id + type, no login needed
-import { db } from './guard.ts'
+import { db, sendEmail } from './guard.ts'
+import type { Recipient } from './prefs.ts'
 
 const SECRET = Deno.env.get('UNSUBSCRIBE_SECRET') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const enc = new TextEncoder()
@@ -37,4 +38,35 @@ export async function unsubscribePage(userId: string, type: string) {
 export async function unsubscribe(userId: string, type: string) {
   const { error } = await db.rpc('unsubscribe_notifications', { p_user: userId, p_type: type })
   if (error) throw error
+}
+
+// one mail per person, each with their own unsubscribe link, 10 at a time for Resend's rate limit
+export async function sendEach(
+  recipients: Recipient[],
+  type: string,
+  subject: string,
+  html: (stopUrl: string) => string,
+) {
+  let sent = 0
+  let failed = 0
+  for (let i = 0; i < recipients.length; i += 10) {
+    const results = await Promise.allSettled(
+      recipients.slice(i, i + 10).map(async (r) =>
+        sendEmail({
+          to: r.email,
+          subject,
+          html: html(await unsubscribePage(r.id, type)),
+          unsubscribe: await unsubscribeUrl(r.id, type),
+        }),
+      ),
+    )
+    for (const res of results) {
+      if (res.status === 'fulfilled') sent++
+      else {
+        failed++
+        console.error('Email failed:', res.reason)
+      }
+    }
+  }
+  return { sent, failed }
 }

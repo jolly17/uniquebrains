@@ -12,6 +12,8 @@ export type Claim = {
   work_email_or_website: string;
   license_number: string;
   proof_url: string | null;
+  verified_until: string | null;
+  license_expires_at: string | null;
   status: "pending" | "approved" | "rejected";
   reason: string | null;
   reviewed_at: string | null;
@@ -48,6 +50,7 @@ export async function submitClaim(resourceId: string, userId: string, v: ClaimVa
     organization: v.organization,
     work_email_or_website: v.contact,
     license_number: v.license,
+    license_expires_at: v.licenseExpiresAt || null,
     proof_url: proof,
   });
   if (error) throw error;
@@ -92,6 +95,14 @@ export async function rejectClaim(id: string, why: string) {
 
 export async function revokeClaim(id: string, why: string) {
   const { error } = await supabase.rpc("revoke_claim", { claim: id, why });
+  if (error) throw error;
+}
+
+export async function reverifyClaim(id: string, licenseExpiry: string) {
+  const { error } = await supabase.rpc("reverify_claim", {
+    claim: id,
+    new_license_expiry: licenseExpiry || null,
+  });
   if (error) throw error;
 }
 

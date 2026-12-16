@@ -11,6 +11,9 @@ export const claimSchema = z.object({
   organization: text("your organization"),
   contact: text("a work email or website", 3),
   license: text("your license or registration number", 2, 100),
+  licenseExpiresAt: z
+    .string()
+    .refine((v) => !v || !Number.isNaN(Date.parse(v)), "Use a valid date"),
   proofLink: z
     .string()
     .trim()

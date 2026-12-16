@@ -18,6 +18,7 @@ type Handlers = {
   onApprove: (row: Claim) => void;
   onReject: (row: Claim) => void;
   onRevoke: (row: Claim) => void;
+  onReverify: (row: Claim) => void;
   onProof: (row: Claim) => void;
 };
 
@@ -25,6 +26,7 @@ export function getColumns({
   onApprove,
   onReject,
   onRevoke,
+  onReverify,
   onProof,
 }: Handlers): ColumnDef<Claim>[] {
   return [
@@ -75,6 +77,23 @@ export function getColumns({
       ),
     },
     {
+      accessorKey: "verified_until",
+      header: "Verified until",
+      cell: ({ row: { original: r } }) =>
+        r.status === "approved" && r.verified_until ? (
+          <div className="flex flex-col gap-1">
+            <span>{when(r.verified_until)}</span>
+            {r.license_expires_at && (
+              <span className="text-sm text-muted-foreground">
+                Licence ends {when(r.license_expires_at)}
+              </span>
+            )}
+          </div>
+        ) : (
+          "-"
+        ),
+    },
+    {
       accessorKey: "created_at",
       header: "Sent",
       cell: ({ row }) => when(row.original.created_at),
@@ -101,9 +120,14 @@ export function getColumns({
             </>
           )}
           {r.status === "approved" && (
-            <Button type="button" variant="destructive" size="sm" onClick={() => onRevoke(r)}>
-              Revoke
-            </Button>
+            <>
+              <Button type="button" size="sm" onClick={() => onReverify(r)}>
+                Re-verify
+              </Button>
+              <Button type="button" variant="destructive" size="sm" onClick={() => onRevoke(r)}>
+                Revoke
+              </Button>
+            </>
           )}
         </div>
       ),

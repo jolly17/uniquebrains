@@ -20,11 +20,17 @@ const EMPTY: ClaimValues = {
   organization: "",
   contact: "",
   license: "",
+  licenseExpiresAt: "",
   proofLink: "",
   proofFile: undefined,
 };
 
-const FIELDS: { name: keyof Omit<ClaimValues, "proofFile">; label: string; hint?: string }[] = [
+const FIELDS: {
+  name: keyof Omit<ClaimValues, "proofFile">;
+  label: string;
+  hint?: string;
+  type?: string;
+}[] = [
   {
     name: "profession",
     label: "Your profession",
@@ -33,6 +39,7 @@ const FIELDS: { name: keyof Omit<ClaimValues, "proofFile">; label: string; hint?
   { name: "organization", label: "Organization or practice" },
   { name: "contact", label: "Work email or website" },
   { name: "license", label: "License or registration number" },
+  { name: "licenseExpiresAt", label: "Licence expiry date (optional)", type: "date" },
   { name: "proofLink", label: "Link to a public registry page (optional)" },
 ];
 
@@ -63,7 +70,7 @@ export default function ClaimDialog({
       onSubmit={submit}
     >
       <Form {...form}>
-        {FIELDS.map(({ name, label, hint }) => (
+        {FIELDS.map(({ name, label, hint, type }) => (
           <FormField
             key={name}
             control={form.control}
@@ -72,7 +79,7 @@ export default function ClaimDialog({
               <FormItem>
                 <FormLabel>{label}</FormLabel>
                 <FormControl>
-                  <Input {...field} />
+                  <Input type={type} {...field} />
                 </FormControl>
                 {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
                 <FormMessage />
@@ -97,7 +104,8 @@ export default function ClaimDialog({
                 />
               </FormControl>
               <p className="text-sm text-muted-foreground">
-                Only admins can see it, and it is deleted once we have reviewed your claim.
+                Only admins can see it, and it is deleted once we have reviewed your claim. Claims
+                are rechecked every year.
               </p>
               <FormMessage />
             </FormItem>

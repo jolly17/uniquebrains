@@ -47,6 +47,3 @@ export function buildTree(answers: Answer[], sort: ReplySort): TreeNode[] {
 
 export const countAll = (n: TreeNode): number =>
   n.children.reduce((sum, c) => sum + 1 + countAll(c), 0);
-
-export const reportLink = (url: string) =>
-  `mailto:support@uniquebrains.org?subject=${encodeURIComponent("Report a community post")}&body=${encodeURIComponent(url)}`;

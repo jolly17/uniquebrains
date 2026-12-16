@@ -12,7 +12,7 @@ import {
   useVote,
 } from "@/apis/community";
 import { useIsMine } from "@/apis/myPosts";
-import VerifiedBadge, { ADVICE_DISCLAIMER } from "@/components/VerifiedBadge";
+import VerifiedBadge, { ADVICE_DISCLAIMER, VerificationLink } from "@/components/VerifiedBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -26,7 +26,8 @@ import { formatLinksInText } from "@/utils/linkFormatter";
 import { ConfirmDelete } from "./ConfirmDelete";
 import { authorName, timeAgo } from "./format";
 import { PostPhoto } from "./PostPhoto";
-import { countAll, reportLink, type TreeNode } from "./replies";
+import { ReportButton } from "./ReportButton";
+import { countAll, type TreeNode } from "./replies";
 import { ReplyForm } from "./ReplyForm";
 import { ShareMenu } from "./ShareMenu";
 
@@ -188,7 +189,11 @@ function ReplyNode({
             </p>
           )}
 
-          {pro && <p className="text-base text-muted-foreground">{ADVICE_DISCLAIMER}</p>}
+          {pro && (
+            <p className="text-base text-muted-foreground">
+              {ADVICE_DISCLAIMER} <VerificationLink />
+            </p>
+          )}
 
           {node.image_url && (
             <PostPhoto
@@ -213,9 +218,7 @@ function ReplyNode({
               Like ({node.vote_count})
             </Action>
             <ShareMenu url={url} text="Check out this reply" type="reply" />
-            <Action asLink href={reportLink(url)}>
-              Report
-            </Action>
+            <ReportButton kind="answer" targetId={node.id} />
             {isAsker && !node.is_best_answer && (
               <Action
                 onClick={() =>

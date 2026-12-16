@@ -1,4 +1,5 @@
 import { BadgeCheck } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -14,9 +15,18 @@ export default function VerifiedBadge({
   className?: string;
 }) {
   return (
-    <Badge className={cn("gap-1 bg-content px-2.5 py-0.5 text-sm text-foreground", className)}>
+    <Badge
+      title="Checked by UniqueBrains. Not an endorsement."
+      className={cn("gap-1 bg-content px-2.5 py-0.5 text-sm text-foreground", className)}
+    >
       <BadgeCheck aria-hidden="true" />
       Verified professional{title ? `, ${title}` : ""}
     </Badge>
   );
 }
+
+export const VerificationLink = ({ className }: { className?: string }) => (
+  <Link to="/verification" className={cn("text-base underline underline-offset-4", className)}>
+    What does verified mean?
+  </Link>
+);

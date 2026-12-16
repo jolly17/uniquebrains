@@ -5,7 +5,7 @@ import { ConfirmDelete } from "@/components/community/ConfirmDelete";
 import { authorName, timeAgo } from "@/components/community/format";
 import { ImportedNotice } from "@/components/community/ImportedNotice";
 import { PostPhoto } from "@/components/community/PostPhoto";
-import { reportLink } from "@/components/community/replies";
+import { ReportButton } from "@/components/community/ReportButton";
 import { ShareMenu } from "@/components/community/ShareMenu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,9 +96,7 @@ export function QuestionArticle({
           Like ({q.vote_count})
         </Button>
         <ShareMenu url={url} text={q.title} type="question" />
-        <Button asChild variant="text" className="text-base">
-          <a href={reportLink(url)}>Report</a>
-        </Button>
+        <ReportButton kind="question" targetId={q.id} />
         {q.image_url && onRemovePhoto && (
           <ConfirmDelete what="photo" onConfirm={onRemovePhoto}>
             <Button variant="text" className="text-base">

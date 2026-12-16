@@ -3,8 +3,9 @@
 // Sends email to all enrolled course participants with new date/time in multiple timezones,
 // meeting link, and an option to add to calendar (similar to session reminder emails)
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { db, escapeAll, fullName, handle, HttpError, isAdmin, json, meetingLink, plain, requireUser, sendEmail } from '../_shared/guard.ts'
-import { studentEmailsFor } from '../_shared/prefs.ts'
+import { db, esc, escapeAll, fullName, handle, HttpError, isAdmin, json, meetingLink, plain, requireUser, sendEmail } from '../_shared/guard.ts'
+import { studentRecipientsFor, type Recipient } from '../_shared/prefs.ts'
+import { sendEach } from '../_shared/unsub.ts'
 
 
 interface SessionUpdatedData {
@@ -21,7 +22,7 @@ interface SessionUpdatedData {
   newSessionDate: string
   newDurationMinutes: number
   // Recipients
-  studentEmails: string[]
+  students: Recipient[]
   instructorEmail: string
 }
 
@@ -61,20 +62,16 @@ serve(handle(async (req) => {
     oldSessionDate: String(body.oldSessionDate ?? body.newSessionDate),
     newSessionDate: String(body.newSessionDate),
     newDurationMinutes: Number(body.newDurationMinutes) || 60,
-    studentEmails: await studentEmailsFor(body.courseId, 'session_changed'),
+    students: await studentRecipientsFor(body.courseId, 'session_changed'),
     instructorEmail: instructor?.email ?? '',
   }
 
   let emailsSent = 0
   let emailsFailed = 0
-  if (data.studentEmails.length) {
-    try {
-      await sendStudentScheduleChangeEmail(data)
-      emailsSent += data.studentEmails.length
-    } catch (error) {
-      console.error('Failed to send student notification emails:', error)
-      emailsFailed += data.studentEmails.length
-    }
+  if (data.students.length) {
+    const { sent, failed } = await sendStudentScheduleChangeEmail(data)
+    emailsSent += sent
+    emailsFailed += failed
   }
   if (data.instructorEmail) {
     try {
@@ -85,7 +82,7 @@ serve(handle(async (req) => {
       emailsFailed++
     }
   }
-  return json({ success: true, emailsSent, emailsFailed, studentsNotified: data.studentEmails.length })
+  return json({ success: true, emailsSent, emailsFailed, studentsNotified: data.students.length })
 }))
 
 // ============================================================
@@ -241,7 +238,7 @@ async function sendStudentScheduleChangeEmail(data: SessionUpdatedData) {
     ? `<p><strong>🔗 Meeting Link:</strong> <a href="${h.meetingLink}" style="color: #4f46e5; text-decoration: underline;">${h.meetingLink}</a></p>`
     : `<p><em>Your instructor will share the meeting link before the session.</em></p>`
 
-  const html = `
+  const html = (stopUrl: string) => `
     <!DOCTYPE html>
     <html>
     <head>
@@ -333,19 +330,19 @@ async function sendStudentScheduleChangeEmail(data: SessionUpdatedData) {
         <div class="footer">
           <p>UniqueBrains - Celebrating Neurodiversity in Learning</p>
           <p><a href="https://uniquebrains.org">uniquebrains.org</a></p>
+          <p><a href="${esc(stopUrl)}">Stop these emails</a></p>
         </div>
       </div>
     </body>
     </html>
   `
 
-  // Send single email with BCC to all students (efficient, avoids rate limits)
-  return await sendEmail({
-    to: 'hello@uniquebrains.org', // Primary recipient (required by Resend)
-    bcc: data.studentEmails,
-    subject: `⚠️ Session Rescheduled: ${data.sessionTitle} - ${data.courseTitle}`,
+  return sendEach(
+    data.students,
+    'session_changed',
+    `⚠️ Session Rescheduled: ${data.sessionTitle} - ${data.courseTitle}`,
     html,
-  })
+  )
 }
 
 async function sendInstructorScheduleChangeConfirmation(data: SessionUpdatedData) {
@@ -388,7 +385,7 @@ async function sendInstructorScheduleChangeConfirmation(data: SessionUpdatedData
             <p><strong>Previous:</strong> <span class="old-time">${oldDateFormatted}</span></p>
             <p><strong>New:</strong> <span class="new-time">${newDateFormatted}</span></p>
             <p><strong>Duration:</strong> ${h.newDurationMinutes || 60} minutes</p>
-            <p><strong>Students notified:</strong> ${h.studentEmails?.length || 0}</p>
+            <p><strong>Students notified:</strong> ${h.students.length}</p>
           </div>
           
           <div class="timezone-box">
@@ -418,7 +415,7 @@ async function sendInstructorScheduleChangeConfirmation(data: SessionUpdatedData
 
   return await sendEmail({
     to: data.instructorEmail,
-    subject: `✅ Session Rescheduled: ${data.sessionTitle} - ${data.studentEmails?.length || 0} students notified`,
+    subject: `✅ Session Rescheduled: ${data.sessionTitle} - ${data.students.length} students notified`,
     html,
   })
 }
