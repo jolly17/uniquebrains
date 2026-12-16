@@ -8,14 +8,17 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import FollowButton from "@/components/FollowButton";
 import { Button } from "@/components/ui/button";
 
 export function QuestionHeader({
   slug,
+  id,
   topic,
   title,
 }: {
   slug: string;
+  id: string;
   topic?: string;
   title?: string;
 }) {
@@ -41,9 +44,12 @@ export function QuestionHeader({
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <Button asChild size="pill">
-          <Link to={`/community/${slug}/ask`}>Start a discussion</Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <FollowButton kind="question" target={id} label="Follow question" />
+          <Button asChild size="pill">
+            <Link to={`/community/${slug}/ask`}>Start a discussion</Link>
+          </Button>
+        </div>
       </div>
     </section>
   );

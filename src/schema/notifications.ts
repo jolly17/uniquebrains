@@ -19,6 +19,8 @@ export const NOTIFICATION_TYPES = [
   "claim_dispute",
   "course_capacity",
   "course_review",
+  "new_course",
+  "followed_activity",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -58,4 +60,12 @@ export const TYPE_LABELS: Record<NotificationType, { label: string; hint: string
     hint: "For teachers: a course is nearly full or full.",
   },
   course_review: { label: "New reviews", hint: "For teachers: someone reviews a course." },
+  new_course: {
+    label: "New courses",
+    hint: "A new course appears in a category you follow.",
+  },
+  followed_activity: {
+    label: "Followed topics and questions",
+    hint: "A new question in a topic you follow, or a new answer on a question you follow.",
+  },
 };
