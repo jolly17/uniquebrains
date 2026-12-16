@@ -13,6 +13,7 @@ export const NOTIFICATION_TYPES = [
   "session_scheduled",
   "session_changed",
   "session_cancelled",
+  "session_reminder",
   "professional_answer",
   "claim_submitted",
   "claim_decision",
@@ -46,6 +47,10 @@ export const TYPE_LABELS: Record<NotificationType, { label: string; hint: string
   session_scheduled: { label: "New sessions", hint: "A session is added to a course you are in." },
   session_changed: { label: "Session time changes", hint: "A session moves to a new time." },
   session_cancelled: { label: "Cancelled sessions", hint: "A session is cancelled." },
+  session_reminder: {
+    label: "Session reminders",
+    hint: "A reminder the day before and an hour before a session.",
+  },
   professional_answer: {
     label: "Professional answers",
     hint: "A verified professional answers your question.",

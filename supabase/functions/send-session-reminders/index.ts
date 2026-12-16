@@ -2,10 +2,11 @@
 // This function should be scheduled to run daily via cron job
 // IDEMPOTENCY: Uses session_reminder_log table to prevent duplicate emails
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { esc, isCron, meetingLink, plain, safeUrl } from '../_shared/guard.ts'
+import { esc, isCron, meetingLink, plain, safeUrl, sendEmail } from '../_shared/guard.ts'
+import { ring, wantingEmail } from '../_shared/prefs.ts'
+import { unsubscribePage, unsubscribeUrl } from '../_shared/unsub.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
@@ -215,33 +216,32 @@ serve(async (req) => {
           timezone: session.courses.timezone || 'UTC'
         }
 
-        // Send reminder to instructor
-        try {
-          await sendInstructorReminderEmail(sessionData)
-          sessionEmailsSent++
-          console.log(`✓ Sent reminder to instructor: ${sessionData.instructorEmail}`)
-        } catch (error) {
-          console.error(`✗ Failed to send reminder to instructor: ${sessionData.instructorEmail}`, error)
-          sessionEmailsFailed++
-        }
+        // the bell for everyone who hasn't switched it off, email only for those who chose it
+        const teacher = { id: session.courses.instructor_id as string, email: sessionData.instructorEmail }
+        const learners = (enrollments ?? [])
+          .filter((e) => e.profiles?.email)
+          .map((e) => ({ id: e.student_id as string, email: e.profiles.email as string, name: e.profiles.full_name as string }))
+        await Promise.all(
+          [teacher, ...learners].map((p) =>
+            ring(p.id, 'session_reminder', `Tomorrow: ${session.title}`, session.courses.title,
+              p.id === teacher.id ? '/courses/my-courses' : `/learn/course/${session.course_id}/view`),
+          ),
+        )
 
-        // Send reminders to all enrolled students
-        if (enrollments && enrollments.length > 0) {
-          for (const enrollment of enrollments) {
-            if (enrollment.profiles?.email) {
-              try {
-                await sendStudentReminderEmail(
-                  sessionData,
-                  enrollment.profiles.full_name,
-                  enrollment.profiles.email
-                )
-                sessionEmailsSent++
-                console.log(`✓ Sent reminder to student: ${enrollment.profiles.email}`)
-              } catch (error) {
-                console.error(`✗ Failed to send reminder to student: ${enrollment.profiles.email}`, error)
-                sessionEmailsFailed++
-              }
-            }
+        const stop = async (id: string) => ({
+          page: await unsubscribePage(id, 'session_reminder'),
+          post: await unsubscribeUrl(id, 'session_reminder'),
+        })
+
+        for (const person of await wantingEmail([teacher, ...learners], 'session_reminder')) {
+          try {
+            const links = await stop(person.id)
+            if (person.id === teacher.id) await sendInstructorReminderEmail(sessionData, links)
+            else await sendStudentReminderEmail(sessionData, (person as (typeof learners)[number]).name, person.email, links)
+            sessionEmailsSent++
+          } catch (error) {
+            console.error(`✗ Failed to send reminder to ${person.email}`, error)
+            sessionEmailsFailed++
           }
         }
 
@@ -375,7 +375,9 @@ function generateGoogleCalendarLink(data: SessionReminderData): string {
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dates}&details=${description}&location=${location}`
 }
 
-async function sendInstructorReminderEmail(data: SessionReminderData) {
+type StopLinks = { page: string; post: string }
+
+async function sendInstructorReminderEmail(data: SessionReminderData, stop: StopLinks) {
   const h = {
     instructorName: esc(data.instructorName),
     sessionTitle: esc(data.sessionTitle),
@@ -447,6 +449,7 @@ async function sendInstructorReminderEmail(data: SessionReminderData) {
         <div class="footer">
           <p>UniqueBrains - Celebrating Neurodiversity in Learning</p>
           <p><a href="https://uniquebrains.org">uniquebrains.org</a></p>
+          <p><a href="${esc(stop.page)}">Stop these reminders</a></p>
         </div>
       </div>
     </body>
@@ -457,13 +460,15 @@ async function sendInstructorReminderEmail(data: SessionReminderData) {
     to: data.instructorEmail,
     subject: plain(`Reminder: ${data.sessionTitle} - Tomorrow`),
     html,
+    unsubscribe: stop.post,
   })
 }
 
 async function sendStudentReminderEmail(
   data: SessionReminderData,
   studentName: string,
-  studentEmail: string
+  studentEmail: string,
+  stop: StopLinks
 ) {
   const h = {
     studentName: esc(studentName),
@@ -543,6 +548,7 @@ async function sendStudentReminderEmail(
         <div class="footer">
           <p>UniqueBrains - Celebrating Neurodiversity in Learning</p>
           <p><a href="https://uniquebrains.org">uniquebrains.org</a></p>
+          <p><a href="${esc(stop.page)}">Stop these reminders</a></p>
         </div>
       </div>
     </body>
@@ -553,40 +559,6 @@ async function sendStudentReminderEmail(
     to: studentEmail,
     subject: plain(`Reminder: ${data.courseTitle} - Tomorrow`),
     html,
+    unsubscribe: stop.post,
   })
-}
-
-async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
-  console.log('Attempting to send email to:', to)
-  console.log('Subject:', subject)
-  
-  if (!RESEND_API_KEY) {
-    throw new Error('RESEND_API_KEY environment variable is not set')
-  }
-
-  const emailPayload = {
-    from: 'UniqueBrains <hello@uniquebrains.org>',
-    to: [to],
-    subject,
-    html,
-    reply_to: 'hello@uniquebrains.org',
-  }
-
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-    },
-    body: JSON.stringify(emailPayload),
-  })
-
-  const responseData = await response.json()
-  console.log('Resend API response status:', response.status)
-
-  if (!response.ok) {
-    throw new Error(`Resend API error (${response.status}): ${JSON.stringify(responseData)}`)
-  }
-
-  return responseData
 }
