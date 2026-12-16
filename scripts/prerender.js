@@ -12,7 +12,8 @@ import { milestones } from './milestones.js';
 dotenv.config();
 
 const outDir = process.argv[2] || process.env.OUT_DIR || 'docs';
-const MAX_QUESTIONS = 150;
+// every question in the sitemap, the API returns at most 1000 rows
+const MAX_QUESTIONS = 1000;
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff',
@@ -21,7 +22,7 @@ const TYPES = {
 
 const staticRoutes = [
   '/', '/courses', '/content', '/content/neurodiversity', '/content/sensory-differences',
-  '/content/hygiene-guide', '/community', '/care', '/privacy-policy', '/terms-of-service', '/verification',
+  '/content/hygiene-guide', '/community', '/care', '/privacy-policy', '/terms-of-service', '/verification', '/teach',
   ...milestones.map((m) => `/care/${m.id}`),
 ];
 
@@ -41,6 +42,9 @@ async function dynamicRoutes() {
     .limit(MAX_QUESTIONS);
   if (qs.error) console.warn(`prerender: questions skipped (${qs.error.message})`);
   for (const q of qs.data || []) routes.push(`/community/${q.topics.slug}/question/${q.id}`);
+  const courses = await supabase.from('courses').select('instructor_id').eq('is_published', true);
+  if (courses.error) console.warn(`prerender: instructors skipped (${courses.error.message})`);
+  for (const id of new Set((courses.data || []).map((c) => c.instructor_id))) routes.push(`/instructor/${id}`);
   return routes;
 }
 
