@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { downloadIcs, sessionsToIcs, type CalendarSession } from "@/lib/calendar";
-import { TEXT_LINK } from "@/lib/styles";
+import { TEXT_LINK, TAP } from "@/lib/styles";
 
 // a session stays joinable until it ends, not just until it starts
 const endsAt = (s: CalendarSession) =>
@@ -89,7 +89,7 @@ export function SessionList({
                     href={joinLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={TEXT_LINK}
+                    className={`${TEXT_LINK} ${TAP}`}
                   >
                     Join session
                   </a>

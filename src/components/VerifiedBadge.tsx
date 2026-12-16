@@ -1,4 +1,5 @@
 import { BadgeCheck } from "lucide-react";
+import { TAP } from "@/lib/styles";
 import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +27,7 @@ export default function VerifiedBadge({
 }
 
 export const VerificationLink = ({ className }: { className?: string }) => (
-  <Link to="/verification" className={cn("text-base underline underline-offset-4", className)}>
+  <Link to="/verification" className={cn("text-base underline underline-offset-4", TAP, className)}>
     What does verified mean?
   </Link>
 );

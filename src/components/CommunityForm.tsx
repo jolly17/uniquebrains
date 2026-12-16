@@ -5,7 +5,7 @@ import { PageField } from "@/components/page/PageField";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { TEXT_LINK } from "@/lib/styles";
+import { TEXT_LINK, TAP } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 // page shell for the ask-question and create-topic forms
@@ -50,7 +50,7 @@ export default function CommunityForm({
             {children}
 
             <div className="mt-8 flex flex-wrap items-center justify-end gap-x-6 gap-y-3 border-t border-border pt-6">
-              <Link to={cancelTo} className={cn(TEXT_LINK, "text-base")}>
+              <Link to={cancelTo} className={cn(TEXT_LINK, TAP, "text-base")}>
                 Cancel
               </Link>
               <Button type="submit" isLoading={isSubmitting} size="pill">

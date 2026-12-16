@@ -5,7 +5,7 @@ import CourseCard, { type CourseSummary } from "@/components/CourseCard";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const ARROW = "absolute top-1/2 z-10 -translate-y-1/2 max-tablet:hidden";
+const ARROW = "absolute top-1/2 z-10 -translate-y-1/2 max-lg:hidden";
 
 // sideways strip of course cards, arrows show once there are more than three
 export default function CourseCarousel({ courses }: { courses: CourseSummary[] }) {

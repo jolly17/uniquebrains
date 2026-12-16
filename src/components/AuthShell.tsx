@@ -59,6 +59,7 @@ export function AuthShell({
             src="/Uniquebrains-mascot.png"
             alt=""
             aria-hidden
+            loading="lazy"
             className="pointer-events-none absolute -right-24 -bottom-24 hidden w-[34rem] max-w-none lg:block calm:w-80 calm:opacity-80 focus-mode:hidden"
           />
           <h1 className="relative max-w-md text-xl leading-tight font-bold tracking-tight text-balance sm:text-3xl md:text-5xl">

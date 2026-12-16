@@ -16,7 +16,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
-import { TEXT_LINK } from "@/lib/styles";
+import { TEXT_LINK, TAP } from "@/lib/styles";
 import { CHANNEL_LABELS, CHANNELS, channelSchema, TYPE_LABELS } from "@/schema/notifications";
 
 export default function NotificationSettings() {
@@ -111,7 +111,7 @@ export default function NotificationSettings() {
                 key={`${f.kind}-${f.target}`}
                 className="flex items-center justify-between gap-3 rounded-3xl border-2 border-edge p-5"
               >
-                <Link to={f.link} className={`min-w-0 truncate ${TEXT_LINK}`}>
+                <Link to={f.link} className={`min-w-0 truncate ${TEXT_LINK} ${TAP}`}>
                   {f.label}
                 </Link>
                 <Button

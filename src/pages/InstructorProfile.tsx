@@ -14,7 +14,7 @@ import VerifiedBadge, { ADVICE_DISCLAIMER, VerificationLink } from "@/components
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
-import { HEADING } from "@/lib/styles";
+import { HEADING, TAP } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 function Stat({ value, label }: { value: ReactNode; label: string }) {
@@ -43,12 +43,12 @@ function InstructorProfileContent() {
         </p>
         <div aria-hidden="true">
           <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground md:p-10">
-            <div className="flex items-center gap-8 max-tablet:flex-col">
+            <div className="flex items-center gap-8 max-lg:flex-col">
               <Skeleton className="size-[150px] shrink-0 rounded-full max-sm:size-[120px]" />
-              <div className="flex w-full flex-1 flex-col gap-4 max-tablet:items-center">
+              <div className="flex w-full flex-1 flex-col gap-4 max-lg:items-center">
                 <Skeleton className="h-10 w-1/2" />
                 <Skeleton className="h-8 w-40 rounded-[2rem]" />
-                <div className="mt-4 flex gap-12 max-tablet:gap-8">
+                <div className="mt-4 flex gap-12 max-lg:gap-8">
                   {[0, 1, 2].map((i) => (
                     <Skeleton key={i} className="h-12 w-20" />
                   ))}
@@ -92,10 +92,10 @@ function InstructorProfileContent() {
         description={`Courses taught by ${name} on UniqueBrains${instructor.expertise?.length ? `, covering ${instructor.expertise.join(", ")}` : ""}.`}
       />
       <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground md:p-10">
-        <div className="flex items-center gap-8 max-tablet:flex-col max-tablet:text-center">
+        <div className="flex items-center gap-8 max-lg:flex-col max-lg:text-center">
           <div className="size-32 shrink-0 overflow-hidden rounded-full border-4 border-primary-foreground/30 md:size-36">
             {instructor.avatar_url ? (
-              <img src={instructor.avatar_url} alt={name} className="size-full object-cover" />
+              <img src={instructor.avatar_url} alt={name} loading="lazy" className="size-full object-cover" />
             ) : (
               <div className="flex size-full items-center justify-center bg-primary-foreground/15 text-4xl font-bold">
                 {instructor.first_name[0]}
@@ -105,7 +105,7 @@ function InstructorProfileContent() {
           </div>
           <div className="min-w-0 flex-1">
             <h1 className="mb-4 text-3xl font-bold break-words md:text-4xl">{name}</h1>
-            <div className="mb-6 flex flex-wrap items-center gap-4 max-tablet:justify-center">
+            <div className="mb-6 flex flex-wrap items-center gap-4 max-lg:justify-center">
               {verified && (
                 <>
                   <VerifiedBadge title={instructor.professional_title} />
@@ -126,7 +126,7 @@ function InstructorProfileContent() {
                 </span>
               )}
             </div>
-            <div className="mt-8 flex flex-wrap gap-6 max-tablet:justify-center sm:gap-8 md:gap-12">
+            <div className="mt-8 flex flex-wrap gap-6 max-lg:justify-center sm:gap-8 md:gap-12">
               <Stat value={statValue(courses.length)} label="courses" />
               <Stat value={statValue(reviews.length)} label="reviews" />
               <Stat value={<StarRating rating={rating} />} label={`${rating.toFixed(1)} rating`} />
@@ -151,7 +151,7 @@ function InstructorProfileContent() {
               <li key={c.id}>
                 <Link
                   to={`/care/${c.milestone}/${c.id}`}
-                  className="text-lg font-bold text-primary underline underline-offset-4"
+                  className={`text-lg font-bold text-primary underline underline-offset-4 ${TAP}`}
                 >
                   {c.name}
                 </Link>
@@ -190,7 +190,7 @@ function InstructorProfileContent() {
                   {q?.topics && (
                     <Link
                       to={`/community/${q.topics.slug}/question/${q.id}#reply-${a.id}`}
-                      className="font-bold text-primary underline underline-offset-4"
+                      className={`font-bold text-primary underline underline-offset-4 ${TAP}`}
                     >
                       {q.title}
                     </Link>
