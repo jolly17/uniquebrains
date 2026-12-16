@@ -136,7 +136,9 @@ export function SharePanel({
           >
             Email it
           </a>
-          <span className="text-base text-muted-foreground">{url.replace("https://", "")}</span>
+          <span className="text-base break-all text-muted-foreground">
+            {url.replace("https://", "")}
+          </span>
         </CollapsibleContent>
       </Collapsible>
     </Card>

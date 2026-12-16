@@ -30,8 +30,8 @@ export default function Content() {
         title="Content and resources"
         description="Tired of explaining neurodiversity? Share our curated articles and resources with family, teachers, and friends—so they can finally understand your world."
         emojis={[
-          { icon: openBook, className: "-top-6 -right-8", size: 280 },
-          { icon: rainbow, className: "right-80 -bottom-8", size: 120 },
+          { icon: openBook, className: "-top-6 -right-8 max-sm:opacity-25", size: 280 },
+          { icon: rainbow, className: "right-80 -bottom-8 max-sm:hidden", size: 120 },
         ]}
       />
 

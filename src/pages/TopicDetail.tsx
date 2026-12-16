@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { TEXT_LINK } from "@/lib/styles";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const GUIDELINES = [
   "Be kind and assume good intentions.",
@@ -67,6 +68,22 @@ export default function TopicDetail() {
 
       <div className="mx-auto grid max-w-page gap-12 px-6 py-12 md:px-12 lg:grid-cols-[1fr_20rem]">
         <main className="space-y-10">
+          {others.length > 0 && (
+            <nav aria-label="Other topics" className="-mx-6 overflow-x-auto px-6 lg:hidden">
+              <ul className="m-0 flex list-none gap-2 p-0">
+                {others.map((t) => (
+                  <li key={t.id} className="shrink-0">
+                    <Link
+                      to={`/community/${t.slug}`}
+                      className="inline-flex min-h-11 items-center rounded-full border-2 border-edge bg-card px-4 text-base font-bold"
+                    >
+                      {t.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
           <QuestionComposer topic={topic.data} />
           <DiscussionList
             heading="Discussions"
@@ -89,7 +106,7 @@ export default function TopicDetail() {
             <p className="text-base">{description}</p>
           </Side>
           {others.length > 0 && (
-            <Side title="Other topics">
+            <Side title="Other topics" className="max-lg:hidden">
               <ul className="space-y-2 text-base">
                 {others.map((t) => (
                   <li key={t.id}>
@@ -114,9 +131,17 @@ export default function TopicDetail() {
   );
 }
 
-function Side({ title, children }: { title: string; children: React.ReactNode }) {
+function Side({
+  title,
+  children,
+  className,
+}: {
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <Card variant="panel" asChild className="p-5">
+    <Card variant="panel" asChild className={cn("p-5", className)}>
       <section>
         <h2 className="mb-3 text-xl font-bold">{title}</h2>
         {children}

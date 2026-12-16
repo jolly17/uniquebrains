@@ -119,6 +119,7 @@ export default function Onboarding() {
       name={name}
       label={label}
       placeholder={`Enter your ${label.toLowerCase()}`}
+      autoComplete={name === "firstName" ? "given-name" : "family-name"}
       required
     />
   );
