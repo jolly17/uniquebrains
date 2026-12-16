@@ -64,3 +64,9 @@ export async function saveSetting(userId: string, type: NotificationType, channe
     .upsert({ user_id: userId, type, channel, updated_at: new Date().toISOString() });
   if (error) throw error;
 }
+
+// the link in an email carries a signed token, no login needed
+export async function unsubscribeWithToken(token: string) {
+  const { error } = await supabase.functions.invoke("unsubscribe", { body: { token } });
+  if (error) throw error;
+}

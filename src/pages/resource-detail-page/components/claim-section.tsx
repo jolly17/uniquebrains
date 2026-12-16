@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { useMyClaim } from "@/apis/professional";
 import ClaimDialog from "@/components/ClaimDialog";
+import DisputeDialog from "@/components/DisputeDialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { trackEvent } from "@/utils/analytics";
@@ -15,11 +16,28 @@ export function ClaimSection({ resource }: { resource: Resource }) {
   const { user } = useAuth();
   const claim = useMyClaim(resource.id, user?.id);
   const [open, setOpen] = useState(false);
+  const [dispute, setDispute] = useState(false);
 
   if (resource.claimed_by && resource.claimed_by === user?.id) {
     return <CardEditor resource={resource} />;
   }
-  if (resource.claimed_by) return null;
+  if (resource.claimed_by) {
+    return user ? (
+      <div className="mt-6">
+        <Button type="button" variant="text" onClick={() => setDispute(true)}>
+          Dispute this claim
+        </Button>
+        {dispute && (
+          <DisputeDialog
+            resourceId={resource.id}
+            resourceName={resource.name}
+            userId={user.id}
+            onClose={() => setDispute(false)}
+          />
+        )}
+      </div>
+    ) : null;
+  }
 
   if (!user) {
     return (

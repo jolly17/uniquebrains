@@ -15,6 +15,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { getProofLink, type Claim } from "@/services/professionalService";
 
 import { getColumns } from "./columns";
+import { Disputes, EditLog } from "./extras";
 
 type Action = { kind: "approve" | "reject" | "revoke"; claim: Claim };
 
@@ -113,6 +114,9 @@ export default function AdminClaims() {
           },
         ]}
       />
+
+      <Disputes />
+      <EditLog />
 
       {action && copy && (
         <ConfirmDialog

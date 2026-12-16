@@ -32,7 +32,15 @@ import {
   fetchUserSignups,
 } from "@/services/analyticsService";
 import { bulkUploadResources } from "@/services/bulkUploadService";
-import { approveClaim, getClaims, rejectClaim, revokeClaim } from "@/services/professionalService";
+import {
+  approveClaim,
+  getCardEdits,
+  getClaims,
+  getDisputes,
+  rejectClaim,
+  resolveDispute,
+  revokeClaim,
+} from "@/services/professionalService";
 import { trackEvent } from "@/utils/analytics";
 
 const KEY = "admin";
@@ -193,3 +201,9 @@ export const useRejectClaim = () => useAdminWrite(({ id, why }: Review) => rejec
 
 export const useRevokeClaim = () =>
   useAdminWrite(({ id, why }: Review) => revokeClaim(id, why), "care", "profile");
+
+export const useAdminDisputes = () => useAdminRead("disputes", getDisputes);
+
+export const useResolveDispute = () => useAdminWrite(resolveDispute);
+
+export const useAdminCardEdits = () => useAdminRead("card-edits", getCardEdits);

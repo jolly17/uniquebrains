@@ -2,6 +2,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { db, esc, escapeAll, fullName, handle, HttpError, isAdmin, json, meetingLink, requireUser, sendEmail, teaches } from '../_shared/guard.ts'
 import { wantsEmail } from '../_shared/prefs.ts'
+import { unsubscribeUrl } from '../_shared/unsub.ts'
 
 
 interface EnrollmentEmailData {
@@ -78,6 +79,7 @@ serve(handle(async (req) => {
         subject: `Payment to confirm for ${course.title}`,
         html: `<p>${esc(base.studentName)} asked for a place in <strong>${title}</strong>.</p>
           <p>Once they've paid you, <a href="https://uniquebrains.org/teach/course/${esc(courseId)}/manage?tab=students">confirm their place</a> within 7 days.</p>`,
+        unsubscribe: await unsubscribeUrl(course.instructor_id, 'enrollment_new'),
       })
       sent.push('instructor')
     }
@@ -102,7 +104,7 @@ serve(handle(async (req) => {
         type: 'instructor_notification',
         instructorEmail: instructor.email,
         instructorName: fullName(course.profiles as never),
-      })
+      }, await unsubscribeUrl(course.instructor_id, 'enrollment_new'))
       sent.push('instructor')
     }
   } else {
@@ -116,7 +118,7 @@ serve(handle(async (req) => {
         type: 'instructor_unenrollment_notification',
         instructorEmail: instructor.email,
         instructorName: fullName(course.profiles as never),
-      })
+      }, await unsubscribeUrl(course.instructor_id, 'enrollment_dropped'))
       sent.push('instructor')
     }
   }
@@ -339,7 +341,7 @@ async function sendStudentUnenrollmentEmail(data: EnrollmentEmailData) {
   })
 }
 
-async function sendInstructorNotificationEmail(data: EnrollmentEmailData) {
+async function sendInstructorNotificationEmail(data: EnrollmentEmailData, unsubscribe?: string) {
   data = escapeAll(data)
   const html = `
     <!DOCTYPE html>
@@ -384,10 +386,11 @@ async function sendInstructorNotificationEmail(data: EnrollmentEmailData) {
     to: data.instructorEmail!,
     subject: `New Student Enrolled in ${data.courseTitle}`,
     html,
+    unsubscribe,
   })
 }
 
-async function sendInstructorUnenrollmentNotificationEmail(data: EnrollmentEmailData) {
+async function sendInstructorUnenrollmentNotificationEmail(data: EnrollmentEmailData, unsubscribe?: string) {
   data = escapeAll(data)
   const html = `
     <!DOCTYPE html>
@@ -440,5 +443,6 @@ async function sendInstructorUnenrollmentNotificationEmail(data: EnrollmentEmail
     to: data.instructorEmail!,
     subject: `Student Unenrolled from ${data.courseTitle}`,
     html,
+    unsubscribe,
   })
 }
