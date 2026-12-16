@@ -6,6 +6,7 @@ import {
   Routes,
   useLocation,
   useNavigate,
+  useParams,
 } from "react-router-dom";
 
 import AdminRoute from "@/components/AdminRoute";
@@ -26,6 +27,7 @@ const AdminCourses = lazy(() => import("@/pages/admin/courses"));
 const AdminDashboard = lazy(() => import("@/pages/admin/dashboard"));
 const AdminEnrollments = lazy(() => import("@/pages/admin/enrollments"));
 const AdminInstructors = lazy(() => import("@/pages/admin/instructors"));
+const AdminClaims = lazy(() => import("@/pages/admin/claims"));
 const AdminLayout = lazy(() => import("@/pages/admin/layout"));
 const AdminSessions = lazy(() => import("@/pages/admin/sessions"));
 const AdminStudents = lazy(() => import("@/pages/admin/students"));
@@ -116,6 +118,11 @@ function PasswordRecoveryDetector() {
 const guard = (el: ReactNode) => <ProtectedRoute>{el}</ProtectedRoute>;
 const to = (path: string) => <Navigate to={path} replace />;
 
+function ProfessionalRedirect() {
+  const { instructorId = "" } = useParams();
+  return to(`/instructor/${instructorId}`);
+}
+
 export default function App() {
   const { theme } = useTheme();
 
@@ -150,6 +157,7 @@ export default function App() {
             <Route path="benefits" element={guard(<Benefits />)} />
 
             <Route path="instructor/:instructorId" element={<InstructorProfile />} />
+            <Route path="professional/:instructorId" element={<ProfessionalRedirect />} />
             <Route path="courses/:courseId/edit" element={guard(<EditCourse />)} />
             <Route path="courses/my-courses" element={guard(<MyCoursesUnified />)} />
 
@@ -214,6 +222,7 @@ export default function App() {
             <Route path="topics" element={<AdminTopics />} />
             <Route path="sessions" element={<AdminSessions />} />
             <Route path="care-resources" element={<AdminCareResources />} />
+            <Route path="claims" element={<AdminClaims />} />
             <Route path="benefits" element={<AdminBenefits />} />
           </Route>
         </Routes>

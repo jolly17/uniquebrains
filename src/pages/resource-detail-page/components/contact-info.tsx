@@ -32,6 +32,11 @@ export function ContactInfo({ resource }: { resource: Resource }) {
           </a>
         </p>
       )}
+      {resource.hours && (
+        <p className={cn(BODY_P, "my-4 whitespace-pre-line")}>
+          <strong>Hours:</strong> {resource.hours}
+        </p>
+      )}
       {resource.website && (
         <p className={cn(BODY_P, "my-4")}>
           <strong>Website:</strong>{" "}

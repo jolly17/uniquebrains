@@ -67,6 +67,8 @@ type Instructor = {
   avatar_url?: string | null;
   expertise?: string[] | null;
   bio?: string | null;
+  professional_title?: string | null;
+  is_verified_professional?: boolean;
 };
 
 const byDate = (a: Session, b: Session) => +new Date(a.session_date) - +new Date(b.session_date);
@@ -328,8 +330,9 @@ async function loadInstructorProfile(instructorId: string) {
     getProfileById(instructorId),
     getAllPublishedCourses(instructorId),
   ]);
-  if ((person as Instructor).role !== "instructor" && courses.length === 0) {
-    throw new Error("This profile is not an instructor");
+  const who = person as Instructor;
+  if (who.role !== "instructor" && !who.is_verified_professional && courses.length === 0) {
+    throw new Error("This person has no courses or professional listing");
   }
   const reviews = await getReviewsForCourses(courses.map((c) => c.id));
   return { instructor: person as Instructor, courses, reviews };

@@ -1,5 +1,5 @@
 import { Menu } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import admissionTickets from "@iconify-icons/fluent-emoji-flat/admission-tickets";
@@ -53,10 +53,8 @@ export function SiteHeader() {
   const { user, profile, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  // close the phone menu after any navigation
-  useEffect(() => setMenuOpen(false), [pathname]);
+  // open only for the page it was opened on, so any navigation closes it
+  const [openOn, setOpenOn] = useState<string | null>(null);
 
   const links = [
     ...SECTIONS.map((s) => ({ to: s.path, label: s.label })),
@@ -134,7 +132,7 @@ export function SiteHeader() {
 
           <div className="ml-auto flex items-center xl:hidden">
             <NotificationBell />
-            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <Sheet open={openOn === pathname} onOpenChange={(o) => setOpenOn(o ? pathname : null)}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Open menu">
                   <Menu className="size-6" />

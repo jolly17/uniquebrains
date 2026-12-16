@@ -30,6 +30,10 @@ export type Events = {
   answer_posted: None;
   notification_opened: { type: string };
   preference_changed: { type: string; channel: string };
+  claim_started: None;
+  claim_submitted: None;
+  claim_approved: None;
+  professional_answer_viewed: None;
 };
 
 export const trackEvent = <K extends keyof Events>(

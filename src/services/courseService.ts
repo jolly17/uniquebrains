@@ -297,7 +297,9 @@ export async function getAllPublishedCourses(instructorId?: string) {
 
   let query = supabase
     .from("courses")
-    .select("*, profiles!instructor_id(id, first_name, last_name, avatar_url), sessions(count)")
+    .select(
+      "*, profiles!instructor_id(id, first_name, last_name, avatar_url, is_verified_professional, professional_title), sessions(count)",
+    )
     .eq("status", "published")
     .eq("is_published", true);
   if (instructorId) query = query.eq("instructor_id", instructorId);
@@ -321,6 +323,8 @@ export async function getAllPublishedCourses(instructorId?: string) {
   return courses.map((course) => ({
     ...course,
     instructorName: instructorName(course.profiles),
+    instructorVerified: !!course.profiles?.is_verified_professional,
+    instructorTitle: (course.profiles?.professional_title as string | null) ?? null,
     currentEnrollment: counts.get(course.id) ?? 0,
     totalSessions: course.sessions?.[0]?.count || 0,
     sessionFrequency: course.frequency || "weekly",
@@ -361,7 +365,7 @@ export async function getCourseById(courseId: string) {
     data: { session },
   } = await supabase.auth.getSession();
   const hidden = session ? `, ${WITH_LINK}, course_payment(instructions)` : "";
-  const columns = `*, profiles!instructor_id(id, first_name, last_name, avatar_url, bio, expertise), sessions(*)${hidden}`;
+  const columns = `*, profiles!instructor_id(id, first_name, last_name, avatar_url, bio, expertise, is_verified_professional, professional_title), sessions(*)${hidden}`;
 
   const [{ data: course, error }, counts, ratings] = await Promise.all([
     supabase
@@ -380,6 +384,8 @@ export async function getCourseById(courseId: string) {
     meeting_link: meetingLink(course),
     paymentInstructions: (course.course_payment?.instructions as string | undefined) ?? "",
     instructorName: instructorName(course.profiles),
+    instructorVerified: !!course.profiles?.is_verified_professional,
+    instructorTitle: (course.profiles?.professional_title as string | null) ?? null,
     instructorBio: course.profiles?.bio || "",
     instructorExpertise: course.profiles?.expertise || [],
     currentEnrollment: counts.get(courseId) ?? 0,

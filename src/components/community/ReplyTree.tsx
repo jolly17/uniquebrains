@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
@@ -11,13 +12,15 @@ import {
   useVote,
 } from "@/apis/community";
 import { useIsMine } from "@/apis/myPosts";
+import VerifiedBadge, { ADVICE_DISCLAIMER } from "@/components/VerifiedBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import type { ReplyValues } from "@/schema/community";
 import { cn } from "@/lib/utils";
+import type { ReplyValues } from "@/schema/community";
+import { trackEvent } from "@/utils/analytics";
 import { formatLinksInText } from "@/utils/linkFormatter";
 
 import { ConfirmDelete } from "./ConfirmDelete";
@@ -72,6 +75,7 @@ function ReplyNode({
   const mine = useIsMine()(node.public_author_id, node.id);
   const hidden = countAll(node);
   const url = `${window.location.origin}${window.location.pathname}#reply-${node.id}`;
+  const pro = !node.is_anonymous && !!node.profiles?.is_verified_professional;
   const fail = (msg: string) => ({ onError: () => toast.error(msg) });
 
   const reply = ({ content, anonymous, image }: ReplyValues, reset: () => void) => {
@@ -97,6 +101,10 @@ function ReplyNode({
     );
   };
 
+  useEffect(() => {
+    if (pro) trackEvent("professional_answer_viewed");
+  }, [pro]);
+
   return (
     <Collapsible
       open={open}
@@ -115,7 +123,17 @@ function ReplyNode({
             {open ? <ChevronDown /> : <ChevronRight />}
           </Button>
         </CollapsibleTrigger>
-        <strong>{authorName(node.is_anonymous, node.profiles)}</strong>
+        {pro ? (
+          <Link
+            to={`/professional/${node.public_author_id}`}
+            className="font-bold underline underline-offset-4"
+          >
+            {authorName(node.is_anonymous, node.profiles)}
+          </Link>
+        ) : (
+          <strong>{authorName(node.is_anonymous, node.profiles)}</strong>
+        )}
+        {pro && <VerifiedBadge title={node.profiles?.professional_title} />}
         <span className="text-muted-foreground">{timeAgo(node.created_at)}</span>
         {node.is_best_answer && <Badge className="bg-content text-foreground">Best answer</Badge>}
         {!open && (
@@ -140,7 +158,12 @@ function ReplyNode({
           </Button>
         </CollapsibleTrigger>
 
-        <div className="min-w-0 flex-1 space-y-3 pt-1 pb-1">
+        <div
+          className={cn(
+            "min-w-0 flex-1 space-y-3 pt-1 pb-1",
+            pro && "rounded-lg border-2 border-content bg-content/15 px-3",
+          )}
+        >
           {editing ? (
             <div className="space-y-3">
               <Textarea
@@ -164,6 +187,8 @@ function ReplyNode({
               {formatLinksInText(node.content, "font-bold underline underline-offset-4")}
             </p>
           )}
+
+          {pro && <p className="text-base text-muted-foreground">{ADVICE_DISCLAIMER}</p>}
 
           {node.image_url && (
             <PostPhoto
