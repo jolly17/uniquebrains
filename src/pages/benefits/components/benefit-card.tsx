@@ -7,7 +7,7 @@ import { categoryLabel, formatChecked } from "@/data/benefits";
 import { section } from "@/lib/sections";
 import { Card } from "@/components/ui/card";
 import { TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import type { Benefit } from "@/services/benefitsService";
 import { CATEGORY_EMOJI } from "../constants";
 

@@ -1,7 +1,7 @@
 import { useState, type DragEvent, type RefObject } from "react";
 import { FileSpreadsheet, Upload } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export function Dropzone({
   file,

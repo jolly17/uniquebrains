@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const SIZES = { small: "text-[1rem]", medium: "text-[1.25rem]", large: "text-[2rem]" };
 

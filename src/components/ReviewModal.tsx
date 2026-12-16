@@ -20,7 +20,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { resourceReviewSchema, type ResourceReviewValues } from "@/schema/review";
 
 type Props = {

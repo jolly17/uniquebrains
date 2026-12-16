@@ -11,7 +11,7 @@ import {
 } from "@/components/article";
 import { TOPIC_DATA, TOPIC_GROUPS } from "@/data/hygieneGuide";
 import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { CONTENT_PAGES } from "@/services/contentCommentService";
 import { useTopicParam } from "@/lib/topicParam";
 

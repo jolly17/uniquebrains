@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/context/AuthContext";
 import { Card } from "@/components/ui/card";
 import { HEADING } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 import { AddressEditor } from "./components/address-editor";
 import { ClaimSection } from "./components/claim-section";

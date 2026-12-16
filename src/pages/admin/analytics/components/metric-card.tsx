@@ -14,7 +14,7 @@ import {
 import type { Point } from "@/apis/admin";
 import { ADMIN_CARD } from "@/components/admin/AdminUI";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { calculatePercentageChange } from "@/services/analyticsService";
 
 // second half of the range against the first

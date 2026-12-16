@@ -19,7 +19,7 @@ import { section } from "@/lib/sections";
 import { Card } from "@/components/ui/card";
 import { DISPLAY, TAP, TEXT_LINK } from "@/lib/styles";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { scrub, trackEvent } from "@/utils/analytics";
 
 const CHIPS = [{ value: "all", label: "All", icon: "🌟" }, ...COURSE_CATEGORIES];

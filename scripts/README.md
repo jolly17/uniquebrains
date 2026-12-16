@@ -78,6 +78,5 @@ npm run generate-sitemap
 # Build (automatically generates sitemap first)
 npm run build
 
-# Deploy (builds and deploys, sitemap included)
-npm run deploy
+# Deploys happen in CI: push to main
 ```

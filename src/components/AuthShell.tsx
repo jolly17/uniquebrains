@@ -7,7 +7,7 @@ import { SensoryToggle } from "@/components/sensory-toggle";
 import { Alert } from "@/components/ui/alert";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { BrandLink } from "@/partials/SiteHeader";
 import { TEXT_LINK } from "@/lib/styles";
 import { SiteFooter } from "@/partials/SiteFooter";

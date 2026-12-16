@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TEXT_LINK, TAP } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 // page shell for the ask-question and create-topic forms
 export default function CommunityForm({

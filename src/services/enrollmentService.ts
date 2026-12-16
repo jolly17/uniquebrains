@@ -20,13 +20,19 @@ async function sendEnrollmentEmail(
   }
 }
 
+// the database refuses the last seat twice, say so plainly
+const fullMessage = (message: string, fallback: string) =>
+  message.includes("course is full")
+    ? "This course is full. Please check back later for availability."
+    : `${fallback}: ${message}`;
+
 export async function enrollStudent(courseId: string, studentId: string | null) {
   if (!courseId) throw new Error("Course ID is required");
   if (!studentId) throw new Error("Student ID is required");
 
   const { data: course, error: courseError } = await supabase
     .from("courses")
-    .select("id, is_published, enrollment_limit, instructor_id, price")
+    .select("id, is_published, instructor_id, price")
     .eq("id", courseId)
     .single();
   if (courseError) throw new Error(`Course not found: ${courseError.message}`);
@@ -58,19 +64,9 @@ export async function enrollStudent(courseId: string, studentId: string | null) 
       .eq("id", existing.id)
       .select(WITH_COURSE_AND_STUDENT)
       .single();
-    if (error) throw new Error(`Failed to re-enroll in course: ${error.message}`);
+    if (error) throw new Error(fullMessage(error.message, "Failed to re-enroll in course"));
     await sendEnrollmentEmail(courseId, studentId, event);
     return data;
-  }
-
-  if (course.enrollment_limit) {
-    const { data: rows, error } = await supabase.rpc("enrollment_counts", {
-      course_ids: [courseId],
-    });
-    if (error) console.error("Error checking enrollment count:", error);
-    else if (Number(rows?.[0]?.active ?? 0) >= course.enrollment_limit) {
-      throw new Error("This course is full. Please check back later for availability.");
-    }
   }
 
   const { data, error } = await supabase
@@ -86,7 +82,7 @@ export async function enrollStudent(courseId: string, studentId: string | null) 
     ])
     .select(WITH_COURSE_AND_STUDENT)
     .single();
-  if (error) throw new Error(`Failed to enroll in course: ${error.message}`);
+  if (error) throw new Error(fullMessage(error.message, "Failed to enroll in course"));
   await sendEnrollmentEmail(courseId, studentId, event);
   return data;
 }

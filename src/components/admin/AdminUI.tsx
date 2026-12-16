@@ -4,7 +4,7 @@ import { CheckCircle2, X } from "lucide-react";
 import { PageDescription, PageHeader as Header, PageTitle } from "@/components/page";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export const ADMIN_CARD = "rounded-xl border border-border bg-card text-card-foreground shadow-sm";
 

@@ -1,6 +1,6 @@
 import { Icon, type IconifyIcon } from "@iconify/react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 // fluent emoji from @iconify-icons/fluent-emoji-flat, always next to a word so screen readers skip it
 export default function Emoji({

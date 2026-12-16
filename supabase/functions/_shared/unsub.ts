@@ -2,16 +2,22 @@
 import { db, sendEmail } from './guard.ts'
 import type { Recipient } from './prefs.ts'
 
-const SECRET = Deno.env.get('UNSUBSCRIBE_SECRET') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+// its own secret, so rotating the service key doesn't kill links already in inboxes
+const SECRET = Deno.env.get('UNSUBSCRIBE_SECRET')
+if (!SECRET) throw new Error('UNSUBSCRIBE_SECRET is not set')
 const enc = new TextEncoder()
 
 const b64 = (bytes: ArrayBuffer | Uint8Array) =>
   btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 
+const hmacKey = () =>
+  crypto.subtle.importKey('raw', enc.encode(SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
+
 async function sign(payload: string) {
-  const key = await crypto.subtle.importKey('raw', enc.encode(SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  return b64(await crypto.subtle.sign('HMAC', key, enc.encode(payload)))
+  return b64(await crypto.subtle.sign('HMAC', await hmacKey(), enc.encode(payload)))
 }
+
+const unb64 = (s: string) => Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))
 
 // type is a notification type, or 'digest' for the daily digest
 export async function unsubscribeToken(userId: string, type: string) {
@@ -21,8 +27,13 @@ export async function unsubscribeToken(userId: string, type: string) {
 
 export async function readToken(token: string) {
   const [userId, type, sig] = token.split('.')
-  if (!userId || !type || !sig || sig !== (await sign(`${userId}.${type}`))) return null
-  return { userId, type }
+  if (!userId || !type || !sig) return null
+  try {
+    const ok = await crypto.subtle.verify('HMAC', await hmacKey(), unb64(sig), enc.encode(`${userId}.${type}`))
+    return ok ? { userId, type } : null
+  } catch {
+    return null
+  }
 }
 
 // the one-click address mail clients post to

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { PageHeader, PageTitle } from "@/components/page";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export function DashboardHeader({
   title,

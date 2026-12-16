@@ -17,7 +17,7 @@ import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
 import { filterResources } from "@/lib/careFilter";
 import { HEADING } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { MapPanel } from "./components/map-panel";
 import { ResourceFilters } from "./components/resource-filters";
 import { RoadmapNav } from "./components/roadmap-nav";

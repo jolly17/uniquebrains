@@ -1,5 +1,5 @@
 import { TAP } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 import { BODY_P } from "../constants";
 import { type Resource } from "../types";

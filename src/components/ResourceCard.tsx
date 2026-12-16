@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TAP, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export type Resource = {
   id: string;

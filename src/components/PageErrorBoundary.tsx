@@ -4,7 +4,7 @@ import * as Sentry from "@sentry/react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export function ErrorDetails({ className, children }: { className?: string; children: ReactNode }) {
   return (

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { relativeTime } from "@/pages/course-chat/utils";
 import type { Notification } from "@/services/notificationService";
 

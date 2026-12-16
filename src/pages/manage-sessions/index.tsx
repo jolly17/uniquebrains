@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { Card } from "@/components/ui/card";
 import { HEADING } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import {
   newSessionSchema,
   sessionEditSchema,

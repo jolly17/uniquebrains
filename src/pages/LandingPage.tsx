@@ -20,7 +20,7 @@ import { useAuth } from "@/context/AuthContext";
 import { trackEvent } from "@/utils/analytics";
 import { SECTIONS, type Section, type SectionId } from "@/lib/sections";
 import { DISPLAY, TAP, TEXT_LINK } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export default function LandingPage() {
   const { user } = useAuth();

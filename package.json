@@ -2,7 +2,6 @@
   "name": "uniquebrains-marketplace",
   "version": "1.0.0",
   "description": "UniqueBrains - Where every brain learns differently",
-  "homepage": "https://jolly17.github.io/uniquebrains",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -19,9 +18,7 @@
     "test:coverage": "vitest run --coverage",
     "generate-sitemap": "node scripts/generate-sitemap.js",
     "prerender-courses": "node scripts/prerender-course-meta.js",
-    "prebuild": "npm run generate-sitemap",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d docs"
+    "prebuild": "npm run generate-sitemap"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
@@ -35,7 +32,6 @@
     "@tanstack/react-table": "^8.21.3",
     "browser-image-compression": "^2.0.2",
     "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "ics": "^3.13.0",
@@ -53,7 +49,6 @@
     "read-excel-file": "^9.3.27",
     "recharts": "^3.7.0",
     "sonner": "^2.0.8",
-    "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.4.0",
     "use-debounce": "^10.1.1",
@@ -61,7 +56,6 @@
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
-    "@axe-core/react": "^4.11.1",
     "@eslint/js": "^10.0.1",
     "@faker-js/faker": "^10.6.0",
     "@sentry/vite-plugin": "^11.27.0",
@@ -82,7 +76,6 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "fast-check": "^4.5.3",
-    "gh-pages": "^6.3.0",
     "globals": "^17.15.0",
     "jsdom": "^28.1.0",
     "prettier": "^3.10.1",

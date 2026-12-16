@@ -42,3 +42,6 @@ supabase/.temp/
 
 # scraped seed data, never publish from this public repo
 scripts/data/forum/*.jsonl
+
+# built by CI
+docs/

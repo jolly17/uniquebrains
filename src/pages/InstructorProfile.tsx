@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { HEADING, TAP } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 function Stat({ value, label }: { value: ReactNode; label: string }) {
   return (

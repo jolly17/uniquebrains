@@ -4,7 +4,7 @@ import { PageContainer } from "@/components/page";
 import { PageField } from "@/components/page/PageField";
 import SEO from "@/components/SEO";
 import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 type Props = {
   title: string;

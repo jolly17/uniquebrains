@@ -20,7 +20,7 @@ import { AGE_GROUPS, CATEGORIES, DURATIONS, FREQUENCIES, TIMEZONES } from "@/lib
 import { Card } from "@/components/ui/card";
 import { formatPrice } from "@/lib/pricing";
 import { HEADING } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { courseDetailsSchema, type CourseDetailsValues } from "@/schema/course";
 import type { Course } from "../types";
 import { toDraft } from "../utils";

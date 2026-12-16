@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import type { ReplyValues } from "@/schema/community";
 import { trackEvent } from "@/utils/analytics";
 import { formatLinksInText } from "@/utils/linkFormatter";

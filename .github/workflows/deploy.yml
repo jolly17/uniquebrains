@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+  # a course changed, or the daily safety net
+  repository_dispatch:
+    types: [course-updated]
+  schedule:
+    - cron: '0 6 * * *'
 
 permissions:
   contents: read
@@ -30,6 +35,14 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Lint and test
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          npx eslint src
+          npx vitest run src
 
       - name: Install Chrome for prerender
         run: npx puppeteer browsers install chrome

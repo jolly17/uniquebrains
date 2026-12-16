@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HEADING } from "@/lib/styles";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { fileName, getCourseFileUrl, openCourseFile } from "@/services/courseFileService";
 import type { Resource } from "@/services/resourceService";
 

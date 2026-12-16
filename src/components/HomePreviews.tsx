@@ -6,7 +6,7 @@ import Emoji from "@/components/Emoji";
 import { Card } from "@/components/ui/card";
 import { ARTICLES } from "@/data/articles";
 import { MILESTONES } from "@/data/milestones";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 // static peeks at each section for the home page bands, the courses one lives in LandingPage
 

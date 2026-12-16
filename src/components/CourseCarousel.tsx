@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import CourseCard, { type CourseSummary } from "@/components/CourseCard";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const ARROW = "absolute top-1/2 z-10 -translate-y-1/2 max-lg:hidden";
 

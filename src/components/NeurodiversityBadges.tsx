@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const LABELS: Record<string, string> = {
   autism: "Autism spectrum",

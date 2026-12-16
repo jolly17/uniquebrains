@@ -5,7 +5,7 @@ import { Loader2, MapPin, X } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
 const HEADERS = { "User-Agent": "UniqueBrains Care Roadmap (contact@uniquebrains.com)" };
