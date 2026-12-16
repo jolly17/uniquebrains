@@ -32,7 +32,7 @@ const buttonVariants = cva(
         "icon-sm": "size-8",
         "icon-lg": "size-10",
         // pill with a pressed lip, the main call to action
-        pill: "h-auto rounded-full px-6 py-3 text-base font-bold shadow-[inset_0_-4px_0_rgb(0_0_0/0.3)] has-[>svg]:px-6 calm:shadow-none",
+        pill: "h-auto rounded-full px-6 py-3 pointer-coarse:min-h-11 text-base font-bold shadow-[inset_0_-4px_0_rgb(0_0_0/0.3)] has-[>svg]:px-6 calm:shadow-none",
       },
     },
     compoundVariants: [{ variant: "text", class: "h-auto p-0 has-[>svg]:px-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11" }],

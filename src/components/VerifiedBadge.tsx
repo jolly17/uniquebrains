@@ -18,7 +18,7 @@ export default function VerifiedBadge({
   return (
     <Badge
       title="Checked by UniqueBrains. Not an endorsement."
-      className={cn("gap-1 bg-content px-2.5 py-0.5 text-sm text-foreground", className)}
+      className={cn("h-auto max-w-full shrink gap-1 rounded-2xl bg-content px-2.5 py-0.5 text-sm whitespace-normal text-foreground", className)}
     >
       <BadgeCheck aria-hidden="true" />
       Verified professional{title ? `, ${title}` : ""}

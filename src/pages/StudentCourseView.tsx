@@ -110,7 +110,7 @@ export default function StudentCourseView() {
       </div>
 
       <Tabs value={tab} onValueChange={(next) => setParams({ tab: next })}>
-        <TabsList className="h-auto w-full justify-start overflow-x-auto sm:w-fit">
+        <TabsList className="h-auto w-full flex-wrap justify-start sm:w-fit">
           {TABS.map(([value, label]) => (
             <TabsTrigger
               key={value}
