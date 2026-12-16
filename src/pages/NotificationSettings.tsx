@@ -111,7 +111,7 @@ export default function NotificationSettings() {
                 key={`${f.kind}-${f.target}`}
                 className="flex items-center justify-between gap-3 rounded-3xl border-2 border-edge p-5"
               >
-                <Link to={f.link} className={`min-w-0 truncate ${TEXT_LINK}`}>
+                <Link to={f.link} className={`min-w-0 truncate pointer-coarse:py-3 ${TEXT_LINK}`}>
                   {f.label}
                 </Link>
                 <Button

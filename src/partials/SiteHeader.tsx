@@ -32,7 +32,7 @@ export function BrandLink() {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="UniqueBrains home">
       <img src="/Uniquebrains-mascot.png" alt="" className="h-11 w-auto" />
-      <img src="/uniquebrains-wordmark.png" alt="UniqueBrains" className="h-5 w-auto sm:h-6 xl:h-5" />
+      <img src="/uniquebrains-wordmark.png" alt="UniqueBrains" className="h-4 w-auto sm:h-6 xl:h-5" />
     </Link>
   );
 }

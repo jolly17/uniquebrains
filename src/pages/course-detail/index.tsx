@@ -219,7 +219,7 @@ function CourseDetailContent() {
           onValueChange={(v) => setParams(v === "about" ? {} : { tab: v }, { replace: true })}
           className="min-w-0 gap-7"
         >
-          <TabsList className="h-auto max-w-full justify-start self-start overflow-x-auto rounded-full p-1">
+          <TabsList className="h-auto max-w-full justify-start self-start overflow-x-auto rounded-full p-1 max-sm:flex-wrap max-sm:rounded-3xl">
             {TABS.map(([key, label]) => (
               <TabsTrigger
                 key={key}
