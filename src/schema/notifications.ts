@@ -13,6 +13,14 @@ export const NOTIFICATION_TYPES = [
   "session_scheduled",
   "session_changed",
   "session_cancelled",
+  "professional_answer",
+  "claim_submitted",
+  "claim_decision",
+  "claim_dispute",
+  "course_capacity",
+  "course_review",
+  "new_course",
+  "followed_activity",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -37,4 +45,27 @@ export const TYPE_LABELS: Record<NotificationType, { label: string; hint: string
   session_scheduled: { label: "New sessions", hint: "A session is added to a course you are in." },
   session_changed: { label: "Session time changes", hint: "A session moves to a new time." },
   session_cancelled: { label: "Cancelled sessions", hint: "A session is cancelled." },
+  professional_answer: {
+    label: "Professional answers",
+    hint: "A verified professional answers your question.",
+  },
+  claim_submitted: { label: "Claims to review", hint: "For admins: someone claims a listing." },
+  claim_decision: {
+    label: "Your claim",
+    hint: "Your claim on a listing is approved, not approved or revoked.",
+  },
+  claim_dispute: { label: "Disputed claims", hint: "For admins: someone disputes a claim." },
+  course_capacity: {
+    label: "Course filling up",
+    hint: "For teachers: a course is nearly full or full.",
+  },
+  course_review: { label: "New reviews", hint: "For teachers: someone reviews a course." },
+  new_course: {
+    label: "New courses",
+    hint: "A new course appears in a category you follow.",
+  },
+  followed_activity: {
+    label: "Followed topics and questions",
+    hint: "A new question in a topic you follow, or a new answer on a question you follow.",
+  },
 };

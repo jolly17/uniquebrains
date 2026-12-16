@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import type { CardValues, ClaimValues } from "@/schema/professional";
+import type { CardValues, ClaimValues, DisputeValues } from "@/schema/professional";
 
 const BUCKET = "claim-proofs";
 
@@ -137,4 +137,61 @@ export async function getAnswersBy(userId: string) {
     .limit(5);
   if (error) throw error;
   return data ?? [];
+}
+
+export type Dispute = {
+  id: string;
+  resource_id: string;
+  message: string;
+  status: "open" | "resolved";
+  created_at: string;
+  profiles?: { first_name: string; last_name: string; email: string } | null;
+  care_resources?: { id: string; name: string; milestone: string } | null;
+};
+
+export type CardEdit = {
+  id: string;
+  changes: Record<string, { from: unknown; to: unknown }>;
+  created_at: string;
+  profiles?: { first_name: string; last_name: string } | null;
+  care_resources?: { id: string; name: string; milestone: string } | null;
+};
+
+export async function submitDispute(resourceId: string, userId: string, v: DisputeValues) {
+  const { error } = await supabase
+    .from("care_claim_disputes")
+    .insert({ resource_id: resourceId, user_id: userId, message: v.message });
+  if (error) throw error;
+}
+
+export async function getDisputes() {
+  const { data, error } = await supabase
+    .from("care_claim_disputes")
+    .select(
+      "*, profiles:user_id (first_name, last_name, email), care_resources:resource_id (id, name, milestone)",
+    )
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Dispute[];
+}
+
+export async function resolveDispute(id: string) {
+  const { error } = await supabase
+    .from("care_claim_disputes")
+    .update({ status: "resolved", resolved_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) throw error;
+}
+
+// what claimants changed on their listings, newest first
+export async function getCardEdits() {
+  const { data, error } = await supabase
+    .from("care_resource_edits")
+    .select(
+      "id, changes, created_at, profiles:user_id (first_name, last_name), care_resources:resource_id (id, name, milestone)",
+    )
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return (data ?? []) as unknown as CardEdit[];
 }

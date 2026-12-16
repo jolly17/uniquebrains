@@ -152,7 +152,7 @@ export default function QuestionDetail() {
           jsonLd={qaPage(q, list)}
         />
       )}
-      <QuestionHeader slug={slug} topic={q?.topics?.name} title={q?.title} />
+      <QuestionHeader slug={slug} id={id} topic={q?.topics?.name} title={q?.title} />
 
       <div className="mx-auto grid max-w-page gap-12 px-6 py-10 md:px-12 lg:grid-cols-[minmax(0,45rem)_20rem]">
         <main className="min-w-0">

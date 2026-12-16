@@ -29,8 +29,8 @@ export type Stats = Record<
 
 export const CARDS: { key: keyof Stats; icon: LucideIcon; label: string; to?: string }[] = [
   { key: "total_courses", icon: BookOpen, label: "Total courses", to: "/admin/courses" },
-  { key: "total_instructors", icon: GraduationCap, label: "Instructors", to: "/admin/instructors" },
-  { key: "total_students", icon: UsersRound, label: "Students", to: "/admin/students" },
+  { key: "total_instructors", icon: GraduationCap, label: "Teachers with courses", to: "/admin/instructors" },
+  { key: "total_students", icon: UsersRound, label: "Members", to: "/admin/students" },
   { key: "total_enrollments", icon: ClipboardList, label: "Enrollments", to: "/admin/enrollments" },
   { key: "total_topics", icon: MessageSquareText, label: "Community topics", to: "/admin/topics" },
   { key: "total_questions", icon: CircleHelp, label: "Community questions" },
