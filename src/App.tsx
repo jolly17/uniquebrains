@@ -29,6 +29,7 @@ const AdminEnrollments = lazy(() => import("@/pages/admin/enrollments"));
 const AdminInstructors = lazy(() => import("@/pages/admin/instructors"));
 const AdminClaims = lazy(() => import("@/pages/admin/claims"));
 const AdminLayout = lazy(() => import("@/pages/admin/layout"));
+const AdminReports = lazy(() => import("@/pages/admin/reports"));
 const AdminSessions = lazy(() => import("@/pages/admin/sessions"));
 const AdminStudents = lazy(() => import("@/pages/admin/students"));
 const AdminTopics = lazy(() => import("@/pages/admin/topics"));
@@ -68,6 +69,7 @@ const Notifications = lazy(() => import("@/pages/Notifications"));
 const NotificationSettings = lazy(() => import("@/pages/NotificationSettings"));
 const StudentProfile = lazy(() => import("@/pages/student-profile"));
 const Unsubscribe = lazy(() => import("@/pages/Unsubscribe"));
+const Verification = lazy(() => import("@/pages/Verification"));
 const TermsOfService = lazy(() => import("@/pages/TermsOfService"));
 const TopicDetail = lazy(() => import("@/pages/TopicDetail"));
 const ResourceDetailPage = lazy(() => import("@/pages/resource-detail-page"));
@@ -165,6 +167,7 @@ export default function App() {
             <Route path="marketplace" element={to("/courses")} />
             <Route path="privacy-policy" element={<PrivacyPolicy />} />
             <Route path="terms-of-service" element={<TermsOfService />} />
+            <Route path="verification" element={<Verification />} />
             <Route path="unsubscribe" element={<Unsubscribe />} />
             <Route path="neurodiversity" element={to("/content")} />
             <Route path="community/create-topic" element={<CreateTopic />} />
@@ -225,6 +228,7 @@ export default function App() {
             <Route path="sessions" element={<AdminSessions />} />
             <Route path="care-resources" element={<AdminCareResources />} />
             <Route path="claims" element={<AdminClaims />} />
+            <Route path="reports" element={<AdminReports />} />
             <Route path="benefits" element={<AdminBenefits />} />
           </Route>
         </Routes>

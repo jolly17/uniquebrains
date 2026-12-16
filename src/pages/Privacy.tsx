@@ -1,8 +1,10 @@
+import { Link } from "react-router-dom";
+
 import LegalPage from "@/components/LegalPage";
 
 export default function PrivacyPolicy() {
   return (
-    <LegalPage title="Privacy Policy" updated="January 22, 2026">
+    <LegalPage title="Privacy Policy" updated="December 26, 2026">
       <section>
         <h2>1. Introduction</h2>
         <p>
@@ -171,6 +173,22 @@ export default function PrivacyPolicy() {
           We retain your information for as long as your account is active or as needed to provide
           services. After account deletion, we may retain certain information for legal compliance,
           dispute resolution, and legitimate business purposes.
+        </p>
+      </section>
+
+      <section>
+        <h2>8A. Professional Verification</h2>
+        <p>If you claim a care listing, we collect only what we need to check you:</p>
+        <ul>
+          <li>Your profession, organisation, work email or website, and licence number.</li>
+          <li>Optionally a licence expiry date, and a link or document as proof.</li>
+        </ul>
+        <p>
+          Proof documents are stored privately and only admins can open them. We delete the file
+          once we have reviewed your claim. The licence number and dates stay on your claim so we
+          can recheck it each year, and are visible to admins only. Your profession and the badge
+          are shown publicly. Your licence number is not. See{" "}
+          <Link to="/verification">how verification works</Link>.
         </p>
       </section>
 

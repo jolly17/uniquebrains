@@ -1,8 +1,10 @@
+import { Link } from "react-router-dom";
+
 import LegalPage from "@/components/LegalPage";
 
 export default function TermsOfService() {
   return (
-    <LegalPage title="Terms of Service" updated="December 14, 2026">
+    <LegalPage title="Terms of Service" updated="December 26, 2026">
       <section>
         <h2>1. Acceptance of Terms</h2>
         <p>
@@ -119,6 +121,30 @@ export default function TermsOfService() {
           <li>Respond to student questions and concerns promptly</li>
           <li>Comply with all applicable educational regulations</li>
         </ul>
+      </section>
+
+      <section>
+        <h2>6A. Verified Professionals</h2>
+        <p>
+          Professionals can claim a care listing and ask for a "Verified professional" badge. By
+          doing so you agree that:
+        </p>
+        <ul>
+          <li>The licence, registration and organisation details you give us are true.</li>
+          <li>
+            We may check them against public registries, and recheck them every year. If your
+            licence lapses or we cannot confirm it, we may remove the badge and the listing.
+          </li>
+          <li>
+            Your answers on the Platform are general information. They are not medical advice or a
+            diagnosis, and they do not create a therapist-client relationship with anyone who reads
+            them.
+          </li>
+          <li>The badge is not an endorsement by UniqueBrains of you or your services.</li>
+        </ul>
+        <p>
+          Read more on our <Link to="/verification">verification page</Link>.
+        </p>
       </section>
 
       <section>

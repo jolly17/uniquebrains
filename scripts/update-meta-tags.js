@@ -62,6 +62,10 @@ const routes = {
     title: 'Terms of Service | UniqueBrains',
     description: 'The terms and conditions for using UniqueBrains, including accounts, courses, community, and instructor responsibilities.',
   },
+  '/verification': {
+    title: 'How verification works | UniqueBrains',
+    description: 'What the verified professional badge on UniqueBrains means, how we check it, and what it does not mean.',
+  },
 };
 
 // one stub per care milestone, same text the page sets
