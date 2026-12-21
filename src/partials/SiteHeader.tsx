@@ -2,8 +2,6 @@ import { Menu } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
-import admissionTickets from "@iconify-icons/fluent-emoji-flat/admission-tickets";
-import Emoji from "@/components/Emoji";
 import NotificationBell from "@/components/NotificationBell";
 import { ModeToggle } from "@/components/mode-toggle";
 import { SensoryToggle } from "@/components/sensory-toggle";
@@ -37,18 +35,6 @@ export function BrandLink() {
   );
 }
 
-function BenefitsBanner({ signedIn }: { signedIn: boolean }) {
-  return (
-    <div className="flex items-center justify-center gap-3 bg-primary px-4 py-2.5 text-center text-sm text-primary-foreground sm:text-base calm:bg-muted calm:text-foreground">
-      <Emoji icon={admissionTickets} size={22} className="focus-mode:hidden" />
-      <span>Discounts and free carer tickets for disabled people and families.</span>
-      <Link to={signedIn ? "/benefits" : "/login"} className={cn(TEXT_LINK, TAP)}>
-        {signedIn ? "See them" : "Sign in to see them"}
-      </Link>
-    </div>
-  );
-}
-
 export function SiteHeader() {
   const { user, profile, logout } = useAuth();
   const navigate = useNavigate();
@@ -57,7 +43,8 @@ export function SiteHeader() {
   const [openOn, setOpenOn] = useState<string | null>(null);
 
   const links = [
-    ...SECTIONS.map((s) => ({ to: s.path, label: s.label })),
+    // only the three home choices. content and benefits are in the footer
+    ...SECTIONS.filter((s) => s.home).map((s) => ({ to: s.path, label: s.label })),
     ...(profile?.role === "admin" ? [{ to: "/admin", label: "Admin" }] : []),
   ];
 
@@ -110,7 +97,6 @@ export function SiteHeader() {
 
   return (
     <>
-      <BenefitsBanner signedIn={!!user} />
       <header className="sticky top-0 z-50 bg-background">
         <div className="mx-auto flex max-w-page items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6 md:px-12 xl:gap-4">
           <BrandLink />

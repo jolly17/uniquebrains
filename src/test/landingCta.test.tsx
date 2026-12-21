@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import LandingPage from "@/pages/LandingPage";
 import { trackEvent } from "@/utils/analytics";
 
@@ -9,10 +8,9 @@ const auth = vi.hoisted(() => ({ user: null as { id: string } | null }));
 
 vi.mock("@/utils/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => auth }));
-vi.mock("@/apis/courses", () => ({ usePublishedCourses: () => ({ data: [] }) }));
-vi.mock("@/hooks/useDonationLink", () => ({ useDonationLink: () => "#" }));
-vi.mock("@/components/HomePreviews", () => ({ PREVIEWS: {} }));
 vi.mock("@/components/SEO", () => ({ default: () => null }));
+vi.mock("@/apis/courses", () => ({ usePublishedCourses: () => ({ data: [] }) }));
+vi.mock("@/components/HomePreviews", () => ({ PREVIEWS: {} }));
 
 const open = () =>
   render(
@@ -21,30 +19,41 @@ const open = () =>
     </MemoryRouter>,
   );
 
-describe("landing sign-up CTA", () => {
+describe("landing page", () => {
   beforeEach(() => {
     auth.user = null;
   });
 
-  it("shows sign-up in the hero and bottom band when logged out", () => {
+  it("offers exactly three choices, and nothing for content or benefits", () => {
     open();
-    expect(screen.getAllByRole("link", { name: "Sign up free" })).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Start teaching" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /^Learn\b/ })[0]).toHaveAttribute("href", "/courses");
+    expect(screen.getAllByRole("link", { name: /^Connect\b/ })[0]).toHaveAttribute("href", "/community");
+    expect(screen.getAllByRole("link", { name: /^Explore\b/ })[0]).toHaveAttribute("href", "/care");
+    expect(screen.queryByRole("link", { name: /content/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /benefits|discounts/i })).not.toBeInTheDocument();
   });
 
-  it("hides sign-up when logged in", () => {
+  it("has a professional band that leads to the professionals page", () => {
+    open();
+    expect(screen.getByRole("heading", { name: /therapist, teacher or care provider/i })).toBeVisible();
+    expect(screen.getByRole("link", { name: /I'm a professional/ })).toHaveAttribute(
+      "href",
+      "/professionals",
+    );
+  });
+
+  it("shows one sign-up button when logged out, and none when logged in", () => {
+    open();
+    expect(screen.getAllByRole("link", { name: "Sign up free" })).toHaveLength(1);
     auth.user = { id: "1" };
+    document.body.innerHTML = "";
     open();
     expect(screen.queryByRole("link", { name: "Sign up free" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "My courses" })).toHaveAttribute(
-      "href",
-      "/courses/my-courses",
-    );
   });
 
   it("tracks the hero click", () => {
     open();
-    fireEvent.click(screen.getAllByRole("link", { name: "Sign up free" })[0]);
+    fireEvent.click(screen.getByRole("link", { name: "Sign up free" }));
     expect(trackEvent).toHaveBeenCalledWith("cta_click", {
       location: "hero",
       label: "Sign up free",

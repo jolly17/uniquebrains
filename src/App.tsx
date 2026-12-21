@@ -69,6 +69,7 @@ const Notifications = lazy(() => import("@/pages/Notifications"));
 const NotificationSettings = lazy(() => import("@/pages/NotificationSettings"));
 const StudentProfile = lazy(() => import("@/pages/student-profile"));
 const Unsubscribe = lazy(() => import("@/pages/Unsubscribe"));
+const Professionals = lazy(() => import("@/pages/Professionals"));
 const Verification = lazy(() => import("@/pages/Verification"));
 const TermsOfService = lazy(() => import("@/pages/TermsOfService"));
 const TopicDetail = lazy(() => import("@/pages/TopicDetail"));
@@ -167,6 +168,7 @@ export default function App() {
             <Route path="marketplace" element={to("/courses")} />
             <Route path="privacy-policy" element={<PrivacyPolicy />} />
             <Route path="terms-of-service" element={<TermsOfService />} />
+            <Route path="professionals" element={<Professionals />} />
             <Route path="verification" element={<Verification />} />
             <Route path="unsubscribe" element={<Unsubscribe />} />
             <Route path="neurodiversity" element={to("/content")} />
