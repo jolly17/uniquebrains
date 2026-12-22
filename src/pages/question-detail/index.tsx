@@ -14,6 +14,7 @@ import {
   useVote,
 } from "@/apis/community";
 import { useIsMine } from "@/apis/myPosts";
+import { authorName } from "@/components/community/format";
 import { buildTree, type Answer, type ReplySort } from "@/components/community/replies";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
@@ -32,12 +33,27 @@ const describe = (title: string, topic?: string) =>
   `${title}${topic ? ` Answers and advice from the ${topic} community` : " Answers and advice from the community"} on UniqueBrains.`;
 
 // QAPage structured data for Google's Q&A rich result, only valid when there is an answer
-function qaPage(q: { title: string; vote_count?: number; created_at: string }, list: Answer[]) {
+function qaPage(
+  q: {
+    title: string;
+    vote_count?: number;
+    created_at: string;
+    is_anonymous?: boolean;
+    profiles?: { first_name?: string; last_name?: string } | null;
+  },
+  list: Answer[],
+  url: string,
+) {
   const answer = (a: Answer) => ({
     "@type": "Answer",
     text: a.content,
+    url: `${url}#reply-${a.id}`,
     dateCreated: a.created_at,
     upvoteCount: a.vote_count ?? 0,
+    author: {
+      "@type": "Person",
+      name: authorName(a.is_anonymous, a.profiles),
+    },
   });
   const best = list.find((a) => a.is_best_answer);
   const rest = list.filter((a) => a !== best);
@@ -51,6 +67,10 @@ function qaPage(q: { title: string; vote_count?: number; created_at: string }, l
       answerCount: list.length,
       upvoteCount: q.vote_count ?? 0,
       dateCreated: q.created_at,
+      author: {
+        "@type": "Person",
+        name: authorName(q.is_anonymous, q.profiles),
+      },
       ...(best && { acceptedAnswer: answer(best) }),
       ...(rest.length && { suggestedAnswer: rest.map(answer) }),
     },
@@ -149,7 +169,7 @@ export default function QuestionDetail() {
         <SEO
           title={`${q.title} | UniqueBrains`}
           description={describe(q.title, q.topics?.name)}
-          jsonLd={list.length ? qaPage(q, list) : undefined}
+          jsonLd={list.length ? qaPage(q, list, url) : undefined}
         />
       )}
       <QuestionHeader slug={slug} id={id} topic={q?.topics?.name} title={q?.title} />
