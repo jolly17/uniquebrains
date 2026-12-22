@@ -6,6 +6,7 @@ import CareTimeline from "@/pages/CareTimeline";
 
 vi.mock("@/components/SEO", () => ({ default: () => null }));
 vi.mock("@/components/page/PageField", () => ({ PageField: () => null }));
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
 
 describe("CareTimeline", () => {
   it("moves 'You are here' when tapping stage buttons", () => {

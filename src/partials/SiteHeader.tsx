@@ -67,6 +67,9 @@ export function SiteHeader() {
           <Link to="/courses/my-courses">My courses</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
+          <Link to="/courses/my-courses?tab=saved">Saved</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link
             to="/teach"
             onClick={() => trackEvent("start_teaching_click", { location: "menu" })}

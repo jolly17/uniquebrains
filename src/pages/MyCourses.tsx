@@ -174,7 +174,7 @@ export default function MyCourses() {
                     primary={{ to: `/learn/course/${course.id}/view`, label: "Continue learning" }}
                     chatTo={`/learn/course/${course.id}/view?tab=chat`}
                     meetingLink={course.meeting_link}
-                    sessionsTo={`/learn/course/${course.id}/sessions`}
+                    sessionsTo={`/learn/course/${course.id}/view`}
                     remove={{
                       title: "Unenroll",
                       busy: leave.isPending && leave.variables === course.id,

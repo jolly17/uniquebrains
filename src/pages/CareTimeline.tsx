@@ -1,5 +1,6 @@
 import lotus from "@iconify-icons/fluent-emoji-flat/lotus";
 import sunflower from "@iconify-icons/fluent-emoji-flat/sunflower";
+import { Bookmark } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -13,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAuth } from "@/context/AuthContext";
 import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
 import { Card } from "@/components/ui/card";
@@ -20,6 +22,7 @@ import { TEXT_LINK } from "@/lib/styles";
 import { cn } from "cn";
 
 export default function CareTimeline() {
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const country = params.get("country") ?? COUNTRIES[0].code;
   // the stop the road is filled up to, follows hover, focus, and tap
@@ -49,9 +52,20 @@ export default function CareTimeline() {
           variant="panel"
           className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4 p-4 sm:gap-5 sm:p-5"
         >
-          <p className="max-w-md text-lg font-bold">
-            Pick the stage you're at. We'll show services near you.
-          </p>
+          <div>
+            <p className="max-w-md text-lg font-bold">
+              Pick the stage you're at. We'll show services near you.
+            </p>
+            {user && (
+              <Link
+                to="/courses/my-courses?tab=saved"
+                className={cn(TEXT_LINK, "mt-2 inline-flex items-center gap-1.5 text-sm")}
+              >
+                <Bookmark className="size-4" aria-hidden="true" />
+                <span>View saved providers</span>
+              </Link>
+            )}
+          </div>
           <label className="flex flex-col gap-1 text-base font-bold">
             Country
             <Select
