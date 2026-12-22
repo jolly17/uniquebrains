@@ -1,13 +1,21 @@
 import { Link } from "react-router-dom";
 
 import { showCookieSettings } from "@/lib/consent";
+import { SECTIONS } from "@/lib/sections";
 import { cn } from "cn";
 
-const LINKS = [
-  { to: "/content", label: "Content and resources" },
+type FooterLink = { label: string; to?: string; href?: string };
+const LINKS: FooterLink[] = [
+  // the sections that are not one of the three home choices: content and benefits
+  ...SECTIONS.filter((s) => !s.home).map((s) => ({ to: s.path, label: s.footerLabel ?? s.label })),
+  { to: "/professionals", label: "For professionals" },
   { to: "/privacy-policy", label: "Privacy policy" },
   { to: "/terms-of-service", label: "Terms of service" },
   { href: "mailto:hello@uniquebrains.org", label: "Contact us" },
+  {
+    href: "mailto:hello@uniquebrains.org?subject=I would like to volunteer",
+    label: "Volunteer your time",
+  },
   { href: "https://www.instagram.com/ouruniquebrains", label: "Follow us on Instagram" },
 ];
 

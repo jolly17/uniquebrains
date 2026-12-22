@@ -18,7 +18,9 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <FeedbackButton />
+      <aside aria-label="Feedback">
+        <FeedbackButton />
+      </aside>
       <SiteFooter />
     </div>
   );

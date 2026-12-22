@@ -62,6 +62,10 @@ const routes = {
     title: 'Terms of Service | UniqueBrains',
     description: 'The terms and conditions for using UniqueBrains, including accounts, courses, community, and instructor responsibilities.',
   },
+  '/professionals': {
+    title: 'For professionals | UniqueBrains',
+    description: 'Offer sessions, answer questions as a verified professional, and claim your listing in the UniqueBrains care directory.',
+  },
   '/verification': {
     title: 'How verification works | UniqueBrains',
     description: 'What the verified professional badge on UniqueBrains means, how we check it, and what it does not mean.',

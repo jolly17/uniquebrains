@@ -35,6 +35,7 @@ const staticPages = [
   { url: '/content/sensory-differences', priority: '0.7', changefreq: 'monthly' },
   { url: '/content/hygiene-guide', priority: '0.7', changefreq: 'monthly' },
   { url: '/teach', priority: '0.6', changefreq: 'monthly' },
+  { url: '/professionals', priority: '0.7', changefreq: 'monthly' },
   { url: '/care', priority: '0.8', changefreq: 'weekly' },
   ...milestones.map(m => ({ url: `/care/${m.id}`, priority: '0.7', changefreq: 'weekly' })),
   { url: '/privacy-policy', priority: '0.3', changefreq: 'yearly' },

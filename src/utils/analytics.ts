@@ -23,7 +23,7 @@ export type Events = {
   search: { term: string; results: number };
   filter_change: { filter: "category"; value: string; results: number };
   share: { content_type: "question" | "reply" | "resource" | "article" | "course"; method: string };
-  cta_click: { location: "hero" | "band" | "footer"; label: string };
+  cta_click: { location: "hero" | "band" | "footer" | "professionals"; label: string };
   donate_click: None;
   feedback_click: None;
   question_asked: None;

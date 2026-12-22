@@ -2,6 +2,8 @@ import type { PropsWithChildren, ReactNode } from "react";
 
 import { cn } from "cn";
 
+export { CalloutBand } from "./CalloutBand";
+export { ChoiceCardGrid, type ChoiceCard } from "./ChoiceCardGrid";
 export { PageField } from "./PageField";
 
 // plain header for working pages (dashboards, forms, profile, admin). public pages open with PageField instead

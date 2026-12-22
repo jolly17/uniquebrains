@@ -20,6 +20,9 @@ export type Section = {
   about: string;
   cta: { label: string; to: string };
   secondary?: { label: string; to: string };
+  // the three big choices on the home page. these are also the only header links, every other section lives in the footer
+  home?: { headline: string; blurb: string; action: string };
+  footerLabel?: string;
 };
 
 // one entry per section. nav, footer, home tiles and page bands all read this, so reordering here reorders the site
@@ -36,6 +39,11 @@ export const SECTIONS: Section[] = [
       "Anyone can teach, anyone can learn. Share your expertise or discover something new with instructors who celebrate unique learning styles. Free courses, genuine support, and a community that gets it.",
     cta: { label: "Explore courses", to: "/courses" },
     secondary: { label: "Start teaching", to: "/teach/create-course" },
+    home: {
+      headline: "Learn",
+      blurb: "Free courses taught by people who celebrate different ways of learning.",
+      action: "Browse courses",
+    },
   },
   {
     id: "community",
@@ -48,6 +56,11 @@ export const SECTIONS: Section[] = [
     about:
       "You're not alone in this journey. Connect with parents who've been there, share what works (and what doesn't), and find your people. Real talk, real support, zero judgment.",
     cta: { label: "Ask a question", to: "/community" },
+    home: {
+      headline: "Connect",
+      blurb: "Ask questions, share what works, and find your people. No judgment.",
+      action: "Join the community",
+    },
   },
   {
     id: "content",
@@ -60,6 +73,7 @@ export const SECTIONS: Section[] = [
     about:
       "Tired of explaining neurodiversity to family, teachers, and friends who just don't get it? Share our curated articles and resources, so they can finally understand your world without you having to repeat yourself.",
     cta: { label: "Browse content", to: "/content" },
+    footerLabel: "Content and resources",
   },
   {
     id: "care",
@@ -72,6 +86,11 @@ export const SECTIONS: Section[] = [
     about:
       "From diagnosis to college and beyond, find therapists, schools, and services that actually work. Navigate your care journey with our interactive roadmap.",
     cta: { label: "Explore the care roadmap", to: "/care" },
+    home: {
+      headline: "Explore",
+      blurb: "Find therapists, schools and services on an interactive care roadmap.",
+      action: "Explore care",
+    },
   },
   {
     id: "benefits",
@@ -84,6 +103,7 @@ export const SECTIONS: Section[] = [
     about:
       "Free carer tickets, concessions and access discounts for travel, cinemas, theatres and days out. Every offer is checked against the company's own page, with what proof to bring and how to claim.",
     cta: { label: "Find discounts", to: "/benefits" },
+    footerLabel: "Benefits and discounts",
   },
 ];
 
