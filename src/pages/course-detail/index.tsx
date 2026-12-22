@@ -217,11 +217,11 @@ function CourseDetailContent() {
         description={<span className="line-clamp-3">{course.description}</span>}
         breadcrumbs={[{ label: "Courses", path: "/courses" }, { label: course.title }]}
       >
-        <Badge className="border-2 border-edge bg-card px-3 py-0.5 text-base font-bold text-foreground">
+        <Badge className="border-0 bg-card/75 px-3 py-1 text-sm font-semibold text-foreground">
           {getCategoryLabel(course.category)}
         </Badge>
         {course.price === 0 && (
-          <Badge className="border-2 border-edge bg-card px-3 py-0.5 text-base font-bold text-foreground">
+          <Badge className="border-0 bg-card/75 px-3 py-1 text-sm font-semibold text-foreground">
             Free
           </Badge>
         )}
@@ -229,6 +229,7 @@ function CourseDetailContent() {
           url={`${window.location.origin}/courses/${courseId}`}
           text={course.title}
           type="course"
+          variant="pill"
         />
         <SaveButton courseId={courseId} />
       </PageField>

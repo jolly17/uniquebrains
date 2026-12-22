@@ -24,13 +24,19 @@ export function ShareMenu({
   url,
   text,
   type,
+  variant = "text",
   className,
 }: {
   url: string;
   text: string;
   type: "question" | "reply" | "course";
+  variant?: "text" | "pill";
   className?: string;
 }) {
+  const triggerProps =
+    variant === "pill"
+      ? { variant: "secondary" as const, size: "pill" as const }
+      : { variant: "text" as const };
   const track = (method: string) => trackEvent("share", { content_type: type, method });
   const copy = async () => {
     track("copy_link");
@@ -47,7 +53,7 @@ export function ShareMenu({
     return (
       <Button
         type="button"
-        variant="text"
+        {...triggerProps}
         className={cn("gap-1.5 text-base", className)}
         onClick={() => (track("native"), nativeShare({ title: text, text, url }))}
       >
@@ -60,7 +66,7 @@ export function ShareMenu({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="text" className={cn("gap-1.5 text-base", className)}>
+        <Button {...triggerProps} className={cn("gap-1.5 text-base", className)}>
           <Share2 className="size-4" />
           Share
         </Button>

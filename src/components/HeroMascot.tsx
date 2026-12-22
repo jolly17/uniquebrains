@@ -15,6 +15,7 @@ const PILLAR_REACTION: Record<
   {
     label: string;
     bg: string;
+    tilt: string;
     icons: [typeof Users, typeof Users, typeof Users];
     positions: [string, string, string];
   }
@@ -22,22 +23,31 @@ const PILLAR_REACTION: Record<
   community: {
     label: "Ask & connect!",
     bg: "bg-community",
+    tilt: "-translate-y-2 -rotate-6 scale-105",
     icons: [MessageCircleHeart, Users, HeartHandshake],
     positions: ["-top-3 -left-5 -rotate-12", "top-8 -right-6 rotate-12", "bottom-3 -left-4 rotate-6"],
   },
   care: {
     label: "Explore care!",
     bg: "bg-care",
+    tilt: "-translate-y-2 rotate-3 scale-105",
     icons: [Compass, HeartHandshake, Sparkles],
     positions: ["-top-4 right-2 rotate-12", "top-14 -left-6 -rotate-12", "bottom-2 -right-4 rotate-6"],
   },
   courses: {
     label: "Learn together!",
     bg: "bg-courses",
+    tilt: "-translate-y-2 rotate-6 scale-105",
     icons: [BookOpen, Sparkles, Users],
     positions: ["top-2 -left-6 -rotate-6", "-top-3 -right-4 rotate-12", "bottom-6 -right-5 -rotate-12"],
   },
 };
+
+const CLICK_REACTIONS = [
+  { label: "Pop!", tilt: "-translate-y-3 -rotate-6 scale-110" },
+  { label: "Wheee!", tilt: "-translate-y-2 rotate-6 scale-110" },
+  { label: "You got this!", tilt: "-translate-y-3 -rotate-3 scale-105" },
+];
 
 export function HeroMascot({
   className,
@@ -47,22 +57,27 @@ export function HeroMascot({
   activePillar?: string | null;
 }) {
   const [popped, setPopped] = useState(false);
+  const [clickCount, setClickCount] = useState(0);
   const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
     if (!popped) return;
     const t = window.setTimeout(() => setPopped(false), 1400);
     return () => window.clearTimeout(t);
-  }, [popped]);
+  }, [popped, clickCount]);
 
   const reaction = activePillar ? PILLAR_REACTION[activePillar] : null;
+  const clickState = CLICK_REACTIONS[clickCount % CLICK_REACTIONS.length];
   const showPill = popped || hovered || !!reaction;
-  const pillText = popped ? "Pop!" : reaction ? reaction.label : "Hi! Every brain is welcome";
+  const pillText = popped ? clickState.label : reaction ? reaction.label : "Hi! Every brain is welcome";
 
   return (
     <button
       type="button"
-      onClick={() => setPopped(true)}
+      onClick={() => {
+        setClickCount((c) => c + 1);
+        setPopped(true);
+      }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       aria-label="Say hi to the UniqueBrains mascot"
@@ -97,9 +112,15 @@ export function HeroMascot({
         className={cn(
           "w-56 rotate-3 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-1.5 group-hover:-rotate-3 group-hover:scale-105 lg:w-72 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:rotate-3 motion-reduce:group-hover:scale-100 calm:w-44 calm:rotate-0 calm:transition-none calm:group-hover:translate-y-0 calm:group-hover:rotate-0 calm:group-hover:scale-100",
           reaction &&
-            "-translate-y-2 -rotate-4 scale-105 calm:translate-y-0 calm:rotate-0 calm:scale-100 motion-reduce:translate-y-0 motion-reduce:rotate-3 motion-reduce:scale-100",
+            cn(
+              reaction.tilt,
+              "calm:translate-y-0 calm:rotate-0 calm:scale-100 motion-reduce:translate-y-0 motion-reduce:rotate-3 motion-reduce:scale-100",
+            ),
           popped &&
-            "-translate-y-3 -rotate-6 scale-110 calm:translate-y-0 calm:rotate-0 calm:scale-100 motion-reduce:translate-y-0 motion-reduce:rotate-3 motion-reduce:scale-100",
+            cn(
+              clickState.tilt,
+              "calm:translate-y-0 calm:rotate-0 calm:scale-100 motion-reduce:translate-y-0 motion-reduce:rotate-3 motion-reduce:scale-100",
+            ),
         )}
       />
       <span

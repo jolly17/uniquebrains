@@ -49,7 +49,7 @@ export function CalloutBand({
           <Button
             asChild
             size="pill"
-            className="bg-join text-foreground hover:bg-join/90 dark:border-2 dark:border-edge calm:border-2 calm:border-edge calm:bg-card calm:text-foreground calm:hover:bg-accent max-md:w-full"
+            className="bg-join text-foreground hover:bg-join/90 dark:border-0 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90 calm:border-2 calm:border-edge calm:bg-card calm:text-foreground calm:hover:bg-accent max-md:w-full"
           >
             <Link to={cta.to} onClick={cta.onClick}>
               {cta.label}

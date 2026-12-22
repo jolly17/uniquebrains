@@ -15,8 +15,8 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { TEXT_LINK } from "@/lib/styles";
 import { cn } from "cn";
 
 export default function CareTimeline() {
@@ -47,26 +47,25 @@ export default function CareTimeline() {
           className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4 p-4 sm:gap-5 sm:p-5"
         >
           <div>
-            <p className="max-w-md text-lg font-bold">
+            <p className="text-lg font-bold">
               Pick the stage you're at. We'll show services near you.
             </p>
             {user && (
-              <Link
-                to="/courses/my-courses?tab=saved"
-                className={cn(TEXT_LINK, "mt-2 inline-flex items-center gap-1.5 text-sm")}
-              >
-                <Bookmark className="size-4" aria-hidden="true" />
-                <span>View saved providers</span>
-              </Link>
+              <Button asChild variant="secondary" size="pill" className="mt-3">
+                <Link to="/courses/my-courses?tab=saved">
+                  <Bookmark className="size-4" aria-hidden="true" />
+                  <span>View saved providers</span>
+                </Link>
+              </Button>
             )}
           </div>
-          <label className="flex flex-col gap-1 text-base font-bold">
+          <label className="flex flex-col gap-1.5 text-sm font-bold text-muted-foreground">
             Country
             <Select
               value={country}
               onValueChange={(v) => setParams({ country: v }, { replace: true })}
             >
-              <SelectTrigger className="h-auto w-full min-w-52 border-2 border-edge bg-card py-2 text-base">
+              <SelectTrigger className="h-11 w-full min-w-52 rounded-full border border-border bg-card px-4 text-base text-foreground shadow-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -21,7 +21,7 @@ import { trackEvent } from "@/utils/analytics";
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "relative py-2 text-lg font-bold no-underline pointer-coarse:py-2.5 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:origin-left after:rounded-full after:bg-current after:transition-transform after:duration-150 after:ease-[cubic-bezier(0.4,0,0.2,1)] calm:after:transition-none focus-mode:after:transition-none",
+    "relative w-fit py-2 text-lg font-bold no-underline pointer-coarse:py-2.5 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:origin-left after:rounded-full after:bg-current after:transition-transform after:duration-150 after:ease-[cubic-bezier(0.4,0,0.2,1)] calm:after:transition-none focus-mode:after:transition-none",
     isActive ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100",
   );
 
@@ -55,7 +55,7 @@ export function SiteHeader() {
   const account = user ? (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="secondary" size="pill" className="min-w-24 border-2 border-edge">
+        <Button variant="secondary" size="pill" className="min-w-20 border border-border">
           <span className="max-w-28 truncate">
             {profile?.first_name || profile?.full_name?.split(" ")[0] || "Account"}
           </span>
@@ -143,9 +143,11 @@ export function SiteHeader() {
                     </NavLink>
                   ))}
                 </nav>
-                <div className="flex flex-col items-start gap-5">
-                  <ModeToggle />
-                  <SensoryToggle />
+                <div className="flex flex-col items-start gap-5 border-t border-border pt-5">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <ModeToggle />
+                    <SensoryToggle />
+                  </div>
                   {account}
                 </div>
               </SheetContent>

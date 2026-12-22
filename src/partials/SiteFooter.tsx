@@ -44,7 +44,7 @@ const LINK =
 
 export function SiteFooter() {
   return (
-    <footer className="bg-foreground text-background calm:border-t-2 calm:border-border calm:bg-card calm:text-foreground focus-mode:border-t-2 focus-mode:border-border focus-mode:bg-card focus-mode:text-foreground">
+    <footer className="bg-[#12332b] text-[#f7faf9] dark:border-t dark:border-border dark:bg-[#090e0d] dark:text-[#edf3f0] calm:border-t-2 calm:border-border calm:bg-card calm:text-foreground focus-mode:border-t-2 focus-mode:border-border focus-mode:bg-card focus-mode:text-foreground">
       <div className="mx-auto max-w-page px-6 py-14 md:px-12 md:py-16">
         <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr]">
           <div className="flex flex-col items-start gap-5">
@@ -53,7 +53,7 @@ export function SiteFooter() {
               <img
                 src="/uniquebrains-wordmark.png"
                 alt="UniqueBrains"
-                className="h-5 w-auto brightness-0 invert dark:brightness-100 dark:invert-0 calm:brightness-100 calm:invert-0 dark:calm:brightness-0 dark:calm:invert focus-mode:brightness-100 focus-mode:invert-0 dark:focus-mode:brightness-0 dark:focus-mode:invert"
+                className="h-5 w-auto brightness-0 invert calm:brightness-100 calm:invert-0 dark:calm:brightness-0 dark:calm:invert focus-mode:brightness-100 focus-mode:invert-0 dark:focus-mode:brightness-0 dark:focus-mode:invert"
               />
             </Link>
 

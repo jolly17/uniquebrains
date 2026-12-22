@@ -69,6 +69,7 @@ export default function LandingPage() {
         stagger: 0.04,
         ease: "power3.out",
         clearProps: "transform",
+        onComplete: () => split.revert(),
       });
 
       for (const el of gsap.utils.toArray<HTMLElement>("[data-reveal]")) {
@@ -119,7 +120,12 @@ export default function LandingPage() {
                 together, all in one place.
               </p>
 
-              <div className="mt-6 flex items-center justify-between gap-4 md:block">
+              <div
+                className={cn(
+                  "mt-5 flex items-center gap-4 md:mt-6 md:block",
+                  user ? "justify-center" : "justify-between",
+                )}
+              >
                 {!user && (
                   <Button asChild size="pill">
                     <Link
@@ -181,7 +187,12 @@ export default function LandingPage() {
         return (
           <section
             key={s.id}
-            className={cn("relative overflow-hidden transition-colors duration-500", s.field)}
+            data-reveal
+            className={cn(
+              "relative overflow-hidden transition-colors duration-500",
+              s.field,
+              "dark:border-y dark:border-border/60 dark:bg-card/50",
+            )}
           >
             <div
               className={cn(
