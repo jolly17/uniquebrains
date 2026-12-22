@@ -2,7 +2,15 @@ import type { IconifyIcon } from "@iconify/react";
 import hands from "@iconify-icons/fluent-emoji-flat/raising-hands";
 import puzzle from "@iconify-icons/fluent-emoji-flat/puzzle-piece";
 import sparkles from "@iconify-icons/fluent-emoji-flat/sparkles";
-import { BookOpen, Compass, HeartHandshake, MessageCircleHeart, Sparkles, Users } from "lucide-react";
+import {
+  BookOpen,
+  ChevronRight,
+  Compass,
+  HeartHandshake,
+  MessageCircleHeart,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -11,7 +19,7 @@ import CourseCard from "@/components/CourseCard";
 import Emoji from "@/components/Emoji";
 import { HeroMascot } from "@/components/HeroMascot";
 import { PREVIEWS } from "@/components/HomePreviews";
-import { CalloutBand, ChoiceCardGrid, type ChoiceCard } from "@/components/page";
+import { CalloutBand, type ChoiceCard } from "@/components/page";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,21 +47,42 @@ const HERO_ACCENT: Record<string, string> = {
   courses: "text-[#0284c7] dark:text-[#8ccfff]",
 };
 
+const PILL_HOVER: Record<string, string> = {
+  community: "hover:bg-community hover:border-edge/25 hover:shadow-[0_14px_32px_rgb(255_158_181/0.45)]",
+  care: "hover:bg-care hover:border-edge/25 hover:shadow-[0_14px_32px_rgb(255_209_102/0.45)]",
+  courses: "hover:bg-courses hover:border-edge/25 hover:shadow-[0_14px_32px_rgb(140_207_255/0.45)]",
+};
+
+const PILL_SUB: Record<string, string> = {
+  community: "Ask & connect",
+  care: "Find support",
+  courses: "Free classes",
+};
+
 const HERO_STICKERS: Record<string, { icon: typeof Users; bg: string; pos: string; rot: string }[]> = {
   community: [
-    { icon: MessageCircleHeart, bg: "bg-community", pos: "top-6 right-10", rot: "-rotate-12" },
-    { icon: Users, bg: "bg-community", pos: "top-40 right-4", rot: "rotate-12" },
-    { icon: Sparkles, bg: "bg-community", pos: "top-12 right-[22rem]", rot: "rotate-6" },
+    { icon: MessageCircleHeart, bg: "bg-community", pos: "top-10 left-8", rot: "-rotate-12" },
+    { icon: Users, bg: "bg-community", pos: "top-40 left-16", rot: "rotate-12" },
+    { icon: HeartHandshake, bg: "bg-community", pos: "bottom-20 left-10", rot: "-rotate-6" },
+    { icon: Sparkles, bg: "bg-community", pos: "top-12 right-12", rot: "rotate-12" },
+    { icon: Users, bg: "bg-community", pos: "top-44 right-6", rot: "-rotate-12" },
+    { icon: MessageCircleHeart, bg: "bg-community", pos: "bottom-20 right-14", rot: "rotate-6" },
   ],
   care: [
-    { icon: Compass, bg: "bg-care", pos: "top-6 right-10", rot: "rotate-12" },
-    { icon: HeartHandshake, bg: "bg-care", pos: "top-40 right-4", rot: "-rotate-12" },
-    { icon: Sparkles, bg: "bg-care", pos: "top-12 right-[22rem]", rot: "-rotate-6" },
+    { icon: Compass, bg: "bg-care", pos: "top-10 left-8", rot: "rotate-12" },
+    { icon: HeartHandshake, bg: "bg-care", pos: "top-40 left-16", rot: "-rotate-12" },
+    { icon: Sparkles, bg: "bg-care", pos: "bottom-20 left-10", rot: "rotate-6" },
+    { icon: Compass, bg: "bg-care", pos: "top-12 right-12", rot: "-rotate-12" },
+    { icon: Sparkles, bg: "bg-care", pos: "top-44 right-6", rot: "rotate-12" },
+    { icon: HeartHandshake, bg: "bg-care", pos: "bottom-20 right-14", rot: "-rotate-6" },
   ],
   courses: [
-    { icon: BookOpen, bg: "bg-courses", pos: "top-6 right-10", rot: "-rotate-6" },
-    { icon: Sparkles, bg: "bg-courses", pos: "top-40 right-4", rot: "rotate-12" },
-    { icon: Users, bg: "bg-courses", pos: "top-12 right-[22rem]", rot: "-rotate-12" },
+    { icon: BookOpen, bg: "bg-courses", pos: "top-10 left-8", rot: "-rotate-6" },
+    { icon: Sparkles, bg: "bg-courses", pos: "top-40 left-16", rot: "rotate-12" },
+    { icon: Users, bg: "bg-courses", pos: "bottom-20 left-10", rot: "-rotate-12" },
+    { icon: BookOpen, bg: "bg-courses", pos: "top-12 right-12", rot: "rotate-12" },
+    { icon: Users, bg: "bg-courses", pos: "top-44 right-6", rot: "-rotate-6" },
+    { icon: Sparkles, bg: "bg-courses", pos: "bottom-20 right-14", rot: "rotate-6" },
   ],
 };
 
@@ -75,7 +104,7 @@ export default function LandingPage() {
       <SEO />
 
       <section className="relative overflow-hidden" aria-labelledby="home-title">
-        <div className="relative mx-auto max-w-page px-6 py-8 md:px-12 md:py-10">
+        <div className="relative mx-auto max-w-page px-6 pt-12 pb-16 md:px-12 md:pt-16 md:pb-20">
           {Object.entries(HERO_STICKERS).map(([id, items]) =>
             items.map((item, idx) => {
               const Icon = item.icon;
@@ -84,34 +113,85 @@ export default function LandingPage() {
                 <span
                   key={`${id}-${idx}`}
                   aria-hidden="true"
-                  style={{ transitionDelay: `${idx * 40}ms` }}
+                  style={{ transitionDelay: `${idx * 35}ms` }}
                   className={cn(
-                    "pointer-events-none absolute hidden rounded-2xl border border-edge/20 p-2.5 text-foreground shadow-md transition-all duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] lg:inline-flex calm:hidden focus-mode:hidden motion-reduce:hidden",
+                    "pointer-events-none absolute hidden rounded-2xl border-2 border-edge p-3 text-foreground shadow-sm transition-all duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] lg:inline-flex calm:hidden focus-mode:hidden motion-reduce:hidden",
                     item.bg,
                     item.pos,
                     active ? cn("scale-100 opacity-100", item.rot) : "scale-50 opacity-0",
                   )}
                 >
-                  <Icon className="size-5" />
+                  <Icon className="size-6" />
                 </span>
               );
             }),
           )}
-          <div className="grid items-center gap-8 md:grid-cols-[1fr_240px] lg:grid-cols-[1fr_320px]">
-            <div className="max-w-3xl">
-              <h1 id="home-title" className={DISPLAY}>
-                Where the neurodiverse community{" "}
-                <span
-                  className={cn(
-                    "transition-colors duration-200 calm:text-foreground focus-mode:text-foreground",
-                    hovered && HERO_ACCENT[hovered],
-                  )}
+
+          <div className="relative mx-auto flex max-w-4xl flex-col items-center text-center">
+            <h1 id="home-title" className={DISPLAY}>
+              Where the neurodiverse community{" "}
+              <span
+                className={cn(
+                  "transition-colors duration-200 calm:text-foreground focus-mode:text-foreground",
+                  hovered && HERO_ACCENT[hovered],
+                )}
+              >
+                connects and thrives
+              </span>
+            </h1>
+
+            <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-muted-foreground md:text-2xl">
+              Connect with families, find verified care, and learn together—all in one place.
+            </p>
+
+            <ul className="mt-9 flex w-full max-w-3xl flex-wrap items-center justify-center gap-4 p-0 list-none">
+              {CHOICE_CARDS.map((c, i) => (
+                <li
+                  key={c.id}
+                  style={{ animationDelay: `${i * 70}ms` }}
+                  className="animate-hero-card-pop"
                 >
-                  connects and thrives
-                </span>
-              </h1>
+                  <Link
+                    to={c.to}
+                    data-slot="choice"
+                    onClick={() => trackEvent("cta_click", { location: "hero", label: c.headline })}
+                    onMouseEnter={() => setHovered(c.id)}
+                    onMouseLeave={() => setHovered(null)}
+                    onFocus={() => setHovered(c.id)}
+                    onBlur={() => setHovered(null)}
+                    className={cn(
+                      "group flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card px-5 py-3.5 text-left text-foreground no-underline shadow-[0_6px_22px_rgb(0_0_0/0.07)] transition-all duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-1 hover:scale-[1.03] active:translate-y-0 active:scale-100 motion-reduce:transition-none motion-reduce:hover:transform-none calm:shadow-none calm:transition-none calm:hover:transform-none focus-mode:shadow-none focus-mode:transition-none focus-mode:hover:transform-none",
+                      PILL_HOVER[c.id],
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "flex size-12 shrink-0 items-center justify-center rounded-xl border border-edge/15 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3",
+                        c.field,
+                      )}
+                    >
+                      <Emoji icon={c.icon} size={28} className="focus-mode:hidden" />
+                    </span>
+                    <span className="flex flex-col">
+                      <strong className="text-lg leading-tight font-extrabold">
+                        {c.headline}
+                      </strong>{" "}
+                      <span className="text-sm text-muted-foreground transition-colors group-hover:text-foreground">
+                        {hovered === c.id ? c.action : PILL_SUB[c.id]}
+                      </span>
+                    </span>
+                    <ChevronRight
+                      className="ml-1 size-4 text-muted-foreground transition-all duration-150 group-hover:translate-x-1 group-hover:text-foreground motion-reduce:transform-none"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-6">
               {!user && (
-                <Button asChild size="pill" className="mt-7">
+                <Button asChild size="pill">
                   <Link
                     to="/register"
                     onClick={() =>
@@ -122,20 +202,9 @@ export default function LandingPage() {
                   </Link>
                 </Button>
               )}
-              <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground md:text-2xl">
-                Connect with neurodivergent individuals and families, find verified care, and learn
-                together—all in one place.
-              </p>
+              <HeroMascot className="w-28 md:w-32" />
             </div>
-            <HeroMascot className="hidden md:block" />
           </div>
-
-          <ChoiceCardGrid
-            heading="What would you like to do today?"
-            choices={CHOICE_CARDS}
-            onHoverChange={setHovered}
-            onSelect={(c) => trackEvent("cta_click", { location: "hero", label: c.headline })}
-          />
         </div>
       </section>
 

@@ -1,3 +1,4 @@
+import { Bookmark } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -15,6 +16,7 @@ import { useAuth } from "@/context/AuthContext";
 import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
 import { Card } from "@/components/ui/card";
+import { TEXT_LINK } from "@/lib/styles";
 import { cn } from "cn";
 
 export default function CareTimeline() {
@@ -119,7 +121,7 @@ export default function CareTimeline() {
           <Card
             variant="panel"
             asChild
-            className="absolute top-0 left-1/2 z-10 hidden -translate-x-1/2 rounded-full px-5 py-2 text-lg font-bold whitespace-nowrap lg:block"
+            className="absolute top-0 left-1/2 z-10 hidden -translate-x-1/2 rounded-full border-2 border-solid border-edge px-5 py-2 text-lg font-bold whitespace-nowrap shadow-sm lg:block"
           >
             <span>Start here</span>
           </Card>
@@ -140,8 +142,10 @@ export default function CareTimeline() {
                     aria-pressed={on}
                     aria-label={`Mark stage ${m.order}: ${m.title} as current stage`}
                     className={cn(
-                      "absolute top-5 left-0 z-10 grid size-11 cursor-pointer place-items-center rounded-full border-2 border-edge text-lg font-extrabold transition-colors lg:top-0 lg:left-1/2 lg:size-14 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:text-2xl",
-                      on ? "bg-foreground text-background" : "bg-card hover:bg-care/50",
+                      "absolute top-5 left-0 z-10 grid size-11 cursor-pointer place-items-center rounded-full border-2 border-solid border-edge text-lg font-extrabold shadow-sm transition-colors lg:top-0 lg:left-1/2 lg:size-14 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:text-2xl",
+                      on
+                        ? "bg-foreground text-background"
+                        : "bg-card text-foreground hover:bg-care/50",
                     )}
                   >
                     {m.order}
@@ -152,7 +156,7 @@ export default function CareTimeline() {
                     className={cn(
                       "relative z-10 ml-14 flex flex-col items-start gap-2 p-4 sm:ml-20 sm:p-5 lg:absolute lg:-top-24 lg:ml-0 lg:w-[min(480px,42%)]",
                       i % 2 === 0 ? "lg:left-0" : "lg:right-0",
-                      on ? "bg-care border-edge/30 shadow-md" : "bg-care/20 border-care/40",
+                      on ? "bg-care border-edge/40 shadow-md" : "bg-care/25 border-edge/20",
                     )}
                   >
                     <Link
