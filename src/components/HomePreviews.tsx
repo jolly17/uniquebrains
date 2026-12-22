@@ -21,7 +21,7 @@ export function AskPreview() {
         <span className="text-sm text-muted-foreground">Other parents answer. No judgment.</span>
         <Link
           to="/community"
-          className="rounded-full bg-primary px-5 py-2.5 text-base font-bold text-primary-foreground"
+          className="rounded-full bg-primary px-5 py-2.5 text-base font-bold text-primary-foreground no-underline"
         >
           Ask the community
         </Link>

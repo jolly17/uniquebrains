@@ -77,7 +77,7 @@ export default function TopicDetail() {
                   <li key={t.id} className="shrink-0">
                     <Link
                       to={`/community/${t.slug}`}
-                      className="inline-flex min-h-11 items-center rounded-full border-2 border-edge bg-card px-4 text-base font-bold"
+                      className="inline-flex min-h-11 items-center rounded-full border-2 border-edge bg-card px-4 text-base font-bold no-underline"
                     >
                       {t.name}
                     </Link>

@@ -22,7 +22,7 @@ import { trackEvent } from "@/utils/analytics";
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "py-1 text-lg font-bold decoration-[3px] underline-offset-8 hover:underline pointer-coarse:py-2.5",
+    "w-fit py-1 text-lg font-bold decoration-[3px] underline-offset-8 hover:underline pointer-coarse:py-2.5",
     isActive && "underline",
   );
 
@@ -117,7 +117,7 @@ export function SiteHeader() {
           </div>
 
           {/* the desktop header needs ~1104px, so the menu stays a sheet up to xl */}
-          <div className="ml-auto flex items-center xl:hidden">
+          <div className="ml-auto flex items-center gap-2 xl:hidden">
             <NotificationBell />
             <Sheet open={openOn === pathname} onOpenChange={(o) => setOpenOn(o ? pathname : null)}>
               <SheetTrigger asChild>
@@ -127,7 +127,7 @@ export function SiteHeader() {
               </SheetTrigger>
               <SheetContent side="right" className="gap-6 p-6">
                 <SheetTitle className="sr-only">Menu</SheetTitle>
-                <nav aria-label="Main" className="flex flex-col gap-3">
+                <nav aria-label="Main" className="flex flex-col items-start gap-3">
                   {links.map((l) => (
                     <NavLink key={l.to} to={l.to} className={navLink}>
                       {l.label}
@@ -135,8 +135,8 @@ export function SiteHeader() {
                   ))}
                 </nav>
                 <div className="flex flex-col items-start gap-5">
-                  <SensoryToggle />
                   <ModeToggle />
+                  <SensoryToggle />
                   {account}
                 </div>
               </SheetContent>

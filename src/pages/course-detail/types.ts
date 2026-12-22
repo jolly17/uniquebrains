@@ -5,6 +5,7 @@ import { SessionList } from "@/components/SessionList";
 
 export type Course = CourseSummary & {
   instructor_id: string;
+  instructorAvatar?: string | null;
   status?: string;
   instructorExpertise?: string[];
   isSelfPaced?: boolean;

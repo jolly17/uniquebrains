@@ -34,13 +34,12 @@ export function ChoiceCardGrid({
       <ul className={cn("relative m-0 grid list-none gap-5 p-0 md:grid-cols-3", className)}>
         {choices.map((c) => (
           <li key={c.id}>
-            {/* data-slot opts out of the global link underline, so only the action line is underlined */}
             <Link
               to={c.to}
               data-slot="choice"
               onClick={() => onSelect?.(c)}
               className={cn(
-                "group flex h-full flex-col gap-2 rounded-2xl border-2 border-edge p-6 text-foreground transition-transform hover:-translate-y-1 md:p-7 calm:hover:translate-y-0",
+                "group flex h-full flex-col gap-2 rounded-3xl border-2 border-edge p-6 text-foreground no-underline transition-transform hover:-translate-y-1 md:p-7 calm:hover:translate-y-0",
                 c.field,
               )}
             >

@@ -221,7 +221,7 @@ function CourseDetailContent() {
           {
             icon: section("courses").emoji,
             size: 300,
-            className: "-right-16 -top-10 max-sm:opacity-25",
+            className: "-right-16 -top-10 hidden md:block",
           },
         ]}
       >

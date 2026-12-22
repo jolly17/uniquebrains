@@ -29,8 +29,7 @@ function Card({
 
   return (
     <Comp
-      // no slot on panels, the global preflight keys off it and would eat link underlines
-      data-slot={variant === "panel" ? undefined : "card"}
+      data-slot="card"
       className={cn(cardVariants({ variant, className }))}
       {...props}
     />

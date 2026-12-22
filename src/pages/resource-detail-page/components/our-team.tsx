@@ -31,11 +31,11 @@ export function OurTeam({ members }: { members: CareMember[] }) {
                   <Link
                     to={`/instructor/${m.user_id}`}
                     className={cn(
-                      "truncate font-semibold text-primary underline-offset-4 hover:underline",
+                      "max-w-full font-semibold text-primary underline-offset-4 hover:underline",
                       TAP,
                     )}
                   >
-                    {name}
+                    <span className="truncate">{name}</span>
                   </Link>
                   <Badge variant="secondary" className="text-xs">
                     {m.role === "owner" ? "Owner" : "Practitioner"}

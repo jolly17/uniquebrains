@@ -27,7 +27,7 @@ export function CalloutBand({
     <section
       aria-labelledby={titleId}
       className={cn(
-        "bg-primary text-primary-foreground transition-colors duration-500 calm:bg-muted calm:text-foreground",
+        "bg-primary text-primary-foreground transition-colors duration-500 dark:bg-muted dark:text-foreground calm:bg-muted calm:text-foreground",
         className,
       )}
     >
@@ -51,7 +51,7 @@ export function CalloutBand({
           <Button
             asChild
             size="pill"
-            className="bg-join text-foreground hover:bg-join/90 calm:border-2 calm:border-edge calm:bg-card calm:text-foreground calm:hover:bg-accent max-md:w-full"
+            className="bg-join text-foreground hover:bg-join/90 dark:border-2 dark:border-edge calm:border-2 calm:border-edge calm:bg-card calm:text-foreground calm:hover:bg-accent max-md:w-full"
           >
             <Link to={cta.to} onClick={cta.onClick}>
               {cta.label} <span aria-hidden="true">&rarr;</span>

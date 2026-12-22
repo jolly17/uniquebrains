@@ -211,7 +211,7 @@
   :root {
     color-scheme: light;
     --radius: 1rem;
-    --site-header-clearance: 8rem;
+    --site-header-clearance: 5rem;
     --background: #ffffff;
     --foreground: #12332b;
     --card: #ffffff;
@@ -372,10 +372,6 @@ select {
 a {
   text-decoration: none;
   color: inherit;
-}
-a:not([data-slot]):hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 a:focus-visible,
 button:focus-visible,

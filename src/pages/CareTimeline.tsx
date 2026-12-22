@@ -25,7 +25,7 @@ export default function CareTimeline() {
   // the stop the road is filled up to, follows hover, focus, and tap
   const [here, setHere] = useState(0);
 
-  const progress = (90 + here * 230) / (90 + (MILESTONES.length - 1) * 230);
+  const progress = (FIRST + here * STEP) / (FIRST + (MILESTONES.length - 1) * STEP);
 
   return (
     <>
@@ -153,7 +153,7 @@ export default function CareTimeline() {
                       to={`${m.path}?country=${country}`}
                       aria-label={`Find ${m.noun} services: ${m.title}, stage ${m.order} of ${MILESTONES.length}`}
                       onFocus={() => setHere(i)}
-                      className="flex w-full flex-col items-start gap-3 sm:flex-row sm:gap-4"
+                      className="flex w-full flex-col items-start gap-3 no-underline after:absolute after:inset-0 after:content-[''] sm:flex-row sm:gap-4"
                     >
                       <Emoji icon={m.icon} />
                       <span className="flex min-w-0 flex-col gap-1.5 break-words">
@@ -164,7 +164,7 @@ export default function CareTimeline() {
                         </span>
                       </span>
                     </Link>
-                    <div className="sm:pl-16">
+                    <div className="relative z-10 sm:pl-16">
                       {on ? (
                         <span className="inline-flex items-center text-base font-bold">
                           You are here

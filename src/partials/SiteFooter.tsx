@@ -40,7 +40,7 @@ export function SiteFooter() {
             </a>
           ),
         )}
-        <button type="button" onClick={showCookieSettings} className={cn(LINK, "bg-transparent")}>
+        <button type="button" onClick={showCookieSettings} className={cn(LINK, "bg-transparent p-0 font-normal")}>
           Cookie settings
         </button>
       </nav>

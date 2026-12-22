@@ -34,12 +34,12 @@ export function RoadmapNav({ activeId, countryCode }: { activeId: string; countr
               <Link
                 to={`${m.path}?country=${countryCode}`}
                 aria-current={on ? "step" : undefined}
-                className="relative flex flex-col items-center gap-2.5 px-1"
+                className="group relative flex flex-col items-center gap-2.5 px-1 no-underline"
               >
                 <span
                   className={cn(
-                    "grid size-9 place-items-center rounded-full border-[3px] border-edge text-lg font-extrabold",
-                    on ? "bg-foreground text-background" : "bg-card",
+                    "grid size-9 place-items-center rounded-full border-[3px] border-edge text-lg font-extrabold transition-colors",
+                    on ? "bg-foreground text-background" : "bg-card group-hover:bg-muted",
                   )}
                 >
                   {m.order}
@@ -47,8 +47,8 @@ export function RoadmapNav({ activeId, countryCode }: { activeId: string; countr
                 <Emoji icon={m.icon} size={44} />
                 <span
                   className={cn(
-                    "text-center text-lg font-bold",
-                    on && "underline decoration-3 underline-offset-[6px]",
+                    "text-center text-lg font-bold decoration-3 underline-offset-[6px] group-hover:underline",
+                    on && "underline",
                   )}
                 >
                   {m.title}
