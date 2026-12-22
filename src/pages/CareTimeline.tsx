@@ -137,6 +137,7 @@ export default function CareTimeline() {
                 >
                   <button
                     type="button"
+                    data-slot="step"
                     onClick={() => setHere(i)}
                     onFocus={() => setHere(i)}
                     aria-pressed={on}
@@ -145,7 +146,7 @@ export default function CareTimeline() {
                       "absolute top-5 left-0 z-10 grid size-11 cursor-pointer place-items-center rounded-full border-2 border-solid border-edge text-lg font-extrabold shadow-sm transition-colors lg:top-0 lg:left-1/2 lg:size-14 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:text-2xl",
                       on
                         ? "bg-foreground text-background"
-                        : "bg-card text-foreground hover:bg-care/50",
+                        : "bg-card text-foreground hover:bg-care",
                     )}
                   >
                     {m.order}

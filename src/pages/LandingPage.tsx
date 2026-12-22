@@ -11,7 +11,10 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { usePublishedCourses } from "@/apis/courses";
@@ -86,10 +89,50 @@ const HERO_STICKERS: Record<string, { icon: typeof Users; bg: string; pos: strin
   ],
 };
 
+gsap.registerPlugin(ScrollTrigger, SplitText);
+
 export default function LandingPage() {
   const { user } = useAuth();
   const { data: courses, isLoading } = usePublishedCourses();
   const [hovered, setHovered] = useState<string | null>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const reduced =
+      root.classList.contains("calm") ||
+      root.classList.contains("focus-mode") ||
+      (typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (reduced || !titleRef.current) return;
+
+    const ctx = gsap.context(() => {
+      const split = SplitText.create(titleRef.current!, { type: "words" });
+      gsap.from(split.words, {
+        y: 22,
+        rotation: 1.5,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.04,
+        ease: "power3.out",
+        clearProps: "transform",
+      });
+
+      for (const el of gsap.utils.toArray<HTMLElement>("[data-reveal]")) {
+        gsap.from(el, {
+          y: 24,
+          opacity: 0,
+          duration: 0.5,
+          ease: "power2.out",
+          clearProps: "transform",
+          scrollTrigger: { trigger: el, start: "top 86%", once: true },
+        });
+      }
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, []);
 
   // admin route leaves a message here when it bounces someone
   useEffect(() => {
@@ -100,11 +143,14 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <>
+    <div ref={pageRef}>
       <SEO />
 
-      <section className="relative overflow-hidden" aria-labelledby="home-title">
-        <div className="relative mx-auto max-w-page px-6 pt-12 pb-16 md:px-12 md:pt-16 md:pb-20">
+      <section
+        className="relative flex min-h-[calc(100svh-4.5rem)] items-center overflow-hidden"
+        aria-labelledby="home-title"
+      >
+        <div className="relative mx-auto w-full max-w-page px-5 py-10 sm:px-6 md:px-12 md:py-16">
           {Object.entries(HERO_STICKERS).map(([id, items]) =>
             items.map((item, idx) => {
               const Icon = item.icon;
@@ -128,7 +174,7 @@ export default function LandingPage() {
           )}
 
           <div className="relative mx-auto flex max-w-4xl flex-col items-center text-center">
-            <h1 id="home-title" className={DISPLAY}>
+            <h1 ref={titleRef} id="home-title" className={DISPLAY}>
               Where the neurodiverse community{" "}
               <span
                 className={cn(
@@ -144,12 +190,12 @@ export default function LandingPage() {
               Connect with families, find verified care, and learn together—all in one place.
             </p>
 
-            <ul className="mt-9 flex w-full max-w-3xl flex-wrap items-center justify-center gap-4 p-0 list-none">
+            <ul className="mt-8 flex w-full max-w-3xl flex-col items-stretch justify-center gap-3 p-0 list-none sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
               {CHOICE_CARDS.map((c, i) => (
                 <li
                   key={c.id}
                   style={{ animationDelay: `${i * 70}ms` }}
-                  className="animate-hero-card-pop"
+                  className="w-full animate-hero-card-pop sm:w-auto"
                 >
                   <Link
                     to={c.to}
@@ -189,7 +235,7 @@ export default function LandingPage() {
               ))}
             </ul>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-6">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-8">
               {!user && (
                 <Button asChild size="pill">
                   <Link
@@ -202,7 +248,7 @@ export default function LandingPage() {
                   </Link>
                 </Button>
               )}
-              <HeroMascot className="w-28 md:w-32" />
+              <HeroMascot className="w-40 sm:w-44 md:w-52" />
             </div>
           </div>
         </div>
@@ -298,7 +344,11 @@ export default function LandingPage() {
           </section>
         );
       })}
-      <section className="mx-auto max-w-page px-6 py-16 md:px-12 md:py-20" aria-labelledby="why-title">
+      <section
+        data-reveal
+        className="mx-auto max-w-page px-6 py-16 md:px-12 md:py-20"
+        aria-labelledby="why-title"
+      >
         <h2 id="why-title" className={cn(DISPLAY, "mb-12 md:text-6xl")}>
           Why UniqueBrains?
         </h2>
@@ -312,7 +362,7 @@ export default function LandingPage() {
           ))}
         </div>
       </section>
-    </>
+    </div>
   );
 }
 

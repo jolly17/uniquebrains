@@ -123,6 +123,11 @@ export function SiteHeader() {
           {/* the desktop header needs ~1104px, so the menu stays a sheet up to xl */}
           <div className="ml-auto flex items-center gap-2 xl:hidden">
             <NotificationBell />
+            {!user && (
+              <Button asChild size="pill" className="h-9 px-4 text-sm">
+                <Link to="/register">Join free</Link>
+              </Button>
+            )}
             <Sheet open={openOn === pathname} onOpenChange={(o) => setOpenOn(o ? pathname : null)}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Open menu">
