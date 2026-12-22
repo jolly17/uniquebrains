@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { OAuthButton } from "@/components/OAuthButton";
 import { ResendEmail } from "@/components/ResendEmail";
+import SEO from "@/components/SEO";
 import { useAuth } from "@/context/AuthContext";
 import { useNext } from "@/hooks/useNext";
 import { TAP, TEXT_LINK } from "@/lib/styles";
@@ -47,8 +48,10 @@ export default function Login() {
   };
 
   return (
-    <AuthShell
-      title="Welcome back"
+    <>
+      <SEO noindex />
+      <AuthShell
+        title="Welcome back"
       subtitle="Sign in to continue your learning journey"
       switchTo={{ text: "Don't have an account?", label: "Sign up", to: withNext("/register") }}
     >
@@ -94,5 +97,6 @@ export default function Login() {
         </form>
       </Form>
     </AuthShell>
+    </>
   );
 }

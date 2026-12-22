@@ -14,6 +14,7 @@ dotenv.config();
 const outDir = process.argv[2] || process.env.OUT_DIR || 'docs';
 // every question in the sitemap, the API returns at most 1000 rows
 const MAX_QUESTIONS = 1000;
+const MAX_CARE_RESOURCES = 500;
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff',
@@ -44,7 +45,26 @@ async function dynamicRoutes() {
   for (const q of qs.data || []) routes.push(`/community/${q.topics.slug}/question/${q.id}`);
   const courses = await supabase.from('courses').select('instructor_id').eq('is_published', true);
   if (courses.error) console.warn(`prerender: instructors skipped (${courses.error.message})`);
-  for (const id of new Set((courses.data || []).map((c) => c.instructor_id))) routes.push(`/instructor/${id}`);
+  const pros = await supabase.from('profiles').select('id').eq('is_verified_professional', true);
+  if (pros.error) console.warn(`prerender: verified professionals skipped (${pros.error.message})`);
+  const instructorIds = new Set([
+    ...(courses.data || []).map((c) => c.instructor_id),
+    ...(pros.data || []).map((p) => p.id),
+  ]);
+  for (const id of instructorIds) {
+    if (id) routes.push(`/instructor/${id}`);
+  }
+  const care = await supabase
+    .from('care_resources')
+    .select('id, milestone')
+    .eq('status', 'published')
+    .order('updated_at', { ascending: false })
+    .order('id', { ascending: true })
+    .limit(MAX_CARE_RESOURCES);
+  if (care.error) console.warn(`prerender: care resources skipped (${care.error.message})`);
+  for (const r of care.data || []) {
+    if (r.milestone && r.id) routes.push(`/care/${r.milestone}/${r.id}`);
+  }
   return routes;
 }
 

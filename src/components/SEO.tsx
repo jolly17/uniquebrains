@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
-const BASE_URL = "https://uniquebrains.org";
+export const BASE_URL = "https://uniquebrains.org";
 const DEFAULT_IMAGE = `${BASE_URL}/og-image.png?v=20261211`;
 
 type Props = {
@@ -10,6 +10,8 @@ type Props = {
   keywords?: string;
   canonical?: string;
   image?: string;
+  noindex?: boolean;
+  type?: "website" | "article";
   jsonLd?: object;
 };
 
@@ -30,6 +32,8 @@ export default function SEO({
   keywords,
   canonical,
   image = DEFAULT_IMAGE,
+  noindex = false,
+  type = "website",
   jsonLd,
 }: Props) {
   const { pathname } = useLocation();
@@ -39,6 +43,7 @@ export default function SEO({
     document.title = title;
     setMeta("description", description);
     if (keywords) setMeta("keywords", keywords);
+    setMeta("robots", noindex ? "noindex, nofollow" : "index, follow");
 
     let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!link) {
@@ -53,9 +58,11 @@ export default function SEO({
       setMeta(`${prefix}:description`, description, "property");
       setMeta(`${prefix}:url`, url, "property");
     }
+    setMeta("og:type", type, "property");
     setMeta("og:image", image, "property");
+    setMeta("twitter:card", "summary_large_image", "property");
     setMeta("twitter:image", image, "property");
-  }, [title, description, keywords, url, image]);
+  }, [title, description, keywords, url, image, noindex, type]);
 
   const json = jsonLd ? JSON.stringify(jsonLd) : "";
   useEffect(() => {

@@ -16,7 +16,7 @@ import {
 import { useIsMine } from "@/apis/myPosts";
 import { authorName } from "@/components/community/format";
 import { buildTree, type Answer, type ReplySort } from "@/components/community/replies";
-import SEO from "@/components/SEO";
+import SEO, { BASE_URL } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
@@ -112,6 +112,7 @@ export default function QuestionDetail() {
   if (question.isError) {
     return (
       <div className="mx-auto max-w-page px-6 py-24 text-center md:px-12">
+        <SEO title="Question not found | UniqueBrains" noindex />
         <h1 className="text-3xl font-bold">Question not found</h1>
         <Button asChild size="pill" className="mt-6">
           <Link to="/community">Back to Community</Link>
@@ -124,7 +125,7 @@ export default function QuestionDetail() {
   const more = (related.data?.rows ?? []).filter((r) => r.id !== id).slice(0, 5);
   const bestId = list.find((a) => a.is_best_answer)?.id;
   const latestId = [...list].sort((a, b) => b.created_at.localeCompare(a.created_at))[0]?.id;
-  const url = window.location.href.split("#")[0];
+  const url = `${BASE_URL}${pathname}`;
   const isAsker = isMine(q?.public_author_id, q?.id);
 
   const saveTitle = () => {

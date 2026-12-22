@@ -46,7 +46,22 @@ export function ArticlePage({
 
   return (
     <Size.Provider value={{ large, setLarge }}>
-      <SEO title={`${title} | UniqueBrains`} description={intro.slice(0, 200)} />
+      <SEO
+        title={`${title} | UniqueBrains`}
+        description={intro.slice(0, 200)}
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: title,
+          description: intro.slice(0, 200),
+          url: `${SITE}${path}`,
+          publisher: {
+            "@type": "Organization",
+            name: "UniqueBrains",
+            url: SITE,
+          },
+        }}
+      />
       <PageField
         sectionId="content"
         title={title}
