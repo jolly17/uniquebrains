@@ -14,7 +14,7 @@ const toggleVariants = cva(
         outline:
           "border border-input bg-transparent shadow-xs hover:bg-accent hover:text-accent-foreground",
         // filters and pickers, ink fill when picked
-        chip: "rounded-full border border-border px-4 py-2 font-bold pointer-coarse:min-h-11 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground",
+        chip: "rounded-full border border-border px-4 py-2 font-bold pointer-coarse:min-h-11 transition-[transform,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0 calm:transition-none calm:hover:translate-x-0 calm:hover:translate-y-0 calm:active:translate-x-0 calm:active:translate-y-0 focus-mode:transition-none focus-mode:hover:translate-x-0 focus-mode:hover:translate-y-0 focus-mode:active:translate-x-0 focus-mode:active:translate-y-0 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground",
       },
       size: {
         default: "h-9 min-w-9 px-2",

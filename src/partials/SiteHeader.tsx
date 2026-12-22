@@ -16,14 +16,13 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/context/AuthContext";
 import { SECTIONS } from "@/lib/sections";
-import { TAP, TEXT_LINK } from "@/lib/styles";
 import { cn } from "cn";
 import { trackEvent } from "@/utils/analytics";
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "w-fit py-1 text-lg font-bold decoration-[3px] underline-offset-8 hover:underline pointer-coarse:py-2.5",
-    isActive && "underline",
+    "relative w-fit py-2 text-lg font-bold no-underline pointer-coarse:py-2.5 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:origin-left after:rounded-full after:bg-current after:transition-transform after:duration-150 after:ease-[cubic-bezier(0.4,0,0.2,1)] calm:after:transition-none focus-mode:after:transition-none",
+    isActive ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100",
   );
 
 export function BrandLink() {
@@ -56,7 +55,7 @@ export function SiteHeader() {
   const account = user ? (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="secondary" size="pill" className="min-w-24 border-2 border-edge">
+        <Button variant="secondary" size="pill" className="min-w-20 border border-border">
           <span className="max-w-28 truncate">
             {profile?.first_name || profile?.full_name?.split(" ")[0] || "Account"}
           </span>
@@ -64,10 +63,12 @@ export function SiteHeader() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem asChild>
-          <Link to="/courses/my-courses">My courses</Link>
+          <Link to="/courses/my-courses" className="no-underline">
+            My courses
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/courses/my-courses?tab=saved">Saved</Link>
+          <Link to="/saved">Saved</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link
@@ -88,10 +89,10 @@ export function SiteHeader() {
       </DropdownMenuContent>
     </DropdownMenu>
   ) : (
-    <div className="flex items-center gap-4">
-      <Link to="/login" className={cn(TEXT_LINK, TAP, "whitespace-nowrap")}>
-        Sign in
-      </Link>
+    <div className="flex items-center gap-3">
+      <Button asChild variant="outline" size="pill">
+        <Link to="/login">Sign in</Link>
+      </Button>
       <Button asChild size="pill">
         <Link to="/register">Join free</Link>
       </Button>
@@ -100,7 +101,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-background">
+      <header className="sticky top-0 z-50 border-b border-border/60 bg-background">
         <div className="mx-auto flex max-w-page items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6 md:px-12 xl:gap-4">
           <BrandLink />
 
@@ -122,24 +123,40 @@ export function SiteHeader() {
           {/* the desktop header needs ~1104px, so the menu stays a sheet up to xl */}
           <div className="ml-auto flex items-center gap-2 xl:hidden">
             <NotificationBell />
+            {!user && (
+              <Button asChild size="pill" className="h-9 px-4 text-sm">
+                <Link to="/register">Join free</Link>
+              </Button>
+            )}
             <Sheet open={openOn === pathname} onOpenChange={(o) => setOpenOn(o ? pathname : null)}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Open menu">
                   <Menu className="size-6" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="gap-6 p-6">
+              <SheetContent side="right" className="gap-6 px-6 pt-12 pb-8">
                 <SheetTitle className="sr-only">Menu</SheetTitle>
-                <nav aria-label="Main" className="flex flex-col items-start gap-3">
+                <nav aria-label="Main" className="flex flex-col items-start gap-1">
                   {links.map((l) => (
-                    <NavLink key={l.to} to={l.to} className={navLink}>
+                    <NavLink
+                      key={l.to}
+                      to={l.to}
+                      className={({ isActive }) =>
+                        cn(navLink({ isActive }), "w-full py-2.5 text-lg")
+                      }
+                    >
                       {l.label}
                     </NavLink>
                   ))}
                 </nav>
-                <div className="flex flex-col items-start gap-5">
-                  <ModeToggle />
-                  <SensoryToggle />
+                <div className="flex flex-col items-start gap-5 border-t border-border pt-5">
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-muted-foreground">Reading mode</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <ModeToggle />
+                      <SensoryToggle />
+                    </div>
+                  </div>
                   {account}
                 </div>
               </SheetContent>

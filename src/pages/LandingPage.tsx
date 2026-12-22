@@ -2,14 +2,16 @@ import type { IconifyIcon } from "@iconify/react";
 import hands from "@iconify-icons/fluent-emoji-flat/raising-hands";
 import puzzle from "@iconify-icons/fluent-emoji-flat/puzzle-piece";
 import sparkles from "@iconify-icons/fluent-emoji-flat/sparkles";
-import lotus from "@iconify-icons/fluent-emoji-flat/lotus";
-import arts from "@iconify-icons/fluent-emoji-flat/performing-arts";
-import { useEffect } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { usePublishedCourses } from "@/apis/courses";
 import CourseCard from "@/components/CourseCard";
-import Emoji, { FloatingEmoji } from "@/components/Emoji";
+import Emoji from "@/components/Emoji";
+import { HeroMascot } from "@/components/HeroMascot";
 import { PREVIEWS } from "@/components/HomePreviews";
 import { CalloutBand, ChoiceCardGrid, type ChoiceCard } from "@/components/page";
 import SEO from "@/components/SEO";
@@ -33,9 +35,57 @@ const CHOICE_CARDS: ChoiceCard[] = CHOICES.map((s) => ({
   field: s.field,
 }));
 
+const HERO_ACCENT: Record<string, string> = {
+  community: "text-[#d6336c] dark:text-[#ff9eb5]",
+  care: "text-[#b45309] dark:text-[#ffd166]",
+  courses: "text-[#0284c7] dark:text-[#8ccfff]",
+};
+
+gsap.registerPlugin(ScrollTrigger, SplitText);
+
 export default function LandingPage() {
   const { user } = useAuth();
   const { data: courses, isLoading } = usePublishedCourses();
+  const [hovered, setHovered] = useState<string | null>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const reduced =
+      root.classList.contains("calm") ||
+      root.classList.contains("focus-mode") ||
+      (typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (reduced || !titleRef.current) return;
+
+    const ctx = gsap.context(() => {
+      const split = SplitText.create(titleRef.current!, { type: "words" });
+      gsap.from(split.words, {
+        y: 22,
+        rotation: 1.5,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.04,
+        ease: "power3.out",
+        clearProps: "transform",
+        onComplete: () => split.revert(),
+      });
+
+      for (const el of gsap.utils.toArray<HTMLElement>("[data-reveal]")) {
+        gsap.from(el, {
+          y: 24,
+          opacity: 0,
+          duration: 0.5,
+          ease: "power2.out",
+          clearProps: "transform",
+          scrollTrigger: { trigger: el, start: "top 86%", once: true },
+        });
+      }
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, []);
 
   // admin route leaves a message here when it bounces someone
   useEffect(() => {
@@ -46,43 +96,64 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <>
+    <div ref={pageRef}>
       <SEO />
 
       <section className="relative overflow-hidden" aria-labelledby="home-title">
-        <div className="relative mx-auto max-w-page px-6 py-8 md:px-12 md:py-10">
-          <div className="md:grid md:grid-cols-[1fr_240px] md:items-center md:gap-8 lg:grid-cols-[1fr_320px]">
-            <div className="relative max-w-3xl">
-              <h1 id="home-title" className={DISPLAY}>
-                Where the neurodiverse community connects and thrives
+        <div className="relative mx-auto w-full max-w-page px-5 pt-6 pb-10 sm:px-6 md:px-12 md:pt-8 md:pb-12">
+          <div className="relative grid items-center gap-8 md:grid-cols-[1fr_220px] lg:grid-cols-[1fr_260px]">
+            <div className="max-w-3xl">
+              <h1 ref={titleRef} id="home-title" className={DISPLAY}>
+                Where the neurodiverse community{" "}
+                <span
+                  className={cn(
+                    "transition-colors duration-200 calm:text-foreground focus-mode:text-foreground",
+                    hovered && HERO_ACCENT[hovered],
+                  )}
+                >
+                  connects and thrives
+                </span>
               </h1>
-              {!user && (
-                <Button asChild size="pill" className="mt-7">
-                  <Link
-                    to="/register"
-                    onClick={() =>
-                      trackEvent("cta_click", { location: "hero", label: "Sign up free" })
-                    }
-                  >
-                    Sign up free
-                  </Link>
-                </Button>
-              )}
-              <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground md:text-2xl">
+
+              <p className="mt-5 max-w-[44ch] text-lg leading-relaxed text-muted-foreground md:text-2xl">
                 Connect with neurodivergent individuals and families, find verified care, and learn
-                together—all in one place.
+                together, all in one place.
               </p>
+
+              <div
+                className={cn(
+                  "mt-5 flex items-center gap-4 md:mt-6 md:block",
+                  user ? "justify-center" : "justify-between",
+                )}
+              >
+                {!user && (
+                  <Button asChild size="pill">
+                    <Link
+                      to="/register"
+                      onClick={() =>
+                        trackEvent("cta_click", { location: "hero", label: "Sign up free" })
+                      }
+                    >
+                      Sign up free
+                    </Link>
+                  </Button>
+                )}
+                <HeroMascot
+                  activePillar={hovered}
+                  className="w-28 shrink-0 md:hidden"
+                />
+              </div>
             </div>
-            <img
-              src="/Uniquebrains-mascot.png"
-              alt=""
-              className="pointer-events-none hidden w-full rotate-6 animate-drift transition-transform duration-500 motion-reduce:animate-none md:block calm:w-48 calm:justify-self-end calm:animate-none focus-mode:hidden"
+            <HeroMascot
+              activePillar={hovered}
+              className="hidden justify-self-center md:block md:w-52 lg:w-64"
             />
           </div>
 
           <ChoiceCardGrid
             heading="What would you like to do today?"
             choices={CHOICE_CARDS}
+            onHoverChange={setHovered}
             onSelect={(c) => trackEvent("cta_click", { location: "hero", label: c.headline })}
           />
         </div>
@@ -116,19 +187,13 @@ export default function LandingPage() {
         return (
           <section
             key={s.id}
-            className={cn("relative overflow-hidden transition-colors duration-500", s.field)}
+            data-reveal
+            className={cn(
+              "relative overflow-hidden transition-colors duration-500",
+              s.field,
+              "dark:border-y dark:border-border/60 dark:bg-card/50",
+            )}
           >
-            <FloatingEmoji
-              icon={s.emoji}
-              size={280}
-              className={cn("-top-10 max-sm:opacity-20", right ? "-right-16" : "-left-16")}
-            />
-            <FloatingEmoji
-              icon={ACCENT[s.id]!}
-              size={130}
-              seed={1}
-              className={cn("-bottom-8 hidden lg:block", right ? "right-[430px]" : "left-[430px]")}
-            />
             <div
               className={cn(
                 "relative mx-auto flex max-w-page flex-col items-center gap-12 px-6 py-16 md:px-12 md:py-24 lg:gap-16",
@@ -171,15 +236,15 @@ export default function LandingPage() {
                 </div>
               )}
               {s.id === "courses" && (
-                <div className="relative grid w-full min-w-0 flex-1 gap-5 sm:grid-cols-2">
+                <div className="relative grid w-full min-w-0 flex-1 gap-5 sm:grid-cols-2 sm:pb-6">
                   {isLoading && <Skeleton className="h-72 rounded-3xl" />}
                   {courses?.slice(0, 2).map((c, n) => (
                     <CourseCard
                       key={c.id}
                       course={c}
                       className={cn(
-                        n % 2 ? "sm:mt-10 sm:rotate-2" : "sm:-rotate-2",
-                        "calm:rotate-0 focus-mode:rotate-0",
+                        n % 2 ? "sm:translate-y-6 sm:rotate-2" : "sm:-rotate-2",
+                        "calm:translate-y-0 calm:rotate-0 focus-mode:translate-y-0 focus-mode:rotate-0",
                       )}
                     />
                   ))}
@@ -189,7 +254,11 @@ export default function LandingPage() {
           </section>
         );
       })}
-      <section className="mx-auto max-w-page px-6 py-16 md:px-12 md:py-20" aria-labelledby="why-title">
+      <section
+        data-reveal
+        className="mx-auto max-w-page px-6 py-16 md:px-12 md:py-20"
+        aria-labelledby="why-title"
+      >
         <h2 id="why-title" className={cn(DISPLAY, "mb-12 md:text-6xl")}>
           Why UniqueBrains?
         </h2>
@@ -203,7 +272,7 @@ export default function LandingPage() {
           ))}
         </div>
       </section>
-    </>
+    </div>
   );
 }
 
@@ -224,13 +293,6 @@ const WHY: { icon: IconifyIcon; title: string; text: string }[] = [
     text: 'We don\'t try to "fix" anyone. We celebrate neurodiversity and help everyone discover their unique strengths.',
   },
 ];
-
-// small second emoji on each band
-const ACCENT: Partial<Record<SectionId, IconifyIcon>> = {
-  courses: arts,
-  community: sparkles,
-  care: lotus,
-};
 
 // extra link the old landing page had that sections.ts doesn't carry
 const EXTRA_SECONDARY: Partial<Record<SectionId, { label: string; to: string }>> = {

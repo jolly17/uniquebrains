@@ -147,25 +147,25 @@ function ReplyNode({
         )}
       </div>
 
-      <CollapsibleContent className="flex">
+      <CollapsibleContent className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-stretch">
         <CollapsibleTrigger asChild>
           <Button
             type="button"
             aria-label="Collapse this branch"
             variant="ghost"
             className={cn(
-              "group relative h-full w-7 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:inset-y-0 shrink-0 rounded-none px-0 py-1 focus-visible:ring-2",
+              "group relative h-full min-h-full w-7 self-stretch pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:inset-y-0 shrink-0 rounded-none px-0 py-1 focus-visible:ring-2",
               depth >= MAX_RAIL_DEPTH && "max-sm:hidden",
             )}
           >
-            <span className="mx-auto block h-full w-0.5 rounded-full bg-border group-hover:bg-foreground" />
+            <span className="mx-auto block h-full min-h-6 w-0.5 rounded-full bg-border transition-colors group-hover:bg-foreground/70" />
           </Button>
         </CollapsibleTrigger>
 
         <div
           className={cn(
-            "min-w-0 flex-1 space-y-3 pt-1 pb-1",
-            pro && "rounded-lg border-2 border-content bg-content/15 px-3",
+            "min-w-0 space-y-3 pt-2 pb-1 pl-2",
+            pro && "rounded-xl border border-content bg-content/15 px-3.5 py-2.5",
           )}
         >
           {editing ? (
@@ -205,7 +205,7 @@ function ReplyNode({
             />
           )}
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base">
+          <div className="flex flex-wrap items-center gap-1.5 text-sm">
             {canNest && (
               <Action onClick={() => (user ? setReplying((r) => !r) : requireLogin())}>
                 Reply
@@ -220,7 +220,12 @@ function ReplyNode({
             >
               Like ({node.vote_count})
             </Action>
-            <ShareMenu url={url} text="Check out this reply" type="reply" />
+            <ShareMenu
+              url={url}
+              text="Check out this reply"
+              type="reply"
+              className="h-8 rounded-full px-3 text-sm font-semibold text-muted-foreground no-underline hover:bg-muted hover:text-foreground"
+            />
             <ReportButton kind="answer" targetId={node.id} />
             {isAsker && !node.is_best_answer && (
               <Action
@@ -287,11 +292,13 @@ function Action({
   href,
   ...props
 }: { asLink?: boolean; href?: string } & React.ComponentProps<typeof Button>) {
+  const cls =
+    "h-8 rounded-full px-3 text-sm font-semibold text-muted-foreground no-underline hover:bg-muted hover:text-foreground";
   return asLink ? (
-    <Button asChild variant="text" className="text-base">
+    <Button asChild variant="ghost" size="sm" className={cls}>
       <a href={href}>{props.children}</a>
     </Button>
   ) : (
-    <Button variant="text" className="text-base" {...props} />
+    <Button variant="ghost" size="sm" className={cls} {...props} />
   );
 }

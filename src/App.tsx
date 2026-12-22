@@ -64,6 +64,7 @@ const ProfessionalApply = lazy(() => import("@/pages/professional"));
 const ConfirmWorkEmail = lazy(() => import("@/pages/professional/ConfirmWorkEmail"));
 const QuestionDetail = lazy(() => import("@/pages/question-detail"));
 const Register = lazy(() => import("@/pages/Register"));
+const SavedItems = lazy(() => import("@/pages/SavedItems"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const Teach = lazy(() => import("@/pages/Teach"));
 const SensoryDifferences = lazy(() => import("@/pages/SensoryDifferences"));
@@ -170,6 +171,7 @@ export default function App() {
             <Route path="claims/confirm" element={<ConfirmWorkEmail />} />
             <Route path="courses/:courseId/edit" element={guard(<EditCourse />)} />
             <Route path="courses/my-courses" element={guard(<MyCoursesUnified />)} />
+            <Route path="saved" element={guard(<SavedItems />)} />
 
             <Route path="marketplace" element={to("/courses")} />
             <Route path="privacy-policy" element={<PrivacyPolicy />} />

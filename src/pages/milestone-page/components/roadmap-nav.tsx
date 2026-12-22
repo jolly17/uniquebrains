@@ -17,11 +17,12 @@ export function RoadmapNav({ activeId, countryCode }: { activeId: string; countr
   }, [activeId]);
 
   return (
-    <nav
-      ref={nav}
-      aria-label="Care roadmap"
-      className={cn(section("care").field, "overflow-x-auto pb-12 max-[780px]:mask-r-from-85%")}
-    >
+    <div className={cn(section("care").field, "pb-10 sm:pb-12")}>
+      <nav
+        ref={nav}
+        aria-label="Care roadmap"
+        className="overflow-x-auto [scrollbar-width:none] max-[780px]:mask-r-from-85% [&::-webkit-scrollbar]:hidden"
+      >
       <ol className="relative mx-auto grid max-w-page min-w-[780px] grid-cols-7 gap-2 px-6 md:px-12">
         <span
           aria-hidden="true"
@@ -58,6 +59,7 @@ export function RoadmapNav({ activeId, countryCode }: { activeId: string; countr
           );
         })}
       </ol>
-    </nav>
+      </nav>
+    </div>
   );
 }

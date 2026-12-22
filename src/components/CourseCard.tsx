@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { formatPrice } from "@/lib/pricing";
 import { cn } from "cn";
 import {
-  generateCourseImage,
+  getCategoryHeaderClass,
   getCategoryIcon,
   getCategoryLabel,
 } from "@/utils/courseImageGenerator";
@@ -44,18 +44,23 @@ export default function CourseCard({
   return (
     <Card
       variant="panel"
+      interactive
       asChild
       className={cn(
-        "flex flex-col overflow-hidden transition-transform hover:-translate-y-1 calm:transition-none calm:hover:translate-y-0",
+        "flex h-full flex-col overflow-hidden border border-border/80 shadow-[0_2px_12px_rgb(0_0_0/0.05)] hover:translate-x-0 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgb(0_0_0/0.09)] active:translate-x-0 active:translate-y-[2px] active:shadow-none calm:shadow-none calm:hover:shadow-none focus-mode:shadow-none focus-mode:hover:shadow-none motion-reduce:hover:shadow-[0_2px_12px_rgb(0_0_0/0.05)]",
         className,
       )}
     >
       <Link to={`/courses/${course.id}`} className="no-underline">
         <div
-          className="relative grid h-32 place-items-center text-6xl"
-          style={generateCourseImage(course.category).style}
+          className={cn(
+            "relative grid h-32 place-items-center border-b-2 border-edge",
+            getCategoryHeaderClass(course.category),
+          )}
         >
-          <span aria-hidden>{getCategoryIcon(course.category)}</span>
+          <div className="grid size-16 place-items-center rounded-2xl border border-border/70 bg-card text-4xl shadow-sm calm:shadow-none focus-mode:shadow-none">
+            <span aria-hidden>{getCategoryIcon(course.category)}</span>
+          </div>
           {(isFull || almostFull) && (
             <Badge className="absolute top-3 right-3 border-2 border-edge bg-card px-3 py-1 text-sm font-bold text-foreground">
               {isFull ? "Class full" : `${spotsLeft} spots left`}

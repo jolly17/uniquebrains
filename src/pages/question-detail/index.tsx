@@ -175,7 +175,7 @@ export default function QuestionDetail() {
       )}
       <QuestionHeader slug={slug} id={id} topic={q?.topics?.name} title={q?.title} />
 
-      <div className="mx-auto grid max-w-page gap-12 px-6 py-10 md:px-12 lg:grid-cols-[minmax(0,45rem)_20rem]">
+      <div className="mx-auto grid max-w-page gap-8 px-6 py-6 sm:py-10 md:px-12 lg:grid-cols-[minmax(0,45rem)_20rem] lg:gap-12">
         <main className="min-w-0">
           {!q ? (
             <div className="space-y-4">
@@ -189,7 +189,6 @@ export default function QuestionDetail() {
           ) : (
             <QuestionArticle
               q={q}
-              slug={slug}
               url={url}
               isAsker={isAsker}
               onRemovePhoto={profile?.role === "admin" ? removeQuestionPhoto : undefined}

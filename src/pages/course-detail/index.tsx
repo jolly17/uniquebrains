@@ -26,7 +26,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { addBreadcrumb } from "@/lib/sentry";
-import { section } from "@/lib/sections";
 import { formatPrice } from "@/lib/pricing";
 import { HEADING } from "@/lib/styles";
 import { cn } from "cn";
@@ -217,19 +216,12 @@ function CourseDetailContent() {
         title={course.title}
         description={<span className="line-clamp-3">{course.description}</span>}
         breadcrumbs={[{ label: "Courses", path: "/courses" }, { label: course.title }]}
-        emojis={[
-          {
-            icon: section("courses").emoji,
-            size: 300,
-            className: "-right-16 -top-10 hidden md:block",
-          },
-        ]}
       >
-        <Badge className="border-2 border-edge bg-card px-3 py-0.5 text-base font-bold text-foreground">
+        <Badge className="border-0 bg-card/75 px-3 py-1 text-sm font-semibold text-foreground">
           {getCategoryLabel(course.category)}
         </Badge>
         {course.price === 0 && (
-          <Badge className="border-2 border-edge bg-card px-3 py-0.5 text-base font-bold text-foreground">
+          <Badge className="border-0 bg-card/75 px-3 py-1 text-sm font-semibold text-foreground">
             Free
           </Badge>
         )}
@@ -237,6 +229,7 @@ function CourseDetailContent() {
           url={`${window.location.origin}/courses/${courseId}`}
           text={course.title}
           type="course"
+          variant="pill"
         />
         <SaveButton courseId={courseId} />
       </PageField>
@@ -247,12 +240,12 @@ function CourseDetailContent() {
           onValueChange={(v) => setParams(v === "about" ? {} : { tab: v }, { replace: true })}
           className="min-w-0 gap-7"
         >
-          <TabsList className="h-auto max-w-full justify-start self-start overflow-x-auto rounded-full p-1 max-sm:flex-wrap max-sm:rounded-3xl">
+          <TabsList className="h-auto max-w-full justify-start self-start overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {TABS.map(([key, label]) => (
               <TabsTrigger
                 key={key}
                 value={key}
-                className="rounded-full px-3 py-2 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground sm:px-5 sm:text-base pointer-coarse:min-h-11"
+                className="shrink-0 rounded-full px-3.5 py-2 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground sm:px-5 sm:text-base pointer-coarse:min-h-11"
               >
                 {label}
               </TabsTrigger>

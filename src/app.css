@@ -69,118 +69,9 @@
 @theme {
   --breakpoint-desk: 75rem;
 
-  --animate-gentle-pulse: gentle-pulse 3s ease-in-out infinite;
-  --animate-wave: wave 2s ease-in-out infinite;
-  --animate-nudge: nudge 0.6s ease;
-  --animate-hero-in: hero-in 0.6s ease-out;
-  --animate-rise-in: rise-in 0.8s ease-out;
-  --animate-title-in: title-in 1s ease-out;
-  --animate-dash: dash 3s linear infinite;
-  --animate-float: float 3s ease-in-out infinite;
-  --animate-drift: drift 5s ease-in-out infinite;
   --animate-slide-in: slide-in 0.2s ease-out;
-  --animate-bob: bob 2s ease infinite;
-  --animate-slide-down: slide-down 0.3s ease-out;
+  --animate-hero-card-pop: hero-card-pop 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
 
-  @keyframes gentle-pulse {
-    0%,
-    100% {
-      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-    }
-    50% {
-      box-shadow: 0 4px 16px rgba(102, 126, 234, 0.6);
-    }
-  }
-  @keyframes wave {
-    0%,
-    50%,
-    100% {
-      transform: rotate(0deg);
-    }
-    10%,
-    30% {
-      transform: rotate(-10deg);
-    }
-    20%,
-    40% {
-      transform: rotate(10deg);
-    }
-  }
-  @keyframes hero-in {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  @keyframes rise-in {
-    from {
-      opacity: 0;
-      transform: translateY(30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  @keyframes title-in {
-    from {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-  /* translate and rotate props, so a rotate-* class on the same element still applies */
-  @keyframes drift {
-    0%,
-    100% {
-      translate: 0 0;
-      rotate: 0deg;
-    }
-    50% {
-      translate: 0 -14px;
-      rotate: 3deg;
-    }
-  }
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-15px);
-    }
-  }
-  @keyframes dash {
-    to {
-      stroke-dashoffset: -30;
-    }
-  }
-  @keyframes bob {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-20px);
-    }
-  }
-  @keyframes slide-down {
-    from {
-      opacity: 0;
-      transform: translateY(-10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
   @keyframes slide-in {
     from {
       opacity: 0;
@@ -191,18 +82,28 @@
       transform: translateY(0);
     }
   }
-  @keyframes nudge {
-    0%,
-    50%,
-    100% {
-      transform: translateY(0);
+
+  @keyframes hero-card-pop {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
     }
-    25% {
-      transform: translateY(-5px);
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
     }
-    75% {
-      transform: translateY(-3px);
-    }
+  }
+}
+
+.calm .animate-hero-card-pop,
+.focus .animate-hero-card-pop,
+.focus-mode .animate-hero-card-pop {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-card-pop {
+    animation: none;
   }
 }
 
@@ -249,34 +150,34 @@
 
   .dark {
     color-scheme: dark;
-    --background: #0e1a17;
-    --foreground: #e6f0ec;
-    --card: #15241f;
-    --card-foreground: #e6f0ec;
-    --popover: #15241f;
-    --popover-foreground: #e6f0ec;
-    --primary: #e6f0ec;
-    --primary-foreground: #0e1a17;
-    --secondary: #1c2d28;
-    --secondary-foreground: #e6f0ec;
-    --muted: #1c2d28;
-    --muted-foreground: #9cb2ab;
-    --accent: #1c2d28;
-    --accent-foreground: #e6f0ec;
+    --background: #0d1312;
+    --foreground: #edf3f0;
+    --card: #141d1b;
+    --card-foreground: #edf3f0;
+    --popover: #141d1b;
+    --popover-foreground: #edf3f0;
+    --primary: #ffc65c;
+    --primary-foreground: #12211d;
+    --secondary: #1c2825;
+    --secondary-foreground: #edf3f0;
+    --muted: #1b2623;
+    --muted-foreground: #9fb3ac;
+    --accent: #1c2825;
+    --accent-foreground: #edf3f0;
     --destructive: #fb923c;
     --success: #4ade80;
-    --border: #2f4741;
-    --input: #2f4741;
-    --ring: #e6f0ec;
+    --border: #2b3b37;
+    --input: #2b3b37;
+    --ring: #ffc65c;
 
-    --edge: #5d7d74;
-    --hard-shadow: 6px 6px 0 #050c0a;
-    --courses: #173a52;
-    --community: #4d2333;
-    --content: #173f30;
-    --care: #4a3713;
-    --benefits: #2f2752;
-    --join: #45390f;
+    --edge: #4e6961;
+    --hard-shadow: 6px 6px 0 #050908;
+    --courses: #17344d;
+    --community: #3d1f2d;
+    --content: #17362b;
+    --care: #3c2e14;
+    --benefits: #2b234a;
+    --join: #423514;
   }
 
   /* calm: tints instead of hues, flat edges */

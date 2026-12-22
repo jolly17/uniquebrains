@@ -2,18 +2,20 @@ import COURSE_CATEGORIES from "@/data/categories.json";
 
 const BY_VALUE = new Map(COURSE_CATEGORIES.map((c) => [c.value, c]));
 
-export function generateCourseImage(category?: string | null) {
-  const gradient = BY_VALUE.get(category ?? "")?.gradient ?? ["#667eea", "#764ba2"];
-  return {
-    gradient,
-    style: {
-      background: `linear-gradient(135deg, ${gradient[0]} 0%, ${gradient[1]} 100%)`,
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      color: "white",
-    },
-  };
+const CATEGORY_HEADER_BG: Record<string, string> = {
+  "performing-arts": "bg-community/30",
+  "visual-arts": "bg-join/35",
+  parenting: "bg-care/35",
+  academics: "bg-courses/35",
+  language: "bg-content/35",
+  spirituality: "bg-content/35",
+  lifeskills: "bg-care/35",
+  hobbies: "bg-join/35",
+  networking: "bg-community/30",
+};
+
+export function getCategoryHeaderClass(category?: string | null) {
+  return CATEGORY_HEADER_BG[category ?? ""] ?? "bg-courses/35";
 }
 
 export function getCategoryIcon(category?: string | null) {

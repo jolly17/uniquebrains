@@ -48,9 +48,9 @@ export default function Community() {
         <form
           role="search"
           onSubmit={(e) => e.preventDefault()}
-          className="flex w-full flex-wrap items-center gap-4"
+          className="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:gap-4"
         >
-          <div className="relative min-w-64 flex-1">
+          <div className="relative w-full lg:min-w-64 lg:flex-1">
             <Search className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
@@ -58,35 +58,46 @@ export default function Community() {
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Search all discussions"
               placeholder="Search all discussions"
-              className="h-12 rounded-full border-2 border-edge bg-card pl-12 text-base md:text-base"
+              className="h-11 rounded-full border-2 border-edge bg-card pl-12 text-base sm:h-12 md:text-base"
             />
           </div>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button type="button" variant="outline" size="pill" className="lg:hidden">
-                Browse topics
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-80 p-1">
-              <p className="px-3 pt-2 text-base font-bold">Topics</p>
-              <TopicCommand topics={ordered} to={(t) => `/community/${t.slug}`} />
-            </PopoverContent>
-          </Popover>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button type="button" size="pill">
-                Start a discussion
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 p-1">
-              <p className="px-3 pt-2 text-base font-bold">Pick a topic</p>
-              <TopicCommand topics={ordered} to={(t) => `/community/${t.slug}/ask`} />
-            </PopoverContent>
-          </Popover>
+          <div className="flex w-full items-center gap-2.5 lg:w-auto">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="pill"
+                  className="h-10 flex-1 px-4 text-sm sm:h-11 sm:flex-none sm:text-base lg:hidden"
+                >
+                  Browse topics
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-80 p-1">
+                <p className="px-3 pt-2 text-base font-bold">Topics</p>
+                <TopicCommand topics={ordered} to={(t) => `/community/${t.slug}`} />
+              </PopoverContent>
+            </Popover>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  size="pill"
+                  className="h-10 flex-1 px-4 text-sm sm:h-11 sm:flex-none sm:text-base"
+                >
+                  Start a discussion
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80 p-1">
+                <p className="px-3 pt-2 text-base font-bold">Pick a topic</p>
+                <TopicCommand topics={ordered} to={(t) => `/community/${t.slug}/ask`} />
+              </PopoverContent>
+            </Popover>
+          </div>
         </form>
       </PageField>
 
-      <div className="mx-auto grid max-w-page gap-12 px-6 py-12 md:px-12 lg:grid-cols-[1fr_20rem]">
+      <div className="mx-auto grid max-w-page gap-8 px-6 py-6 sm:py-10 md:px-12 lg:grid-cols-[1fr_20rem] lg:gap-12 lg:py-12">
         <main className="min-w-0">
           <DiscussionList
             showTopic

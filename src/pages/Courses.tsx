@@ -11,8 +11,14 @@ import { PageField } from "@/components/page/PageField";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import COURSE_CATEGORIES from "@/data/categories.json";
 import { useAuth } from "@/context/AuthContext";
 import { section } from "@/lib/sections";
@@ -84,67 +90,88 @@ export default function Courses() {
             <Link to="/courses/my-courses">My courses</Link>
           </Button>
         )}
-        <Link
-          to={user ? "/teach" : "/register?next=%2Fteach"}
-          className={`${TEXT_LINK} ${TAP}`}
-          onClick={() => trackEvent("start_teaching_click", { location: "courses" })}
-        >
-          Start teaching
-        </Link>
+        <Button asChild variant="secondary" size="pill">
+          <Link
+            to={user ? "/teach" : "/register?next=%2Fteach"}
+            onClick={() => trackEvent("start_teaching_click", { location: "courses" })}
+          >
+            Start teaching
+          </Link>
+        </Button>
       </PageField>
 
       <div className="mx-auto max-w-page px-6 py-12 md:px-12">
         <div className="flex flex-col gap-5">
-          <div className="relative max-w-xl">
-            <Search aria-hidden className="absolute top-1/2 left-5 size-5 -translate-y-1/2" />
-            <Input
-              type="search"
-              aria-label="Search courses"
-              placeholder="Search by title, topic or teacher"
-              value={q}
-              onChange={(e) => {
-                setParam("q", e.target.value);
-                trackSearch(e.target.value);
-              }}
-              className="h-13 rounded-full border-2 border-edge bg-card pl-12 text-lg md:text-lg"
-            />
-          </div>
-          <ToggleGroup
-            type="single"
-            spacing={2}
-            value={category}
-            onValueChange={(v) => {
-              setParam("category", v, "all");
-              const value = v || "all";
-              trackEvent("filter_change", {
-                filter: "category",
-                value,
-                results: filterCourses(courses, q, value).length,
-              });
-            }}
-            aria-label="Category"
-            className="flex-wrap"
-          >
-            {CHIPS.map((c) => (
-              <ToggleGroupItem
-                key={c.value}
-                value={c.value}
-                variant="chip"
-                className="h-auto text-base"
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="relative w-full sm:max-w-sm">
+                <Search
+                  aria-hidden
+                  className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  type="search"
+                  aria-label="Search courses"
+                  placeholder="Search by title, topic or teacher"
+                  value={q}
+                  onChange={(e) => {
+                    setParam("q", e.target.value);
+                    trackSearch(e.target.value);
+                  }}
+                  className="h-12 w-full rounded-full border border-border bg-card pl-11 text-base shadow-xs md:text-base"
+                />
+              </div>
+              <Select
+                value={category}
+                onValueChange={(v) => {
+                  setParam("category", v, "all");
+                  const value = v || "all";
+                  trackEvent("filter_change", {
+                    filter: "category",
+                    value,
+                    results: filterCourses(courses, q, value).length,
+                  });
+                }}
               >
-                <span aria-hidden>{c.icon}</span> {c.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+                <SelectTrigger
+                  aria-label="Category"
+                  className="h-12 w-full rounded-full border border-border bg-card px-4 text-base shadow-xs sm:w-56"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CHIPS.map((c) => (
+                    <SelectItem key={c.value} value={c.value} className="text-base">
+                      <span aria-hidden className="mr-1.5">
+                        {c.icon}
+                      </span>
+                      {c.value === "all" ? "All categories" : c.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center justify-between gap-4 sm:justify-end">
+              {!isLoading && !error && (
+                <p role="status" className="text-base text-muted-foreground">
+                  {shown.length} {shown.length === 1 ? "course" : "courses"}
+                </p>
+              )}
+              {(q.trim() !== "" || category !== "all") && (
+                <button
+                  type="button"
+                  onClick={() => setParams({}, { replace: true })}
+                  className={cn(TEXT_LINK, TAP, "text-base")}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          </div>
           {category !== "all" && (
             <div>
               <FollowButton kind="course_category" target={category} label="Follow this category" />
             </div>
-          )}
-          {!isLoading && !error && (
-            <p role="status" className="text-base text-muted-foreground">
-              {shown.length} {shown.length === 1 ? "course" : "courses"}
-            </p>
           )}
         </div>
 

@@ -1,3 +1,4 @@
+import { Flag } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -15,10 +16,12 @@ export function ReportButton({ kind, targetId }: { kind: ReportKind; targetId: s
   return (
     <>
       <Button
-        variant="text"
-        className="text-base"
+        variant="ghost"
+        size="sm"
+        className="h-8 gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground hover:text-destructive"
         onClick={() => (user ? setOpen(true) : navigate("/login", { state: { from: pathname } }))}
       >
+        <Flag className="size-3.5" aria-hidden="true" />
         Report
       </Button>
       {open && user && (

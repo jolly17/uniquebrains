@@ -27,12 +27,11 @@ export default function Emoji({
   );
 }
 
-// big decorative emoji cropped by a band's edge. drifts in vivid, sits small and still in calm, gone in focus.
-// position it with className (absolute + top/left/right/bottom), seed keeps neighbours out of step
+// decorative emoji cropped by a band's edge. sits still in vivid, small in calm, gone in focus.
+// position it with className (absolute + top/left/right/bottom)
 export function FloatingEmoji({
   icon,
   size = 240,
-  seed = 0,
   className,
 }: {
   icon: IconifyIcon;
@@ -45,10 +44,9 @@ export function FloatingEmoji({
       icon={icon}
       size={size}
       className={cn(
-        "pointer-events-none absolute animate-drift transition-transform duration-500 motion-reduce:animate-none calm:scale-50 calm:animate-none focus-mode:hidden",
+        "pointer-events-none absolute transition-transform duration-500 calm:scale-50 focus-mode:hidden",
         className,
       )}
-      style={{ animationDelay: `-${seed * 1.7}s`, animationDuration: `${4.5 + (seed % 3)}s` }}
     />
   );
 }

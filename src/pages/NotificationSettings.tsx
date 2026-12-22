@@ -46,34 +46,36 @@ export default function NotificationSettings() {
     }
     return (
       <ul className="flex flex-col gap-4">
-        {settings.data.map(({ type, channel }) => (
-          <li
-            key={type}
-            className="flex flex-col gap-3 rounded-3xl border-2 border-edge p-5 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div>
-              <Label htmlFor={`pref-${type}`} className="text-lg font-bold">
-                {TYPE_LABELS[type].label}
-              </Label>
-              <p className="text-muted-foreground">{TYPE_LABELS[type].hint}</p>
-            </div>
-            <Select
-              value={channel}
-              onValueChange={(v) => save.mutate({ type, channel: channelSchema.parse(v) })}
+        {settings.data
+          .filter(({ type }) => type in TYPE_LABELS)
+          .map(({ type, channel }) => (
+            <li
+              key={type}
+              className="flex flex-col gap-3 rounded-3xl border-2 border-edge p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
             >
-              <SelectTrigger id={`pref-${type}`} className="w-full sm:w-56">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CHANNELS.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {CHANNEL_LABELS[c]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </li>
-        ))}
+              <div>
+                <Label htmlFor={`pref-${type}`} className="text-lg font-bold">
+                  {TYPE_LABELS[type].label}
+                </Label>
+                <p className="text-muted-foreground">{TYPE_LABELS[type].hint}</p>
+              </div>
+              <Select
+                value={channel}
+                onValueChange={(v) => save.mutate({ type, channel: channelSchema.parse(v) })}
+              >
+                <SelectTrigger id={`pref-${type}`} className="w-full sm:w-56">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CHANNELS.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {CHANNEL_LABELS[c]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </li>
+          ))}
       </ul>
     );
   };

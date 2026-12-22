@@ -46,10 +46,10 @@ export function PageField({
         <FloatingEmoji key={i} icon={e.icon} size={e.size} seed={i} className={e.className} />
       ))}
 
-      <div className="relative mx-auto max-w-page px-6 py-12 md:px-12 md:py-16">
+      <div className="relative mx-auto max-w-page px-6 py-7 sm:py-12 md:px-12 md:py-16">
         {breadcrumbs.length > 0 && (
-          <Breadcrumb className="mb-6">
-            <BreadcrumbList className="gap-y-2 text-base leading-relaxed text-foreground">
+          <Breadcrumb className="mb-4 sm:mb-6">
+            <BreadcrumbList className="gap-y-1.5 text-sm leading-relaxed text-foreground sm:gap-y-2 sm:text-base">
               {breadcrumbs.map((b, i) => {
                 const isLast = i === breadcrumbs.length - 1;
                 return (
@@ -75,9 +75,15 @@ export function PageField({
           <h1 className={DISPLAY}>{title}</h1>
           {/* a div, some descriptions carry block content like star ratings */}
           {description && (
-            <div className="mt-5 text-lg leading-relaxed md:text-xl">{description}</div>
+            <div className="mt-3 text-base leading-relaxed sm:mt-5 sm:text-lg md:text-xl">
+              {description}
+            </div>
           )}
-          {children && <div className="mt-8 flex flex-wrap items-center gap-5">{children}</div>}
+          {children && (
+            <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-8 sm:gap-4">
+              {children}
+            </div>
+          )}
         </div>
       </div>
     </section>

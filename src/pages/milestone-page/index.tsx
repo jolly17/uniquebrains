@@ -1,5 +1,3 @@
-import lotus from "@iconify-icons/fluent-emoji-flat/lotus";
-import sunflower from "@iconify-icons/fluent-emoji-flat/sunflower";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -124,10 +122,6 @@ export default function MilestonePage() {
         breadcrumbs={[
           { label: "Care journey", path: `/care?country=${country.code}` },
           { label: info.title },
-        ]}
-        emojis={[
-          { icon: sunflower, size: 300, className: "-top-8 -right-14 hidden md:block" },
-          { icon: lotus, size: 140, className: "right-80 -bottom-8 hidden lg:block" },
         ]}
       />
 

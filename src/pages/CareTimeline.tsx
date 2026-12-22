@@ -1,5 +1,3 @@
-import lotus from "@iconify-icons/fluent-emoji-flat/lotus";
-import sunflower from "@iconify-icons/fluent-emoji-flat/sunflower";
 import { Bookmark } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -17,8 +15,8 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { TEXT_LINK } from "@/lib/styles";
 import { cn } from "cn";
 
 export default function CareTimeline() {
@@ -40,11 +38,7 @@ export default function CareTimeline() {
       <PageField
         sectionId="care"
         title="Your care journey"
-        description="From diagnosis to college and beyond—navigate your care journey with our interactive roadmap. Find therapists, schools, and services that actually work."
-        emojis={[
-          { icon: sunflower, size: 300, className: "-top-8 -right-14 hidden md:block" },
-          { icon: lotus, size: 140, className: "right-80 -bottom-8 hidden lg:block" },
-        ]}
+        description="From diagnosis to college and beyond, navigate your care journey with our interactive roadmap. Find therapists, schools, and services that actually work."
       />
 
       <section className="mx-auto max-w-page overflow-x-clip px-6 py-14 md:px-12">
@@ -53,26 +47,25 @@ export default function CareTimeline() {
           className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4 p-4 sm:gap-5 sm:p-5"
         >
           <div>
-            <p className="max-w-md text-lg font-bold">
+            <p className="text-lg font-bold">
               Pick the stage you're at. We'll show services near you.
             </p>
             {user && (
-              <Link
-                to="/courses/my-courses?tab=saved"
-                className={cn(TEXT_LINK, "mt-2 inline-flex items-center gap-1.5 text-sm")}
-              >
-                <Bookmark className="size-4" aria-hidden="true" />
-                <span>View saved providers</span>
-              </Link>
+              <Button asChild variant="secondary" size="pill" className="mt-3">
+                <Link to="/saved?type=care">
+                  <Bookmark className="size-4" aria-hidden="true" />
+                  <span>View saved providers</span>
+                </Link>
+              </Button>
             )}
           </div>
-          <label className="flex flex-col gap-1 text-base font-bold">
+          <label className="flex flex-col gap-1.5 text-sm font-bold text-muted-foreground">
             Country
             <Select
               value={country}
               onValueChange={(v) => setParams({ country: v }, { replace: true })}
             >
-              <SelectTrigger className="h-auto w-full min-w-52 border-2 border-edge bg-card py-2 text-base">
+              <SelectTrigger className="h-11 w-full min-w-52 rounded-full border border-border bg-card px-4 text-base text-foreground shadow-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -127,7 +120,7 @@ export default function CareTimeline() {
           <Card
             variant="panel"
             asChild
-            className="absolute top-0 left-1/2 z-10 hidden -translate-x-1/2 rounded-full px-5 py-2 text-lg font-bold whitespace-nowrap lg:block"
+            className="absolute top-0 left-1/2 z-10 hidden -translate-x-1/2 rounded-full border-2 border-solid border-edge px-5 py-2 text-lg font-bold whitespace-nowrap shadow-sm lg:block"
           >
             <span>Start here</span>
           </Card>
@@ -143,13 +136,16 @@ export default function CareTimeline() {
                 >
                   <button
                     type="button"
+                    data-slot="step"
                     onClick={() => setHere(i)}
                     onFocus={() => setHere(i)}
                     aria-pressed={on}
                     aria-label={`Mark stage ${m.order}: ${m.title} as current stage`}
                     className={cn(
-                      "absolute top-5 left-0 z-10 grid size-11 cursor-pointer place-items-center rounded-full border-2 border-edge text-lg font-extrabold transition-colors lg:top-0 lg:left-1/2 lg:size-14 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:text-2xl",
-                      on ? "bg-foreground text-background" : "bg-card hover:bg-care/50",
+                      "absolute top-5 left-0 z-10 grid size-11 cursor-pointer place-items-center rounded-full border-2 border-solid border-edge text-lg font-extrabold shadow-sm transition-colors lg:top-0 lg:left-1/2 lg:size-14 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:text-2xl",
+                      on
+                        ? "bg-foreground text-background"
+                        : "bg-card text-foreground hover:bg-care",
                     )}
                   >
                     {m.order}
@@ -160,7 +156,7 @@ export default function CareTimeline() {
                     className={cn(
                       "relative z-10 ml-14 flex flex-col items-start gap-2 p-4 sm:ml-20 sm:p-5 lg:absolute lg:-top-24 lg:ml-0 lg:w-[min(480px,42%)]",
                       i % 2 === 0 ? "lg:left-0" : "lg:right-0",
-                      on && "bg-care",
+                      on ? "bg-care border-edge/40 shadow-md" : "bg-care/25 border-edge/20",
                     )}
                   >
                     <Link
@@ -169,30 +165,35 @@ export default function CareTimeline() {
                       onFocus={() => setHere(i)}
                       className="flex w-full flex-col items-start gap-3 no-underline after:absolute after:inset-0 after:content-[''] sm:flex-row sm:gap-4"
                     >
-                      <Emoji icon={m.icon} />
-                      <span className="flex min-w-0 flex-col gap-1.5 break-words">
-                        <strong className="text-xl leading-tight sm:text-2xl">{m.title}</strong>
+                      <span className="shrink-0 rounded-2xl bg-care/45 p-2.5">
+                        <Emoji icon={m.icon} />
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-1.5 break-words">
+                        <span className="flex flex-wrap items-center justify-between gap-2">
+                          <strong className="text-xl leading-tight sm:text-2xl">{m.title}</strong>
+                          {on && (
+                            <span className="inline-flex items-center rounded-full bg-foreground px-2.5 py-0.5 text-xs font-bold text-background">
+                              You are here
+                            </span>
+                          )}
+                        </span>
                         <span className="text-base leading-relaxed">{m.description}</span>
-                        <span className={cn(TEXT_LINK, "mt-1 text-base")}>
+                        <span className="mt-1 inline-flex w-fit items-center rounded-full border border-edge/20 bg-card px-3.5 py-1 text-sm font-bold text-foreground no-underline shadow-xs">
                           Find {m.noun} services
                         </span>
                       </span>
                     </Link>
-                    <div className="relative z-10 sm:pl-16">
-                      {on ? (
-                        <span className="inline-flex items-center text-base font-bold">
-                          You are here
-                        </span>
-                      ) : (
+                    {!on && (
+                      <div className="relative z-10 sm:pl-19">
                         <button
                           type="button"
                           onClick={() => setHere(i)}
-                          className="hidden cursor-pointer text-sm font-bold text-muted-foreground underline underline-offset-4 hover:text-foreground max-lg:inline-flex max-lg:min-h-11 max-lg:items-center pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+                          className="hidden cursor-pointer rounded-full border border-edge/20 bg-card/85 px-3.5 py-1.5 text-xs font-bold text-foreground no-underline transition-colors hover:bg-card max-lg:inline-flex max-lg:items-center pointer-coarse:inline-flex pointer-coarse:items-center"
                         >
                           I&apos;m here
                         </button>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </Card>
                 </li>
               );
@@ -207,11 +208,11 @@ export default function CareTimeline() {
 const FIRST = 130;
 const STEP = 200;
 
-// straight in from the start marker, then an S between each pair of stops
+// straight in from the start marker, then a smooth vertical-tangent S between stops
 const ROAD = MILESTONES.slice(1).reduce((d, _, i) => {
   const y = FIRST + i * STEP;
-  const bend = i % 2 === 0 ? 150 : -150;
-  return `${d} C ${600 + bend} ${y + 60} ${600 - bend} ${y + 140} 600 ${y + STEP}`;
+  const bend = i % 2 === 0 ? 55 : -55;
+  return `${d} C 600 ${y + 55} ${600 + bend} ${y + 45} ${600 + bend} ${y + 100} S 600 ${y + 145} 600 ${y + STEP}`;
 }, `M600 40 L600 ${FIRST}`);
 
 const ROAD_PATH = "fill-none [stroke-linecap:round] [stroke-linejoin:round]";

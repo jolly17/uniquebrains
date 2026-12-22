@@ -7,8 +7,11 @@ const cardVariants = cva("text-card-foreground bg-card", {
   variants: {
     variant: {
       default: "flex flex-col gap-6 rounded-xl border py-6 shadow-sm",
-      // white card, ink edge, hard offset shadow, no layout of its own
-      panel: "rounded-3xl border-2 border-edge shadow-hard",
+      // white card with subtle border and soft shadow, no layout of its own
+      panel: "rounded-3xl border border-border/80 dark:border-border shadow-[0_2px_12px_rgb(0_0_0/0.05)]",
+    },
+    interactive: {
+      true: "transition-[transform,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgb(0_0_0/0.09)] active:translate-y-[2px] active:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:translate-y-0 calm:transition-none calm:hover:translate-y-0 calm:active:translate-y-0 focus-mode:transition-none focus-mode:hover:translate-y-0 focus-mode:active:translate-y-0",
     },
   },
   defaultVariants: {
@@ -19,6 +22,7 @@ const cardVariants = cva("text-card-foreground bg-card", {
 function Card({
   className,
   variant,
+  interactive,
   asChild = false,
   ...props
 }: React.ComponentProps<"div"> &
@@ -29,8 +33,9 @@ function Card({
 
   return (
     <Comp
-      data-slot="card"
-      className={cn(cardVariants({ variant, className }))}
+      // no slot on panels, the global preflight keys off it and would eat link underlines
+      data-slot={variant === "panel" ? undefined : "card"}
+      className={cn(cardVariants({ variant, interactive, className }))}
       {...props}
     />
   )

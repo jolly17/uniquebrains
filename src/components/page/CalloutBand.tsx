@@ -33,9 +33,7 @@ export function CalloutBand({
     >
       <div className="mx-auto flex max-w-page flex-col gap-6 px-6 py-10 md:flex-row md:items-center md:justify-between md:gap-12 md:px-12 md:py-14">
         <div className="max-w-2xl">
-          {eyebrow && (
-            <p className="m-0 text-sm font-extrabold tracking-widest uppercase">{eyebrow}</p>
-          )}
+          {eyebrow && <p className="m-0 text-sm font-bold tracking-wide">{eyebrow}</p>}
           <h2
             id={titleId}
             className={cn(
@@ -51,10 +49,10 @@ export function CalloutBand({
           <Button
             asChild
             size="pill"
-            className="bg-join text-foreground hover:bg-join/90 dark:border-2 dark:border-edge calm:border-2 calm:border-edge calm:bg-card calm:text-foreground calm:hover:bg-accent max-md:w-full"
+            className="bg-join text-foreground hover:bg-join/90 dark:border-0 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90 calm:border-2 calm:border-edge calm:bg-card calm:text-foreground calm:hover:bg-accent max-md:w-full"
           >
             <Link to={cta.to} onClick={cta.onClick}>
-              {cta.label} <span aria-hidden="true">&rarr;</span>
+              {cta.label}
             </Link>
           </Button>
         )}

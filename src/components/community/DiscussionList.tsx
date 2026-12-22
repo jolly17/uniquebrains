@@ -71,10 +71,15 @@ export function DiscussionList({
           onValueChange={setSort}
           spacing={2}
           aria-label="Sort discussions"
-          className="flex-wrap"
+          className="max-w-full flex-nowrap overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:pb-0 [&::-webkit-scrollbar]:hidden"
         >
           {SORTS.map((s) => (
-            <ToggleGroupItem key={s.value} value={s.value} variant="chip" className="text-base">
+            <ToggleGroupItem
+              key={s.value}
+              value={s.value}
+              variant="chip"
+              className="shrink-0 text-sm sm:text-base"
+            >
               {s.label}
             </ToggleGroupItem>
           ))}
