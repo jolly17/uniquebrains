@@ -32,7 +32,9 @@ export function ChoiceCardGrid({
   return (
     <>
       {heading && (
-        <h2 className="relative mt-7 mb-4 text-3xl font-bold tracking-tight">{heading}</h2>
+        <h2 className="relative mt-7 mb-4 text-2xl font-bold tracking-tight sm:text-3xl">
+          {heading}
+        </h2>
       )}
       <ul className={cn("relative m-0 grid list-none gap-5 p-0 md:grid-cols-3", className)}>
         {choices.map((c, i) => (

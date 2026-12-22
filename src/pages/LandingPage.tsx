@@ -119,18 +119,24 @@ export default function LandingPage() {
                 together, all in one place.
               </p>
 
-              {!user && (
-                <Button asChild size="pill" className="mt-6">
-                  <Link
-                    to="/register"
-                    onClick={() =>
-                      trackEvent("cta_click", { location: "hero", label: "Sign up free" })
-                    }
-                  >
-                    Sign up free
-                  </Link>
-                </Button>
-              )}
+              <div className="mt-6 flex items-center justify-between gap-4 md:block">
+                {!user && (
+                  <Button asChild size="pill">
+                    <Link
+                      to="/register"
+                      onClick={() =>
+                        trackEvent("cta_click", { location: "hero", label: "Sign up free" })
+                      }
+                    >
+                      Sign up free
+                    </Link>
+                  </Button>
+                )}
+                <HeroMascot
+                  activePillar={hovered}
+                  className="w-28 shrink-0 md:hidden"
+                />
+              </div>
             </div>
             <HeroMascot
               activePillar={hovered}
