@@ -34,6 +34,7 @@ import {
 import { bulkUploadResources } from "@/services/bulkUploadService";
 import {
   approveClaim,
+  getAdminCredentials,
   getCardEdits,
   getClaims,
   getDisputes,
@@ -217,6 +218,8 @@ export const useReverifyClaim = () =>
   );
 
 export const useAdminReports = () => useAdminRead("reports", getReports);
+
+export const useAdminCredentials = () => useAdminRead("credentials", getAdminCredentials);
 
 export const useSetReportStatus = () =>
   useAdminWrite(({ id, status }: { id: string; status: "resolved" | "dismissed" }) =>

@@ -49,7 +49,7 @@ const displayName = (c: Comment) =>
     ? "Anonymous"
     : c.profiles?.first_name
       ? `${c.profiles.first_name} ${c.profiles.last_name || ""}`.trim()
-      : "User";
+      : "Deleted member";
 
 // comment thread under any content page, keyed by a free-form page slug
 export default function ContentComments({

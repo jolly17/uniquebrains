@@ -1,6 +1,6 @@
 import { type Control } from "react-hook-form";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { type ProfileValues } from "@/schema/profile";
 
 import { ROLE_LABEL } from "../constants";
@@ -17,6 +17,9 @@ export function PersonalInfoCard({
     <Card>
       <CardHeader>
         <CardTitle className="text-xl">Personal information</CardTitle>
+        <CardDescription>
+          <strong>Private.</strong> Used for your courses and emails. Never shown to other members.
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">

@@ -30,7 +30,7 @@ export function ChatPane({
   composer: ReactNode;
 }) {
   return (
-    <div className="flex h-[calc(100dvh-14rem)] min-h-96 flex-col overflow-hidden rounded-2xl border border-border bg-card md:h-150">
+    <div className="flex h-[calc(100dvh-14rem)] min-h-64 flex-col overflow-hidden rounded-2xl border border-border bg-card md:h-150">
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-muted p-4 md:p-6",

@@ -3,7 +3,7 @@ import type { Profile } from "@/types/profile";
 
 // all anyone can read about someone else
 export const PUBLIC_PROFILE =
-  "id, first_name, last_name, full_name, avatar_url, role, bio, expertise, professional_title, is_verified_professional";
+  "id, first_name, last_name, full_name, avatar_url, role, bio, expertise, professional_title, is_verified_professional, community_handle, avatar_key, identity_mode, public_name, public_photo_url";
 
 export async function getProfileById(profileId: string) {
   const { data, error } = await supabase

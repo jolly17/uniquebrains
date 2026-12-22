@@ -338,9 +338,21 @@ export type CourseReview = {
   rating: number;
   comment: string;
   created_at: string;
+  instructor_reply?: string | null;
+  replied_at?: string | null;
   profiles: { first_name: string | null; last_name: string | null } | null;
   courses: { title: string } | null;
 };
+
+export async function getAllInstructorCourseIds(instructorId: string) {
+  if (!instructorId) return [] as string[];
+  const { data, error } = await supabase
+    .from("courses")
+    .select("id")
+    .eq("instructor_id", instructorId);
+  if (error) return [];
+  return (data ?? []).map((c: { id: string }) => c.id);
+}
 
 // reviews are a nice-to-have, so an error just means none
 export async function getReviewsForCourses(courseIds: string[]) {

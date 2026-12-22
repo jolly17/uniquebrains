@@ -1,5 +1,7 @@
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
+import { randomBrainAvatar } from "@/lib/brainAvatar";
+import { generateCommunityHandle } from "@/lib/communityHandle";
 import { supabase } from "@/lib/supabase";
 import { getOwnProfile } from "@/services/profileService";
 
@@ -67,6 +69,8 @@ export async function signUp({
         email,
         first_name: firstName,
         last_name: lastName,
+        community_handle: generateCommunityHandle(),
+        avatar_key: randomBrainAvatar(),
       });
       if (profileError && profileError.code !== "23505") {
         console.error("Error creating profile:", profileError);

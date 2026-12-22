@@ -2,9 +2,7 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { useCareResource, useCareReviews } from "@/apis/care";
-import { usePublishedCourses } from "@/apis/courses";
-import CourseCarousel from "@/components/CourseCarousel";
-import type { CourseSummary } from "@/components/CourseCard";
+import { useCareMembers } from "@/apis/professional";
 import BackButton from "@/components/BackButton";
 import { PageContainer } from "@/components/page";
 import { PageField } from "@/components/page/PageField";
@@ -23,6 +21,7 @@ import { AddressEditor } from "./components/address-editor";
 import { ClaimSection } from "./components/claim-section";
 import { ContactInfo } from "./components/contact-info";
 import { LocationSection } from "./components/location-section";
+import { OurTeam } from "./components/our-team";
 import { ResourceSkeleton } from "./components/resource-skeleton";
 import { ReviewsSection } from "./components/reviews-section";
 import { Section } from "./components/section";
@@ -38,10 +37,12 @@ export default function ResourceDetailPage() {
   const resourceQuery = useCareResource(resourceId);
   const resource: Resource | undefined = resourceQuery.data;
   const reviews: Review[] = useCareReviews(resourceId).data ?? [];
+  const members = useCareMembers(resourceId).data ?? [];
   const [showModal, setShowModal] = useState(false);
-  const claimedBy = resource?.claimed_by ?? "";
-  const offered = usePublishedCourses(claimedBy, !!claimedBy).data as CourseSummary[] | undefined;
   const reviewed = !!user && reviews.some((r) => r.user_id === user.id);
+  const canReply =
+    !!user &&
+    (resource?.claimed_by === user.id || members.some((m) => m.user_id === user.id));
 
   if (resourceQuery.isPending) {
     return <ResourceSkeleton />;
@@ -101,50 +102,55 @@ export default function ResourceDetailPage() {
       >
         <SaveButton resourceId={resource.id} />
       </PageField>
-      <PageContainer narrow className="max-w-4xl">
-        <Card variant="panel" className="p-5 sm:p-8 md:p-10">
-          {resource.description && (
-            <p className="mb-8 text-lg leading-relaxed text-muted-foreground">
-              {resource.description}
-            </p>
-          )}
+      <PageContainer>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <Card variant="panel" className="min-w-0 p-5 sm:p-8">
+            {resource.description && (
+              <p className="mb-8 text-lg leading-relaxed text-muted-foreground">
+                {resource.description}
+              </p>
+            )}
 
-          <Section title="Contact information">
-            <ContactInfo resource={resource} />
+            <Section title="Contact information">
+              <ContactInfo resource={resource} />
 
-            {isAdmin && <AddressEditor resource={resource} resourceId={resourceId} />}
-          </Section>
-
-          {!!resource.tags?.length && (
-            <Section title="Services">
-              <div className="flex flex-wrap gap-3">
-                {resource.tags.map((tag, i) => (
-                  <Badge key={i} variant="secondary" className="px-4 py-2 text-base">
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
+              {isAdmin && <AddressEditor resource={resource} resourceId={resourceId} />}
             </Section>
-          )}
 
-          {!!offered?.length && (
-            <Section title="Offers courses">
-              <CourseCarousel courses={offered} />
-            </Section>
-          )}
+            {!!resource.tags?.length && (
+              <Section title="Services">
+                <div className="flex flex-wrap gap-2">
+                  {resource.tags.map((tag, i) => (
+                    <Badge key={i} variant="secondary" className="px-3 py-1.5 text-sm">
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              </Section>
+            )}
 
-          {coords && <LocationSection resource={resource} coords={coords} />}
+            <ReviewsSection
+              resourceId={resourceId}
+              reviews={reviews}
+              reviewed={reviewed}
+              canReply={canReply}
+              onWrite={() => setShowModal(true)}
+            />
 
-          <ReviewsSection
-            reviews={reviews}
-            reviewed={reviewed}
-            onWrite={() => setShowModal(true)}
-          />
+            <ShareResource name={resource.name} />
 
-          <ShareResource name={resource.name} />
+            <ClaimSection resource={resource} />
+          </Card>
 
-          <ClaimSection resource={resource} />
-        </Card>
+          <aside className="flex flex-col gap-6 lg:sticky lg:top-[var(--site-header-clearance)]">
+            <OurTeam members={members} />
+            {coords && (
+              <Card variant="panel" className="p-5 sm:p-6">
+                <LocationSection resource={resource} coords={coords} />
+              </Card>
+            )}
+          </aside>
+        </div>
       </PageContainer>
 
       <ReviewModal

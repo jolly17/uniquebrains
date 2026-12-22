@@ -190,13 +190,15 @@ export default function CourseReviews({ courseId, isEnrolled }: Props) {
                       <AvatarImage src={r.profiles?.avatar_url ?? undefined} alt="" />
                       <AvatarFallback className="bg-courses font-bold">
                         {name
-                          .split(" ")
-                          .map((w) => w[0])
-                          .join("")}
+                          ? name
+                              .split(" ")
+                              .map((w) => w[0])
+                              .join("")
+                          : "D"}
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex flex-1 flex-col">
-                      <strong className="text-lg leading-tight">{name || "A student"}</strong>
+                      <strong className="text-lg leading-tight">{name || "Deleted member"}</strong>
                       <span className="text-sm text-muted-foreground">
                         {new Date(r.created_at).toLocaleDateString("en-US", {
                           year: "numeric",

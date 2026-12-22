@@ -2,7 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { updatePassword } from "@/lib/auth";
-import { getFullName, updateProfile } from "@/services/accountService";
+import {
+  deleteAccount,
+  getFullName,
+  reauthenticateWithGoogle,
+  updateProfile,
+} from "@/services/accountService";
 
 export const useFullName = (userId?: string, enabled = true) =>
   useQuery({
@@ -35,4 +40,14 @@ export const useUpdatePassword = () =>
       if (error) throw error;
     },
     onSuccess: () => toast.success("Password updated"),
+  });
+
+export const useDeleteAccount = () =>
+  useMutation({
+    mutationFn: deleteAccount,
+  });
+
+export const useReauthenticateWithGoogle = () =>
+  useMutation({
+    mutationFn: reauthenticateWithGoogle,
   });
