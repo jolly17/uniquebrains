@@ -5,12 +5,17 @@ import { BODY_P } from "../constants";
 import { type Resource } from "../types";
 
 export function ContactInfo({ resource }: { resource: Resource }) {
+  const addressLine = [resource.address, resource.city, resource.state, resource.zip_code]
+    .filter(Boolean)
+    .join(", ");
+
   return (
     <div className="rounded-2xl bg-muted p-4 break-words sm:p-6">
-      <p className={cn(BODY_P, "my-4")}>
-        <strong>Address:</strong> {resource.address}, {resource.city}, {resource.state}{" "}
-        {resource.zip_code}
-      </p>
+      {addressLine && (
+        <p className={cn(BODY_P, "my-4")}>
+          <strong>Address:</strong> {addressLine}
+        </p>
+      )}
       {resource.phone && (
         <p className={cn(BODY_P, "my-4")}>
           <strong>Phone:</strong>{" "}

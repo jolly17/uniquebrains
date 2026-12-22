@@ -73,8 +73,8 @@ export default function LandingPage() {
               </Button>
             )}
             <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground md:text-2xl">
-              A platform built for neurodivergent individuals and their families. Learn, connect,
-              share, and find the care you need, all in one place.
+              Connect with neurodivergent individuals and families, find verified care, and learn
+              together—all in one place.
             </p>
           </div>
 

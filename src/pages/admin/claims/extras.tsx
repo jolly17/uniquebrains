@@ -8,6 +8,7 @@ import {
   useResolveDispute,
   useRevokeClaim,
 } from "@/apis/admin";
+import { useSetEditsFrozen, useTransferOwnership } from "@/apis/professional";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { FormField } from "@/components/common/FormField";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -15,12 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  setEditsFrozen,
-  transferOwnership,
-  type Dispute,
-} from "@/services/professionalService";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { Dispute } from "@/services/professionalService";
 import { toast } from "sonner";
 
 const when = (v: string) =>
@@ -44,8 +40,76 @@ type DisputeAction =
   | { kind: "revoke"; dispute: Dispute }
   | { kind: "transfer"; dispute: Dispute };
 
+function DisputeCard({
+  dispute: d,
+  isFrozen,
+  onFrozenChange,
+  onAction,
+}: {
+  dispute: Dispute;
+  isFrozen: boolean;
+  onFrozenChange: (frozen: boolean) => void;
+  onAction: (action: DisputeAction) => void;
+}) {
+  const freezeMutation = useSetEditsFrozen(d.resource_id);
+
+  return (
+    <Card variant="panel" className="p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <ListingLink listing={d.care_resources} />
+          <StatusBadge tone="bad">Open dispute</StatusBadge>
+          {isFrozen && <StatusBadge tone="info">Edits frozen</StatusBadge>}
+        </div>
+        <span className="text-xs text-muted-foreground">{when(d.created_at)}</span>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Reported by {d.profiles?.first_name} {d.profiles?.last_name} ({d.profiles?.email})
+      </p>
+      <p className="my-2 text-sm">{d.message}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={freezeMutation.isPending}
+          onClick={() =>
+            freezeMutation.mutate(!isFrozen, {
+              onSuccess: () => onFrozenChange(!isFrozen),
+            })
+          }
+        >
+          {isFrozen ? "Unfreeze edits" : "Freeze edits"}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => onAction({ kind: "dismiss", dispute: d })}
+        >
+          Dismiss
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="destructive"
+          onClick={() => onAction({ kind: "revoke", dispute: d })}
+        >
+          Revoke
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => onAction({ kind: "transfer", dispute: d })}
+        >
+          Transfer
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
 export function Disputes() {
-  const qc = useQueryClient();
   const { data } = useAdminDisputes();
   const { data: claims = [] } = useAdminClaims();
   const resolve = useResolveDispute();
@@ -54,26 +118,9 @@ export function Disputes() {
   const [action, setAction] = useState<DisputeAction | null>(null);
   const [note, setNote] = useState("");
   const [newOwnerId, setNewOwnerId] = useState("");
-
-  const freezeMutation = useMutation({
-    mutationFn: ({ resourceId, frozen }: { resourceId: string; frozen: boolean }) =>
-      setEditsFrozen(resourceId, frozen),
-    onSuccess: (_, { resourceId, frozen }) => {
-      setFrozenIds((prev) => ({ ...prev, [resourceId]: frozen }));
-      qc.invalidateQueries({ queryKey: ["care", "resource", resourceId] });
-      toast.success(frozen ? "Listing edits frozen." : "Listing edits unfrozen.");
-    },
-  });
-
-  const transferMutation = useMutation({
-    mutationFn: ({ resourceId, ownerId }: { resourceId: string; ownerId: string }) =>
-      transferOwnership(resourceId, ownerId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin"] });
-      qc.invalidateQueries({ queryKey: ["care"] });
-      toast.success("Ownership transferred.");
-    },
-  });
+  const transferMutation = useTransferOwnership(
+    action?.kind === "transfer" ? action.dispute.resource_id : "",
+  );
 
   const open = (data ?? []).filter((d) => d.status === "open");
 
@@ -92,11 +139,11 @@ export function Disputes() {
         }
         await resolve.mutateAsync({ id: dispute.id, resolution: note || "Claim revoked" });
       } else if (kind === "transfer") {
-        if (!newOwnerId.trim()) return;
-        await transferMutation.mutateAsync({
-          resourceId: dispute.resource_id,
-          ownerId: newOwnerId.trim(),
-        });
+        if (!newOwnerId.trim()) {
+          toast.error("Enter the new owner user ID.");
+          return;
+        }
+        await transferMutation.mutateAsync(newOwnerId.trim());
         await resolve.mutateAsync({
           id: dispute.id,
           resolution: note || `Transferred to ${newOwnerId.trim()}`,
@@ -120,71 +167,19 @@ export function Disputes() {
 
   return (
     <div className="flex flex-col gap-3">
-      {open.map((d) => {
-        const isFrozen = !!frozenIds[d.resource_id];
-        return (
-          <Card key={d.id} variant="panel" className="p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <ListingLink listing={d.care_resources} />
-                <StatusBadge tone="bad">Open dispute</StatusBadge>
-                {isFrozen && <StatusBadge tone="info">Edits frozen</StatusBadge>}
-              </div>
-              <span className="text-xs text-muted-foreground">{when(d.created_at)}</span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Reported by {d.profiles?.first_name} {d.profiles?.last_name} ({d.profiles?.email})
-            </p>
-            <p className="my-2 text-sm">{d.message}</p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={freezeMutation.isPending}
-                onClick={() =>
-                  freezeMutation.mutate({ resourceId: d.resource_id, frozen: !isFrozen })
-                }
-              >
-                {isFrozen ? "Unfreeze edits" : "Freeze edits"}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setNote("");
-                  setAction({ kind: "dismiss", dispute: d });
-                }}
-              >
-                Dismiss
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="destructive"
-                onClick={() => {
-                  setNote("");
-                  setAction({ kind: "revoke", dispute: d });
-                }}
-              >
-                Revoke
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => {
-                  setNote("");
-                  setNewOwnerId("");
-                  setAction({ kind: "transfer", dispute: d });
-                }}
-              >
-                Transfer
-              </Button>
-            </div>
-          </Card>
-        );
-      })}
+      {open.map((d) => (
+        <DisputeCard
+          key={d.id}
+          dispute={d}
+          isFrozen={!!frozenIds[d.resource_id]}
+          onFrozenChange={(frozen) => setFrozenIds((prev) => ({ ...prev, [d.resource_id]: frozen }))}
+          onAction={(next) => {
+            setNote("");
+            setNewOwnerId("");
+            setAction(next);
+          }}
+        />
+      ))}
 
       {action && (
         <ConfirmDialog

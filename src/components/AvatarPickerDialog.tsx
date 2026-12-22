@@ -67,8 +67,12 @@ export function AvatarPickerDialog({
   };
 
   const handleSave = async () => {
-    await onSave(draftKey);
-    handleOpenChange(false);
+    try {
+      await onSave(draftKey);
+      handleOpenChange(false);
+    } catch {
+      // caller handles error feedback
+    }
   };
 
   return (

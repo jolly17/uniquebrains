@@ -135,7 +135,10 @@ function InstructorProfileContent() {
 
   const { instructor, reviews } = data;
   const courses: CourseSummary[] = data.courses;
-  const name = `${instructor.first_name} ${instructor.last_name}`;
+  const first = instructor.first_name ?? "";
+  const last = instructor.last_name ?? "";
+  const name = `${first} ${last}`.trim() || "Professional";
+  const initials = `${first[0] ?? ""}${last[0] ?? ""}`.toUpperCase() || "?";
   const hasMinReviews = reviews.length >= 3;
   const rating = reviews.length
     ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
@@ -154,8 +157,7 @@ function InstructorProfileContent() {
               <img src={instructor.avatar_url} alt={name} loading="lazy" className="size-full object-cover" />
             ) : (
               <div className="flex size-full items-center justify-center bg-primary-foreground/15 text-4xl font-bold">
-                {instructor.first_name[0]}
-                {instructor.last_name[0]}
+                {initials}
               </div>
             )}
           </div>

@@ -197,15 +197,13 @@ export async function getDisputes() {
 
 export async function resolveDispute(input: string | { id: string; resolution?: string }) {
   const id = typeof input === "string" ? input : input.id;
-  const resolution = typeof input === "string" ? undefined : input.resolution;
-  const { error } = await supabase
-    .from("care_claim_disputes")
-    .update({
-      status: "resolved",
-      resolved_at: new Date().toISOString(),
-      ...(resolution !== undefined && { resolution_note: resolution }),
-    })
-    .eq("id", id);
+  const note = typeof input === "string" ? undefined : input.resolution?.trim();
+  const resolution = note ? note.slice(0, 100) : "Resolved";
+  const { error } = await supabase.rpc("resolve_dispute", {
+    p_dispute: id,
+    p_resolution: resolution,
+    p_note: note || null,
+  });
   if (error) throw error;
 }
 
@@ -236,11 +234,15 @@ export async function findSimilarResources(params: {
   name: string;
   city?: string;
   milestone?: string;
+  address?: string;
+  phone?: string;
+  website?: string;
 }) {
   const { data, error } = await supabase.rpc("find_similar_resources", {
-    search_name: params.name.trim(),
-    search_city: params.city?.trim() || null,
-    search_milestone: params.milestone || null,
+    p_name: params.name.trim(),
+    p_address: params.address?.trim() || params.city?.trim() || null,
+    p_phone: params.phone?.trim() || null,
+    p_website: params.website?.trim() || null,
   });
   if (error) throw error;
   return (data ?? []) as SimilarResource[];
@@ -250,12 +252,14 @@ export type Credential = {
   id: string;
   user_id: string;
   profession: string;
-  organization: string | null;
+  country?: string;
+  regulator?: string;
+  organization?: string | null;
   license_number: string;
   license_expires_at: string | null;
   proof_url: string | null;
-  notes: string | null;
-  status: "pending" | "approved" | "rejected" | "revoked";
+  notes?: string | null;
+  status: "pending" | "approved" | "rejected" | "lapsed" | "revoked";
   reason: string | null;
   verified_until: string | null;
   reviewed_at: string | null;
@@ -264,18 +268,25 @@ export type Credential = {
 
 export async function submitCredential(userId: string, v: CredentialValues) {
   const proof = await uploadProof(userId, v.proofLink, v.proofFile);
+  const rawCountry = v.country?.trim().toUpperCase() ?? "";
+  const country = /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : "ZZ";
+  const rawRegulator = v.regulator?.trim() || v.organization?.trim() || "Self-reported";
+  const regulator = rawRegulator.length >= 2 ? rawRegulator.slice(0, 200) : "Self-reported";
+
+  const { data: credId, error: rpcError } = await supabase.rpc("submit_credential", {
+    p_profession: v.profession,
+    p_country: country,
+    p_regulator: regulator,
+    p_license_number: v.license,
+    p_license_expires_at: v.licenseExpiresAt || null,
+    p_proof_url: proof,
+  });
+  if (rpcError) throw rpcError;
+
   const { data, error } = await supabase
-    .from("care_credentials")
-    .insert({
-      user_id: userId,
-      profession: v.profession,
-      organization: v.organization || null,
-      license_number: v.license,
-      license_expires_at: v.licenseExpiresAt || null,
-      proof_url: proof,
-      notes: v.notes || null,
-    })
+    .from("professional_credentials")
     .select("*")
+    .eq("id", credId)
     .single();
   if (error) throw error;
   return data as Credential;
@@ -283,7 +294,7 @@ export async function submitCredential(userId: string, v: CredentialValues) {
 
 export async function getMyCredentials(userId: string) {
   const { data, error } = await supabase
-    .from("care_credentials")
+    .from("professional_credentials")
     .select("*")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
@@ -306,38 +317,149 @@ export type CareRequest = {
   care_resources?: { id: string; name: string; milestone: string } | null;
 };
 
+type CareClaimRequestRow = {
+  id: string;
+  user_id: string;
+  resource_id: string | null;
+  type: "claim" | "join" | "create";
+  work_email: string | null;
+  status: CareRequest["status"];
+  reason: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  profiles?: { first_name: string; last_name: string; email: string } | null;
+  care_resources?: { id: string; name: string; milestone: string } | null;
+};
+
+function toCareRequest(row: CareClaimRequestRow): CareRequest {
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    resource_id: row.resource_id,
+    kind: row.type,
+    payload: row.work_email ? { email: row.work_email } : null,
+    message: null,
+    status: row.status,
+    reason: row.reason,
+    reviewed_at: row.reviewed_at,
+    created_at: row.created_at,
+    profiles: row.profiles ?? null,
+    care_resources: row.care_resources ?? null,
+  };
+}
+
+function extractWorkEmail(input: {
+  workEmail?: string;
+  practice?: CreatePracticeValues;
+  message?: string;
+}): string | null {
+  if (input.workEmail?.trim()) return input.workEmail.trim();
+  if (input.practice?.email?.trim()) return input.practice.email.trim();
+  const match = input.message?.match(/Work email:\s*([^\s|]+)/i);
+  return match?.[1]?.trim() || null;
+}
+
 export async function submitRequest(input: {
   userId: string;
   resourceId?: string | null;
   kind: "claim" | "join" | "create";
+  role?: "owner" | "practitioner";
+  credentialId?: string;
+  workEmail?: string;
   practice?: CreatePracticeValues;
   message?: string;
 }) {
+  let credentialId = input.credentialId;
+  if (!credentialId) {
+    const { data: creds, error: credErr } = await supabase
+      .from("professional_credentials")
+      .select("id, status")
+      .eq("user_id", input.userId)
+      .in("status", ["approved", "pending"])
+      .order("created_at", { ascending: false });
+    if (credErr) throw credErr;
+    const preferred = creds?.find((c) => c.status === "approved") ?? creds?.[0];
+    if (!preferred) {
+      throw new Error("Please submit a professional credential first.");
+    }
+    credentialId = preferred.id;
+  }
+
+  const p = input.practice;
+  const card =
+    input.kind === "create" && p
+      ? {
+          kind: p.kind,
+          name: p.name,
+          milestone: p.milestone,
+          service_mode: p.serviceMode,
+          address: p.address || null,
+          city: p.city || null,
+          state: p.state || null,
+          country: p.country || null,
+          lat: p.lat ?? null,
+          lng: p.lng ?? null,
+          phone: p.phone || null,
+          email: p.email || null,
+          website: p.website || null,
+          description: p.description || null,
+          tags: p.services
+            ? p.services
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : [],
+        }
+      : null;
+
+  const { data: requestId, error: rpcError } = await supabase.rpc("submit_request", {
+    p_type: input.kind,
+    p_resource: input.resourceId ?? null,
+    p_role: input.role ?? (input.kind === "join" ? "practitioner" : "owner"),
+    p_credential: credentialId,
+    p_work_email: extractWorkEmail(input),
+    p_card: card,
+  });
+  if (rpcError) throw rpcError;
+
   const { data, error } = await supabase
-    .from("care_requests")
-    .insert({
-      user_id: input.userId,
-      resource_id: input.resourceId ?? null,
-      kind: input.kind,
-      payload: input.practice ?? null,
-      message: input.message || null,
-    })
-    .select("*")
+    .from("care_claims")
+    .select(
+      "id, user_id, resource_id, type, work_email, status, reason, reviewed_at, created_at, care_resources:resource_id (id, name, milestone)",
+    )
+    .eq("id", requestId)
     .single();
   if (error) throw error;
-  return data as CareRequest;
+  return toCareRequest(data as unknown as CareClaimRequestRow);
 }
 
-export async function sendWorkEmailConfirmation(input: { resourceId: string; email: string }) {
+export async function sendWorkEmailConfirmation(
+  input: { requestId: string } | { resourceId: string; email: string },
+) {
+  let requestId = "requestId" in input ? input.requestId : "";
+  if (!requestId && "resourceId" in input) {
+    const { data: claim, error: lookupError } = await supabase
+      .from("care_claims")
+      .select("id")
+      .eq("resource_id", input.resourceId)
+      .eq("status", "awaiting_email")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+    if (!claim) throw new Error("No pending email confirmation found for this listing.");
+    requestId = claim.id;
+  }
+
   const { data, error } = await supabase.functions.invoke("send-work-email-confirmation", {
-    body: { resourceId: input.resourceId, email: input.email },
+    body: { requestId },
   });
   if (error) throw error;
   return data;
 }
 
 export async function confirmWorkEmail(token: string) {
-  const { data, error } = await supabase.rpc("confirm_work_email", { token });
+  const { data, error } = await supabase.rpc("confirm_work_email", { p_token: token });
   if (error) throw error;
   return data;
 }
@@ -346,7 +468,7 @@ export type CareMember = {
   id: string;
   resource_id: string;
   user_id: string;
-  role: "owner" | "member";
+  role: "owner" | "practitioner";
   created_at: string;
   profiles?: {
     id: string;
@@ -362,107 +484,105 @@ export async function getCareMembers(resourceId: string) {
   const { data, error } = await supabase
     .from("care_members")
     .select(
-      "id, resource_id, user_id, role, created_at, profiles:user_id (id, first_name, last_name, email, avatar_url, professional_title)",
+      "resource_id, user_id, role, created_at, profiles:user_id (id, first_name, last_name, email, avatar_url, professional_title)",
     )
     .eq("resource_id", resourceId)
+    .eq("status", "active")
     .order("created_at", { ascending: true });
   if (error) throw error;
-  return (data ?? []) as unknown as CareMember[];
+  return ((data ?? []) as unknown as Omit<CareMember, "id">[]).map((row) => ({
+    ...row,
+    id: `${row.resource_id}:${row.user_id}`,
+  }));
 }
 
 export async function removeMember(resourceId: string, userId: string) {
-  const { error } = await supabase
-    .from("care_members")
-    .delete()
-    .eq("resource_id", resourceId)
-    .eq("user_id", userId);
+  const { error } = await supabase.rpc("remove_member", {
+    p_resource: resourceId,
+    p_user: userId,
+  });
   if (error) throw error;
 }
 
-export async function leaveTeam(resourceId: string, userId: string) {
-  const { error } = await supabase
-    .from("care_members")
-    .delete()
-    .eq("resource_id", resourceId)
-    .eq("user_id", userId);
+export async function leaveTeam(resourceId: string) {
+  const { error } = await supabase.rpc("leave_team", {
+    p_resource: resourceId,
+  });
   if (error) throw error;
 }
 
 export async function transferOwnership(resourceId: string, newOwnerId: string) {
-  const { error } = await supabase.rpc("transfer_care_ownership", {
-    resource: resourceId,
-    new_owner: newOwnerId,
+  const { error } = await supabase.rpc("transfer_ownership", {
+    p_resource: resourceId,
+    p_new_owner: newOwnerId,
   });
   if (error) throw error;
 }
 
 export async function getAdminRequests() {
   const { data, error } = await supabase
-    .from("care_requests")
+    .from("care_claims")
     .select(
-      "*, profiles:user_id (first_name, last_name, email), care_resources:resource_id (id, name, milestone)",
+      "id, user_id, resource_id, type, work_email, status, reason, reviewed_at, created_at, profiles:user_id (first_name, last_name, email), care_resources:resource_id (id, name, milestone)",
     )
+    .in("status", ["pending", "approved", "rejected"])
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []) as CareRequest[];
+  return ((data ?? []) as unknown as CareClaimRequestRow[]).map(toCareRequest);
 }
 
 export async function approveRequest(id: string) {
-  const { error } = await supabase.rpc("approve_care_request", { request: id });
+  const { data, error } = await supabase.rpc("approve_request", { p_request: id });
   if (error) throw error;
+  await dropProof(data);
 }
 
 export async function rejectRequest(id: string, why: string) {
-  const { error } = await supabase.rpc("reject_care_request", { request: id, why });
+  const { data, error } = await supabase.rpc("reject_request", { p_request: id, p_reason: why });
   if (error) throw error;
+  await dropProof(data);
 }
 
 export async function approveCredential(id: string) {
-  const { data, error } = await supabase.rpc("approve_credential", { credential: id });
+  const { data, error } = await supabase.rpc("approve_credential", { p_cred: id });
   if (error) throw error;
   await dropProof(data);
 }
 
 export async function rejectCredential(id: string, why: string) {
-  const { data, error } = await supabase.rpc("reject_credential", { credential: id, why });
+  const { data, error } = await supabase.rpc("reject_credential", { p_cred: id, p_reason: why });
   if (error) throw error;
   await dropProof(data);
 }
 
 export async function reverifyCredential(id: string, licenseExpiry: string) {
   const { error } = await supabase.rpc("reverify_credential", {
-    credential: id,
-    new_license_expiry: licenseExpiry || null,
+    p_cred: id,
+    p_new_expiry: licenseExpiry || null,
   });
   if (error) throw error;
 }
 
 export async function revokeCredential(id: string, why: string) {
-  const { error } = await supabase.rpc("revoke_credential", { credential: id, why });
+  const { error } = await supabase.rpc("revoke_credential", { p_cred: id, p_reason: why });
   if (error) throw error;
 }
 
 export async function setEditsFrozen(resourceId: string, frozen: boolean) {
-  const { error } = await supabase
-    .from("care_resources")
-    .update({ edits_frozen: frozen })
-    .eq("id", resourceId);
+  const { error } = await supabase.rpc("set_edits_frozen", {
+    p_resource: resourceId,
+    p_frozen: frozen,
+  });
   if (error) throw error;
 }
 
 export async function replyToCourseReview(reviewId: string, reply: string) {
-  const { error } = await supabase
-    .from("reviews")
-    .update({ instructor_reply: reply, replied_at: new Date().toISOString() })
-    .eq("id", reviewId);
+  const { error } = await supabase.from("reviews").update({ reply }).eq("id", reviewId);
   if (error) throw error;
 }
 
 export async function replyToCareReview(reviewId: string, reply: string) {
-  const { error } = await supabase
-    .from("care_reviews")
-    .update({ provider_reply: reply, replied_at: new Date().toISOString() })
-    .eq("id", reviewId);
+  const { error } = await supabase.from("care_reviews").update({ reply }).eq("id", reviewId);
   if (error) throw error;
 }
 
@@ -493,7 +613,7 @@ export type MyCareListing = {
   hours?: string | null;
   description?: string | null;
   tags?: string[] | null;
-  role: "owner" | "member";
+  role: "owner" | "practitioner";
 };
 
 export async function getMyCareListings(userId: string): Promise<MyCareListing[]> {
@@ -503,7 +623,8 @@ export async function getMyCareListings(userId: string): Promise<MyCareListing[]
     supabase
       .from("care_members")
       .select(`role, care_resources:resource_id (${cols})`)
-      .eq("user_id", userId),
+      .eq("user_id", userId)
+      .eq("status", "active"),
     supabase.from("care_resources").select(cols).eq("claimed_by", userId),
   ]);
   if (membersRes.error) throw membersRes.error;
@@ -511,7 +632,7 @@ export async function getMyCareListings(userId: string): Promise<MyCareListing[]
 
   const byId = new Map<string, MyCareListing>();
   for (const row of (membersRes.data ?? []) as unknown as {
-    role: "owner" | "member";
+    role: "owner" | "practitioner";
     care_resources: Omit<MyCareListing, "role"> | null;
   }[]) {
     if (row.care_resources) {
@@ -526,12 +647,15 @@ export async function getMyCareListings(userId: string): Promise<MyCareListing[]
 
 export async function getMyCareRequests(userId: string) {
   const { data, error } = await supabase
-    .from("care_requests")
-    .select("*, care_resources:resource_id (id, name, milestone)")
+    .from("care_claims")
+    .select(
+      "id, user_id, resource_id, type, work_email, status, reason, reviewed_at, created_at, care_resources:resource_id (id, name, milestone)",
+    )
     .eq("user_id", userId)
+    .in("status", ["pending", "approved", "rejected"])
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []) as CareRequest[];
+  return ((data ?? []) as unknown as CareClaimRequestRow[]).map(toCareRequest);
 }
 
 export type ProfileCareListing = {
@@ -542,7 +666,7 @@ export type ProfileCareListing = {
   state: string | null;
   rating: number | null;
   review_count: number | null;
-  role: "owner" | "member";
+  role: "owner" | "practitioner";
   isCurrent: boolean;
 };
 
@@ -552,20 +676,22 @@ export async function getCareListingsForProfile(userId: string): Promise<Profile
     supabase
       .from("care_members")
       .select(`role, care_resources:resource_id (${cols})`)
-      .eq("user_id", userId),
+      .eq("user_id", userId)
+      .eq("status", "active"),
     supabase.from("care_resources").select(cols).eq("claimed_by", userId),
     supabase
-      .from("care_claims")
-      .select(`status, care_resources:resource_id (${cols})`)
+      .from("care_members")
+      .select(`role, care_resources:resource_id (${cols})`)
       .eq("user_id", userId)
-      .eq("status", "revoked"),
+      .eq("status", "ended"),
   ]);
   if (membersRes.error) throw membersRes.error;
   if (ownedRes.error) throw ownedRes.error;
+  if (pastRes.error) throw pastRes.error;
 
   const byId = new Map<string, ProfileCareListing>();
   for (const row of (membersRes.data ?? []) as unknown as {
-    role: "owner" | "member";
+    role: "owner" | "practitioner";
     care_resources: Omit<ProfileCareListing, "role" | "isCurrent"> | null;
   }[]) {
     if (row.care_resources) {
@@ -576,12 +702,13 @@ export async function getCareListingsForProfile(userId: string): Promise<Profile
     byId.set(res.id, { ...res, role: "owner", isCurrent: true });
   }
   for (const row of (pastRes.data ?? []) as unknown as {
+    role: "owner" | "practitioner";
     care_resources: Omit<ProfileCareListing, "role" | "isCurrent"> | null;
   }[]) {
     if (row.care_resources && !byId.has(row.care_resources.id)) {
       byId.set(row.care_resources.id, {
         ...row.care_resources,
-        role: "owner",
+        role: row.role,
         isCurrent: false,
       });
     }
@@ -602,11 +729,11 @@ export async function hasOpenDispute(resourceId: string) {
 
 export async function getPendingJoinCount(resourceId: string) {
   const { count, error } = await supabase
-    .from("care_requests")
+    .from("care_claims")
     .select("id", { count: "exact", head: true })
     .eq("resource_id", resourceId)
-    .eq("kind", "join")
-    .eq("status", "pending");
+    .eq("type", "join")
+    .in("status", ["awaiting_owner", "pending"]);
   if (error) return 0;
   return count ?? 0;
 }
@@ -617,7 +744,7 @@ export type AdminCredential = Credential & {
 
 export async function getAdminCredentials() {
   const { data, error } = await supabase
-    .from("care_credentials")
+    .from("professional_credentials")
     .select("*, profiles:user_id (first_name, last_name, email)")
     .order("created_at", { ascending: false });
   if (error) throw error;

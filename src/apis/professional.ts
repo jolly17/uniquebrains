@@ -86,9 +86,14 @@ export const useAnswersBy = (userId: string, enabled = true) =>
   });
 
 export function useSubmitDispute(resourceId: string, userId: string) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: Parameters<typeof submitDispute>[2]) => submitDispute(resourceId, userId, v),
-    onSuccess: () => toast.success("Thanks. An admin will look into it."),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["care", "open-dispute", resourceId] });
+      qc.invalidateQueries({ queryKey: ["admin", "disputes"] });
+      toast.success("Thanks. An admin will look into it.");
+    },
   });
 }
 
@@ -171,6 +176,9 @@ export function useRemoveMember(resourceId: string) {
     mutationFn: (userId: string) => removeMember(resourceId, userId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["care", "members", resourceId] });
+      qc.invalidateQueries({ queryKey: ["care", "my-listings"] });
+      qc.invalidateQueries({ queryKey: ["care", "profile-listings"] });
+      qc.invalidateQueries({ queryKey: ["admin", "care-requests"] });
       toast.success("Team member removed.");
     },
   });
@@ -179,10 +187,12 @@ export function useRemoveMember(resourceId: string) {
 export function useLeaveTeam(resourceId: string, userId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => leaveTeam(resourceId, userId),
+    mutationFn: () => leaveTeam(resourceId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["care", "members", resourceId] });
       qc.invalidateQueries({ queryKey: ["care", "cards", userId] });
+      qc.invalidateQueries({ queryKey: ["care", "my-listings", userId] });
+      qc.invalidateQueries({ queryKey: ["care", "profile-listings", userId] });
       toast.success("You left the team.");
     },
   });
@@ -196,6 +206,8 @@ export function useTransferOwnership(resourceId: string) {
       qc.invalidateQueries({ queryKey: ["care", "members", resourceId] });
       qc.invalidateQueries({ queryKey: ["care", "resource", resourceId] });
       qc.invalidateQueries({ queryKey: ["care", "cards"] });
+      qc.invalidateQueries({ queryKey: ["care", "my-listings"] });
+      qc.invalidateQueries({ queryKey: ["care", "profile-listings"] });
       toast.success("Ownership transferred.");
     },
   });
@@ -214,8 +226,9 @@ export function useApproveRequest() {
     mutationFn: (id: string) => approveRequest(id),
     onSuccess: () => {
       trackEvent("request_approved");
-      qc.invalidateQueries({ queryKey: ["admin", "care-requests"] });
+      qc.invalidateQueries({ queryKey: ["admin"] });
       qc.invalidateQueries({ queryKey: ["care"] });
+      qc.invalidateQueries({ queryKey: ["profile"] });
       toast.success("Request approved.");
     },
   });
@@ -226,7 +239,8 @@ export function useRejectRequest() {
   return useMutation({
     mutationFn: ({ id, why }: { id: string; why: string }) => rejectRequest(id, why),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin", "care-requests"] });
+      qc.invalidateQueries({ queryKey: ["admin"] });
+      qc.invalidateQueries({ queryKey: ["care", "requests"] });
       toast.success("Request rejected.");
     },
   });
@@ -299,7 +313,8 @@ export function useResolveDispute() {
   return useMutation({
     mutationFn: (input: Parameters<typeof resolveDispute>[0]) => resolveDispute(input),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin", "disputes"] });
+      qc.invalidateQueries({ queryKey: ["admin"] });
+      qc.invalidateQueries({ queryKey: ["care"] });
       toast.success("Dispute resolved.");
     },
   });

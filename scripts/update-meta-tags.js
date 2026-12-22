@@ -66,6 +66,10 @@ const routes = {
     title: 'For professionals | UniqueBrains',
     description: 'Offer sessions, answer questions as a verified professional, and claim your listing in the UniqueBrains care directory.',
   },
+  '/teach': {
+    title: 'Teach on UniqueBrains | UniqueBrains',
+    description: 'Share your skills, creativity, or passion with neurodivergent learners and their families.',
+  },
   '/verification': {
     title: 'How verification works | UniqueBrains',
     description: 'What the verified professional badge on UniqueBrains means, how we check it, and what it does not mean.',
