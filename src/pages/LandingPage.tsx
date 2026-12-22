@@ -2,7 +2,8 @@ import type { IconifyIcon } from "@iconify/react";
 import hands from "@iconify-icons/fluent-emoji-flat/raising-hands";
 import puzzle from "@iconify-icons/fluent-emoji-flat/puzzle-piece";
 import sparkles from "@iconify-icons/fluent-emoji-flat/sparkles";
-import { useEffect } from "react";
+import { BookOpen, Compass, HeartHandshake, MessageCircleHeart, Sparkles, Users } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { usePublishedCourses } from "@/apis/courses";
@@ -32,9 +33,34 @@ const CHOICE_CARDS: ChoiceCard[] = CHOICES.map((s) => ({
   field: s.field,
 }));
 
+const HERO_ACCENT: Record<string, string> = {
+  community: "text-[#d6336c] dark:text-[#ff9eb5]",
+  care: "text-[#b45309] dark:text-[#ffd166]",
+  courses: "text-[#0284c7] dark:text-[#8ccfff]",
+};
+
+const HERO_STICKERS: Record<string, { icon: typeof Users; bg: string; pos: string; rot: string }[]> = {
+  community: [
+    { icon: MessageCircleHeart, bg: "bg-community", pos: "top-6 right-10", rot: "-rotate-12" },
+    { icon: Users, bg: "bg-community", pos: "top-40 right-4", rot: "rotate-12" },
+    { icon: Sparkles, bg: "bg-community", pos: "top-12 right-[22rem]", rot: "rotate-6" },
+  ],
+  care: [
+    { icon: Compass, bg: "bg-care", pos: "top-6 right-10", rot: "rotate-12" },
+    { icon: HeartHandshake, bg: "bg-care", pos: "top-40 right-4", rot: "-rotate-12" },
+    { icon: Sparkles, bg: "bg-care", pos: "top-12 right-[22rem]", rot: "-rotate-6" },
+  ],
+  courses: [
+    { icon: BookOpen, bg: "bg-courses", pos: "top-6 right-10", rot: "-rotate-6" },
+    { icon: Sparkles, bg: "bg-courses", pos: "top-40 right-4", rot: "rotate-12" },
+    { icon: Users, bg: "bg-courses", pos: "top-12 right-[22rem]", rot: "-rotate-12" },
+  ],
+};
+
 export default function LandingPage() {
   const { user } = useAuth();
   const { data: courses, isLoading } = usePublishedCourses();
+  const [hovered, setHovered] = useState<string | null>(null);
 
   // admin route leaves a message here when it bounces someone
   useEffect(() => {
@@ -50,10 +76,39 @@ export default function LandingPage() {
 
       <section className="relative overflow-hidden" aria-labelledby="home-title">
         <div className="relative mx-auto max-w-page px-6 py-8 md:px-12 md:py-10">
+          {Object.entries(HERO_STICKERS).map(([id, items]) =>
+            items.map((item, idx) => {
+              const Icon = item.icon;
+              const active = hovered === id;
+              return (
+                <span
+                  key={`${id}-${idx}`}
+                  aria-hidden="true"
+                  style={{ transitionDelay: `${idx * 40}ms` }}
+                  className={cn(
+                    "pointer-events-none absolute hidden rounded-2xl border border-edge/20 p-2.5 text-foreground shadow-md transition-all duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] lg:inline-flex calm:hidden focus-mode:hidden motion-reduce:hidden",
+                    item.bg,
+                    item.pos,
+                    active ? cn("scale-100 opacity-100", item.rot) : "scale-50 opacity-0",
+                  )}
+                >
+                  <Icon className="size-5" />
+                </span>
+              );
+            }),
+          )}
           <div className="grid items-center gap-8 md:grid-cols-[1fr_240px] lg:grid-cols-[1fr_320px]">
             <div className="max-w-3xl">
               <h1 id="home-title" className={DISPLAY}>
-                Where the neurodiverse community connects and thrives
+                Where the neurodiverse community{" "}
+                <span
+                  className={cn(
+                    "transition-colors duration-200 calm:text-foreground focus-mode:text-foreground",
+                    hovered && HERO_ACCENT[hovered],
+                  )}
+                >
+                  connects and thrives
+                </span>
               </h1>
               {!user && (
                 <Button asChild size="pill" className="mt-7">
@@ -78,6 +133,7 @@ export default function LandingPage() {
           <ChoiceCardGrid
             heading="What would you like to do today?"
             choices={CHOICE_CARDS}
+            onHoverChange={setHovered}
             onSelect={(c) => trackEvent("cta_click", { location: "hero", label: c.headline })}
           />
         </div>
