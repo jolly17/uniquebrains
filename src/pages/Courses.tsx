@@ -95,19 +95,40 @@ export default function Courses() {
 
       <div className="mx-auto max-w-page px-6 py-12 md:px-12">
         <div className="flex flex-col gap-5">
-          <div className="relative max-w-xl">
-            <Search aria-hidden className="absolute top-1/2 left-5 size-5 -translate-y-1/2" />
-            <Input
-              type="search"
-              aria-label="Search courses"
-              placeholder="Search by title, topic or teacher"
-              value={q}
-              onChange={(e) => {
-                setParam("q", e.target.value);
-                trackSearch(e.target.value);
-              }}
-              className="h-13 rounded-full border-2 bg-card pl-12 text-lg md:text-lg"
-            />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full sm:max-w-md">
+              <Search
+                aria-hidden
+                className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                type="search"
+                aria-label="Search courses"
+                placeholder="Search by title, topic or teacher"
+                value={q}
+                onChange={(e) => {
+                  setParam("q", e.target.value);
+                  trackSearch(e.target.value);
+                }}
+                className="h-12 w-full rounded-full border border-border bg-card pl-11 text-base shadow-xs md:text-base"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-4 sm:justify-end">
+              {!isLoading && !error && (
+                <p role="status" className="text-base text-muted-foreground">
+                  {shown.length} {shown.length === 1 ? "course" : "courses"}
+                </p>
+              )}
+              {(q.trim() !== "" || category !== "all") && (
+                <button
+                  type="button"
+                  onClick={() => setParams({}, { replace: true })}
+                  className={cn(TEXT_LINK, TAP, "text-base")}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
           </div>
           <ToggleGroup
             type="single"
@@ -123,14 +144,14 @@ export default function Courses() {
               });
             }}
             aria-label="Category"
-            className="flex-wrap"
+            className="flex w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1"
           >
             {CHIPS.map((c) => (
               <ToggleGroupItem
                 key={c.value}
                 value={c.value}
                 variant="chip"
-                className="h-auto text-base"
+                className="h-auto shrink-0 text-base whitespace-nowrap"
               >
                 <span aria-hidden>{c.icon}</span> {c.label}
               </ToggleGroupItem>
@@ -140,11 +161,6 @@ export default function Courses() {
             <div>
               <FollowButton kind="course_category" target={category} label="Follow this category" />
             </div>
-          )}
-          {!isLoading && !error && (
-            <p role="status" className="text-base text-muted-foreground">
-              {shown.length} {shown.length === 1 ? "course" : "courses"}
-            </p>
           )}
         </div>
 

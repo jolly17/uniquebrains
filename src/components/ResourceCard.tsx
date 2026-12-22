@@ -54,7 +54,7 @@ export default function ResourceCard({
       interactive
       asChild
       className={cn(
-        "relative flex items-start gap-3 rounded-2xl p-4 focus-within:bg-care sm:gap-4 sm:p-5",
+        "relative flex items-start gap-3 rounded-2xl border border-border/80 p-4 shadow-[0_2px_12px_rgb(0_0_0/0.05)] focus-within:bg-care hover:translate-x-0 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgb(0_0_0/0.09)] active:translate-x-0 active:translate-y-[2px] active:shadow-none calm:shadow-none calm:hover:shadow-none focus-mode:shadow-none focus-mode:hover:shadow-none motion-reduce:hover:shadow-[0_2px_12px_rgb(0_0_0/0.05)] sm:gap-4 sm:p-5",
         isHovered && "bg-care",
       )}
     >

@@ -42,7 +42,15 @@ export default function CourseCard({
   const almostFull = spotsLeft !== null && spotsLeft > 0 && spotsLeft <= 3;
 
   return (
-    <Card variant="panel" interactive asChild className={cn("flex flex-col overflow-hidden", className)}>
+    <Card
+      variant="panel"
+      interactive
+      asChild
+      className={cn(
+        "flex flex-col overflow-hidden border border-border/80 shadow-[0_2px_12px_rgb(0_0_0/0.05)] hover:translate-x-0 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgb(0_0_0/0.09)] active:translate-x-0 active:translate-y-[2px] active:shadow-none calm:shadow-none calm:hover:shadow-none focus-mode:shadow-none focus-mode:hover:shadow-none motion-reduce:hover:shadow-[0_2px_12px_rgb(0_0_0/0.05)]",
+        className,
+      )}
+    >
       <Link to={`/courses/${course.id}`}>
         <div
           className={cn(
@@ -50,7 +58,7 @@ export default function CourseCard({
             getCategoryHeaderClass(course.category),
           )}
         >
-          <div className="grid size-16 place-items-center rounded-2xl border-2 border-edge bg-card text-4xl shadow-hard calm:shadow-none focus-mode:shadow-none">
+          <div className="grid size-16 place-items-center rounded-2xl border border-border/70 bg-card text-4xl shadow-sm calm:shadow-none focus-mode:shadow-none">
             <span aria-hidden>{getCategoryIcon(course.category)}</span>
           </div>
           {(isFull || almostFull) && (
