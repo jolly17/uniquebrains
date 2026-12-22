@@ -23,11 +23,13 @@ export default function BackButton({ to, label = "Back", className, onClick }: P
       type="button"
       onClick={goBack}
       aria-label={`Go back: ${label}`}
-      variant="link"
-      className={cn("mb-4 gap-2", className)}
+      variant="text"
+      className={cn("group mb-4 gap-2 no-underline", className)}
     >
       <span aria-hidden="true">←</span>
-      <span>{label}</span>
+      <span className="underline decoration-2 underline-offset-4 group-hover:decoration-4">
+        {label}
+      </span>
     </Button>
   );
 }

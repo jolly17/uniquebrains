@@ -51,31 +51,33 @@ export default function LandingPage() {
 
       <section className="relative overflow-hidden" aria-labelledby="home-title">
         <div className="relative mx-auto max-w-page px-6 py-8 md:px-12 md:py-10">
-          <img
-            src="/Uniquebrains-mascot.png"
-            alt=""
-            className="pointer-events-none absolute top-10 -right-8 hidden w-72 rotate-6 animate-drift transition-transform duration-500 motion-reduce:animate-none md:block lg:w-96 calm:w-48 calm:animate-none focus-mode:hidden"
-          />
-          <div className="relative max-w-3xl">
-            <h1 id="home-title" className={DISPLAY}>
-              Where the neurodiverse community connects and thrives
-            </h1>
-            {!user && (
-              <Button asChild size="pill" className="mt-7">
-                <Link
-                  to="/register"
-                  onClick={() =>
-                    trackEvent("cta_click", { location: "hero", label: "Sign up free" })
-                  }
-                >
-                  Sign up free
-                </Link>
-              </Button>
-            )}
-            <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground md:text-2xl">
-              Connect with neurodivergent individuals and families, find verified care, and learn
-              together—all in one place.
-            </p>
+          <div className="md:grid md:grid-cols-[1fr_240px] md:items-center md:gap-8 lg:grid-cols-[1fr_320px]">
+            <div className="relative max-w-3xl">
+              <h1 id="home-title" className={DISPLAY}>
+                Where the neurodiverse community connects and thrives
+              </h1>
+              {!user && (
+                <Button asChild size="pill" className="mt-7">
+                  <Link
+                    to="/register"
+                    onClick={() =>
+                      trackEvent("cta_click", { location: "hero", label: "Sign up free" })
+                    }
+                  >
+                    Sign up free
+                  </Link>
+                </Button>
+              )}
+              <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground md:text-2xl">
+                Connect with neurodivergent individuals and families, find verified care, and learn
+                together—all in one place.
+              </p>
+            </div>
+            <img
+              src="/Uniquebrains-mascot.png"
+              alt=""
+              className="pointer-events-none hidden w-full rotate-6 animate-drift transition-transform duration-500 motion-reduce:animate-none md:block calm:w-48 calm:justify-self-end calm:animate-none focus-mode:hidden"
+            />
           </div>
 
           <ChoiceCardGrid

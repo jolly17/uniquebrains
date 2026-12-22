@@ -43,7 +43,7 @@ export function StatCard({
     <Link
       to={to}
       aria-label={`View ${label.toLowerCase()}`}
-      className="group rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="group rounded-xl no-underline outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       {card}
     </Link>

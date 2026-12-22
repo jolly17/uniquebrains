@@ -99,7 +99,7 @@ export function DiscussionList({
               <li key={q.id}>
                 <Link
                   to={`/community/${q.topics?.slug}/question/${q.id}`}
-                  className="flex flex-col gap-2 px-1 py-4 hover:bg-muted sm:flex-row sm:items-start sm:justify-between sm:gap-6"
+                  className="flex flex-col gap-2 px-1 py-4 no-underline hover:bg-muted sm:flex-row sm:items-start sm:justify-between sm:gap-6"
                 >
                   <span className="min-w-0">
                     <span className="block text-lg leading-snug font-bold">

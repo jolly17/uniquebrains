@@ -53,22 +53,25 @@ export default function Professionals() {
 
       <section className="relative overflow-hidden" aria-labelledby="pro-hero">
         <div className="relative mx-auto max-w-page px-6 py-8 md:px-12 md:py-10">
-          <img
-            src="/Uniquebrains-mascot.png"
-            alt=""
-            className="pointer-events-none absolute top-10 -right-8 hidden w-72 rotate-6 animate-drift transition-transform duration-500 motion-reduce:animate-none md:block lg:w-96 calm:w-48 calm:animate-none focus-mode:hidden"
-          />
-          <Link to="/" className={cn(TEXT_LINK, TAP, "relative mb-4 inline-flex")}>
-            <span aria-hidden="true">&larr;</span>&nbsp;Back to the main page
+          <Link to="/" className={cn(TAP, "group relative mb-4 inline-flex items-center gap-1.5 no-underline")}>
+            <span aria-hidden="true">&larr;</span>
+            <span className={cn(TEXT_LINK, "group-hover:decoration-4")}>Back to the main page</span>
           </Link>
-          <div className="relative max-w-3xl">
-            <h1 id="pro-hero" className={DISPLAY}>
-              Reach the families who need you
-            </h1>
-            <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground md:text-2xl">
-              UniqueBrains is a free, trusted space for neurodivergent people and their families.
-              Share your expertise in the way that suits you.
-            </p>
+          <div className="md:grid md:grid-cols-[1fr_240px] md:items-center md:gap-8 lg:grid-cols-[1fr_320px]">
+            <div className="relative max-w-3xl">
+              <h1 id="pro-hero" className={DISPLAY}>
+                Reach the families who need you
+              </h1>
+              <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground md:text-2xl">
+                UniqueBrains is a free, trusted space for neurodivergent people and their families.
+                Share your expertise in the way that suits you.
+              </p>
+            </div>
+            <img
+              src="/Uniquebrains-mascot.png"
+              alt=""
+              className="pointer-events-none hidden w-full rotate-6 animate-drift transition-transform duration-500 motion-reduce:animate-none md:block calm:w-48 calm:justify-self-end calm:animate-none focus-mode:hidden"
+            />
           </div>
 
           <ChoiceCardGrid

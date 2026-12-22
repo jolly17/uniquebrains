@@ -53,7 +53,7 @@ export default function ResourceCard({
       variant="panel"
       asChild
       className={cn(
-        "relative flex items-start gap-3 rounded-2xl p-4 transition-colors focus-within:bg-care sm:gap-4 sm:p-5 calm:transition-none",
+        "relative flex items-start gap-3 p-4 transition-colors focus-within:bg-care sm:gap-4 sm:p-5 calm:transition-none",
         isHovered && "bg-care",
       )}
     >
@@ -90,7 +90,7 @@ export default function ResourceCard({
                   aria-label={`Rating: ${resource.rating} out of 5 stars`}
                   className="font-bold"
                 >
-                  <Star className="inline size-4 fill-current text-amber-500" aria-hidden="true" />{" "}
+                  <Star className="inline size-4 fill-current text-primary" aria-hidden="true" />{" "}
                   {resource.rating}
                 </span>
                 <span aria-label={`${reviews} reviews`} className="text-muted-foreground">

@@ -85,14 +85,12 @@ export function ArticlePage({
         <div className="grid max-w-4xl gap-7 md:grid-cols-2">
           {more.map((a) => (
             <Card key={a.path} variant="panel" asChild className="flex items-start gap-4 p-6">
-              <Link to={a.path}>
+              <Link to={a.path} className="no-underline">
                 <Emoji icon={a.emoji} size={44} />
                 <span className="flex flex-col gap-1.5">
                   <strong className="text-xl">{a.title}</strong>
                   <span className="text-base text-muted-foreground">{a.description}</span>
-                  <span className="text-base font-bold underline underline-offset-4">
-                    Read article
-                  </span>
+                  <span className={cn(TEXT_LINK, "text-base")}>Read article</span>
                 </span>
               </Link>
             </Card>

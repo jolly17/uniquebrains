@@ -323,6 +323,7 @@ export async function getAllPublishedCourses(instructorId?: string) {
   return courses.map((course) => ({
     ...course,
     instructorName: instructorName(course.profiles),
+    instructorAvatar: (course.profiles?.avatar_url as string | null) ?? null,
     instructorVerified: !!course.profiles?.is_verified_professional,
     instructorTitle: (course.profiles?.professional_title as string | null) ?? null,
     currentEnrollment: counts.get(course.id) ?? 0,
@@ -396,6 +397,7 @@ export async function getCourseById(courseId: string) {
     meeting_link: meetingLink(course),
     paymentInstructions: (course.course_payment?.instructions as string | undefined) ?? "",
     instructorName: instructorName(course.profiles),
+    instructorAvatar: (course.profiles?.avatar_url as string | null) ?? null,
     instructorVerified: !!course.profiles?.is_verified_professional,
     instructorTitle: (course.profiles?.professional_title as string | null) ?? null,
     instructorBio: course.profiles?.bio || "",

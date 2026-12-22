@@ -106,7 +106,7 @@ export default function Courses() {
                 setParam("q", e.target.value);
                 trackSearch(e.target.value);
               }}
-              className="h-13 rounded-full border-2 bg-card pl-12 text-lg md:text-lg"
+              className="h-13 rounded-full border-2 border-edge bg-card pl-12 text-lg md:text-lg"
             />
           </div>
           <ToggleGroup

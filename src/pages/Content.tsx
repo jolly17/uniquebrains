@@ -44,7 +44,7 @@ export default function Content() {
               asChild
               className="flex flex-col gap-3.5 p-7 transition-transform hover:-translate-y-1 calm:hover:translate-y-0"
             >
-              <Link to={a.path}>
+              <Link to={a.path} className="no-underline">
                 <Emoji icon={a.emoji} size={48} />
                 <h2 className="text-3xl leading-tight font-bold tracking-tight">{a.title}</h2>
                 <p className="flex-1 text-lg text-muted-foreground">{a.description}</p>
