@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import LandingPage from "@/pages/LandingPage";
+import Professionals from "@/pages/Professionals";
 import { trackEvent } from "@/utils/analytics";
 
 const auth = vi.hoisted(() => ({ user: null as { id: string } | null }));
@@ -58,5 +59,41 @@ describe("landing page", () => {
       location: "hero",
       label: "Sign up free",
     });
+  });
+});
+
+describe("professionals page", () => {
+  beforeEach(() => {
+    auth.user = null;
+  });
+
+  const openPro = () =>
+    render(
+      <MemoryRouter>
+        <Professionals />
+      </MemoryRouter>,
+    );
+
+  it("renders three choice cards and verification callout", () => {
+    openPro();
+    expect(screen.getByRole("link", { name: /^Offer sessions\b/ })).toHaveAttribute("href", "/teach");
+    expect(screen.getByRole("link", { name: /^Engage\b/ })).toHaveAttribute("href", "/community");
+    expect(screen.getByRole("link", { name: /^Claim a care page\b/ })).toHaveAttribute("href", "/care");
+    expect(screen.getByRole("link", { name: "Read how verification works" })).toHaveAttribute(
+      "href",
+      "/verification",
+    );
+  });
+
+  it("hides Join free CTA when logged in", () => {
+    openPro();
+    expect(screen.getByRole("link", { name: /Join free/ })).toHaveAttribute(
+      "href",
+      "/register?next=%2Fprofessionals",
+    );
+    auth.user = { id: "1" };
+    document.body.innerHTML = "";
+    openPro();
+    expect(screen.queryByRole("link", { name: /Join free/ })).not.toBeInTheDocument();
   });
 });

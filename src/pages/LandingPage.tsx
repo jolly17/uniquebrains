@@ -11,6 +11,7 @@ import { usePublishedCourses } from "@/apis/courses";
 import CourseCard from "@/components/CourseCard";
 import Emoji, { FloatingEmoji } from "@/components/Emoji";
 import { PREVIEWS } from "@/components/HomePreviews";
+import { CalloutBand, ChoiceCardGrid, type ChoiceCard } from "@/components/page";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,6 +23,15 @@ import { cn } from "cn";
 
 // the three choices. everything else (content, benefits) is in the footer
 const CHOICES = SECTIONS.filter((s) => s.home);
+const CHOICE_CARDS: ChoiceCard[] = CHOICES.map((s) => ({
+  id: s.id,
+  icon: s.emoji,
+  headline: s.home!.headline,
+  blurb: s.home!.blurb,
+  action: s.home!.action,
+  to: s.path,
+  field: s.field,
+}));
 
 export default function LandingPage() {
   const { user } = useAuth();
@@ -47,7 +57,7 @@ export default function LandingPage() {
             className="pointer-events-none absolute top-10 -right-8 hidden w-72 rotate-6 animate-drift transition-transform duration-500 motion-reduce:animate-none md:block lg:w-96 calm:w-48 calm:animate-none focus-mode:hidden"
           />
           <div className="relative max-w-3xl">
-            <h1 id="home-title" className={cn(DISPLAY, "hyphens-none max-sm:text-4xl")}>
+            <h1 id="home-title" className={DISPLAY}>
               Where the neurodiverse community connects and thrives
             </h1>
             {!user && (
@@ -62,76 +72,34 @@ export default function LandingPage() {
                 </Link>
               </Button>
             )}
-            <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground hyphens-none md:text-2xl">
+            <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground md:text-2xl">
               A platform built for neurodivergent individuals and their families. Learn, connect,
               share, and find the care you need, all in one place.
             </p>
           </div>
 
-          <h2 className="relative mt-14 mb-5 text-3xl font-bold tracking-tight">
-            What would you like to do today?
-          </h2>
-          <ul className="relative m-0 grid list-none gap-5 p-0 md:grid-cols-3">
-            {CHOICES.map((s) => (
-              <li key={s.id}>
-                {/* data-slot opts out of the global link underline, so only the action line is underlined */}
-                <Link
-                  to={s.path}
-                  data-slot="choice"
-                  onClick={() =>
-                    trackEvent("cta_click", { location: "hero", label: s.home!.headline })
-                  }
-                  className={cn(
-                    "group flex h-full flex-col gap-2 rounded-2xl border-2 border-edge p-6 text-foreground transition-transform hover:-translate-y-1 md:p-7 calm:hover:translate-y-0",
-                    s.field,
-                  )}
-                >
-                  <Emoji icon={s.emoji} size={64} className="focus-mode:hidden" />
-                  <strong className="mt-2 text-3xl leading-tight font-extrabold md:text-4xl">
-                    {s.home!.headline}
-                  </strong>{" "}
-                  <span className="grow text-lg leading-relaxed">{s.home!.blurb}</span>{" "}
-                  <span className="mt-3 font-bold underline decoration-2 underline-offset-4 group-hover:decoration-4">
-                    {s.home!.action} <span aria-hidden="true">&rarr;</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <ChoiceCardGrid
+            heading="What would you like to do today?"
+            choices={CHOICE_CARDS}
+            onSelect={(c) => trackEvent("cta_click", { location: "hero", label: c.headline })}
+          />
         </div>
       </section>
 
-      <section
-        aria-labelledby="pro-title"
-        className="bg-primary text-primary-foreground transition-colors duration-500 calm:bg-muted calm:text-foreground"
+      <CalloutBand
+        id="pro-title"
+        eyebrow="For professionals"
+        title="Are you a therapist, teacher or care provider?"
+        cta={{
+          label: "I'm a professional",
+          to: "/professionals",
+          onClick: () =>
+            trackEvent("cta_click", { location: "band", label: "I'm a professional" }),
+        }}
       >
-        <div className="mx-auto flex max-w-page flex-col gap-6 px-6 py-10 md:flex-row md:items-center md:justify-between md:gap-12 md:px-12 md:py-14">
-          <div className="max-w-2xl">
-            <p className="m-0 text-sm font-extrabold tracking-widest uppercase">For professionals</p>
-            <h2 id="pro-title" className="mt-1 text-3xl leading-tight font-bold text-balance md:text-4xl">
-              Are you a therapist, teacher or care provider?
-            </h2>
-            <p className="mt-3 text-lg leading-relaxed">
-              Teach sessions, answer questions as a verified professional, and manage your own care
-              listing.
-            </p>
-          </div>
-          <Button
-            asChild
-            size="pill"
-            className="bg-join text-foreground hover:bg-join/90 max-md:w-full"
-          >
-            <Link
-              to="/professionals"
-              onClick={() =>
-                trackEvent("cta_click", { location: "band", label: "I'm a professional" })
-              }
-            >
-              I&apos;m a professional <span aria-hidden="true">&rarr;</span>
-            </Link>
-          </Button>
-        </div>
-      </section>
+        Teach sessions, answer questions as a verified professional, and manage your own care
+        listing.
+      </CalloutBand>
 
       {CHOICES.map((s, i) => {
         const right = i % 2 === 0;

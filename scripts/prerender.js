@@ -22,7 +22,7 @@ const TYPES = {
 
 const staticRoutes = [
   '/', '/courses', '/content', '/content/neurodiversity', '/content/sensory-differences',
-  '/content/hygiene-guide', '/community', '/care', '/privacy-policy', '/terms-of-service', '/verification', '/teach',
+  '/content/hygiene-guide', '/community', '/care', '/privacy-policy', '/terms-of-service', '/professionals', '/verification', '/teach',
   ...milestones.map((m) => `/care/${m.id}`),
 ];
 
