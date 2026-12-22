@@ -199,7 +199,7 @@ export default function InstructorDashboard() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="pill">
-            <Link to="/care">Add a care listing</Link>
+            <Link to="/professional/apply">Add a care listing</Link>
           </Button>
           <Button asChild size="pill">
             <Link to="/teach/create-course">Create new course</Link>
@@ -214,7 +214,7 @@ export default function InstructorDashboard() {
             soon.
           </p>
           <Button asChild size="sm" variant="outline">
-            <Link to="/profile?section=instructor">Update credential</Link>
+            <Link to="/profile">Update credential</Link>
           </Button>
         </Alert>
       )}
@@ -229,7 +229,7 @@ export default function InstructorDashboard() {
             </p>
           </div>
           <Button asChild size="pill">
-            <Link to="/profile?section=instructor">Complete profile</Link>
+            <Link to="/profile">Complete profile</Link>
           </Button>
         </div>
       )}
@@ -286,7 +286,7 @@ export default function InstructorDashboard() {
             {listings.length === 0 && requests.length === 0 ? (
               <DashboardEmpty
                 text="You don't have any care listings yet."
-                to="/care"
+                to="/professional/apply"
                 label="Add a care listing"
               />
             ) : (

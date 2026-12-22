@@ -11,18 +11,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAuth } from "@/context/AuthContext";
 import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
 import { Card } from "@/components/ui/card";
 import { cn } from "cn";
 
 export default function CareTimeline() {
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const country = params.get("country") ?? COUNTRIES[0].code;
   // the stop the road is filled up to, follows hover, focus, and tap
   const [here, setHere] = useState(0);
 
-  const progress = (90 + here * 230) / (90 + (MILESTONES.length - 1) * 230);
+  const progress = (FIRST + here * STEP) / (FIRST + (MILESTONES.length - 1) * STEP);
 
   return (
     <>
@@ -42,9 +44,20 @@ export default function CareTimeline() {
           variant="panel"
           className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4 p-4 sm:gap-5 sm:p-5"
         >
-          <p className="max-w-md text-lg font-bold">
-            Pick the stage you're at. We'll show services near you.
-          </p>
+          <div>
+            <p className="max-w-md text-lg font-bold">
+              Pick the stage you're at. We'll show services near you.
+            </p>
+            {user && (
+              <Link
+                to="/courses/my-courses?tab=saved"
+                className={cn(TEXT_LINK, "mt-2 inline-flex items-center gap-1.5 text-sm")}
+              >
+                <Bookmark className="size-4" aria-hidden="true" />
+                <span>View saved providers</span>
+              </Link>
+            )}
+          </div>
           <label className="flex flex-col gap-1 text-base font-bold">
             Country
             <Select
@@ -146,7 +159,7 @@ export default function CareTimeline() {
                       to={`${m.path}?country=${country}`}
                       aria-label={`Find ${m.noun} services: ${m.title}, stage ${m.order} of ${MILESTONES.length}`}
                       onFocus={() => setHere(i)}
-                      className="flex w-full flex-col items-start gap-3 sm:flex-row sm:gap-4"
+                      className="flex w-full flex-col items-start gap-3 no-underline after:absolute after:inset-0 after:content-[''] sm:flex-row sm:gap-4"
                     >
                       <span className="shrink-0 rounded-2xl bg-care/45 p-2.5">
                         <Emoji icon={m.icon} />
@@ -159,7 +172,7 @@ export default function CareTimeline() {
                         </span>
                       </span>
                     </Link>
-                    <div className="sm:pl-16">
+                    <div className="relative z-10 sm:pl-16">
                       {on ? (
                         <span className="inline-flex items-center text-base font-bold">
                           You are here

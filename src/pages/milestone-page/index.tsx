@@ -151,7 +151,7 @@ export default function MilestonePage() {
                 }
                 placeholder="Search resources by name, description, or tags..."
                 aria-label="Search resources"
-                className="h-auto rounded-full border-2 border-border bg-card px-5 py-2.5 text-base md:text-base"
+                className="h-auto rounded-full border-2 border-edge bg-card px-5 py-2.5 text-base md:text-base"
               />
             </div>
             <ToggleGroup

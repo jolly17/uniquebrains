@@ -5,6 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { useSubmitReview } from "@/apis/care";
 import { useFullName } from "@/apis/profile";
+import { authorName } from "@/components/community/format";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -56,7 +57,7 @@ function Shell({
 }
 
 export default function ReviewModal({ isOpen, onClose, resourceId, resourceName }: Props) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const form = useForm<ResourceReviewValues>({
     resolver: zodResolver(resourceReviewSchema),
     defaultValues: EMPTY,
@@ -96,7 +97,11 @@ export default function ReviewModal({ isOpen, onClose, resourceId, resourceName 
       {
         resource_id: resourceId,
         user_id: user.id,
-        reviewer_name: values.isAnonymous ? "Anonymous" : reviewerName.trim(),
+        reviewer_name: values.isAnonymous
+          ? "Anonymous"
+          : profile
+            ? authorName(false, profile)
+            : reviewerName.trim(),
         rating: values.rating,
         review_text: values.reviewText.trim(),
       },

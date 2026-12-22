@@ -112,7 +112,7 @@
   :root {
     color-scheme: light;
     --radius: 1rem;
-    --site-header-clearance: 8rem;
+    --site-header-clearance: 5rem;
     --background: #ffffff;
     --foreground: #12332b;
     --card: #ffffff;

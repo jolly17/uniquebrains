@@ -76,7 +76,7 @@ export function EnrollSidebar({
             <Button asChild size="pill">
               <Link to={`/teach/course/${courseId}/manage`}>Manage course</Link>
             </Button>
-            <Button type="button" variant="link" onClick={onArchive}>
+            <Button type="button" variant="text" onClick={onArchive}>
               {course.status === "archived" ? "Restore course" : "Archive course"}
             </Button>
           </div>
@@ -134,7 +134,7 @@ export function EnrollSidebar({
               <Button asChild size="pill">
                 <Link to="/courses/my-courses">View my courses</Link>
               </Button>
-              <Button type="button" variant="link" onClick={onDismissSuccess}>
+              <Button type="button" variant="text" onClick={onDismissSuccess}>
                 Continue browsing
               </Button>
             </div>

@@ -51,7 +51,7 @@ export default function CourseCard({
         className,
       )}
     >
-      <Link to={`/courses/${course.id}`}>
+      <Link to={`/courses/${course.id}`} className="no-underline">
         <div
           className={cn(
             "relative grid h-32 place-items-center border-b-2 border-edge",

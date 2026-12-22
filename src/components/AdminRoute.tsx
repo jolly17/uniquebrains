@@ -7,7 +7,7 @@ export default function AdminRoute({ children }: { children: ReactNode }) {
   const { user, profile, loading } = useAuth();
 
   if (loading) return null;
-  if (!user) return <Navigate to="/auth" replace />;
+  if (!user) return <Navigate to="/login" replace />;
   if (profile?.role !== "admin") {
     // the home page picks this up and shows it
     sessionStorage.setItem(

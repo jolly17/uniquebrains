@@ -91,7 +91,7 @@ export default function ResourceCard({
                   aria-label={`Rating: ${resource.rating} out of 5 stars`}
                   className="font-bold"
                 >
-                  <Star className="inline size-4 fill-current text-amber-500" aria-hidden="true" />{" "}
+                  <Star className="inline size-4 fill-current text-primary" aria-hidden="true" />{" "}
                   {resource.rating}
                 </span>
                 <span aria-label={`${reviews} reviews`} className="text-muted-foreground">

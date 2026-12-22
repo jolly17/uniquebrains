@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
 export const BASE_URL = "https://uniquebrains.org";
-const DEFAULT_IMAGE = `${BASE_URL}/og-image.png?v=20261211`;
+const DEFAULT_IMAGE = `${BASE_URL}/og-image.png?v=20261222`;
 
 type Props = {
   title?: string;

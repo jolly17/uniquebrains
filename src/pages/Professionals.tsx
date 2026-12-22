@@ -35,9 +35,9 @@ const CHOICES: ChoiceCard[] = [
     id: "claim",
     icon: pushpin,
     headline: "Claim a care page",
-    blurb: "Find your listing in the care directory, claim it, and keep your details up to date.",
-    action: "Find my listing",
-    to: "/care",
+    blurb: "Claim your existing care listing or create a new one, and keep your details up to date.",
+    action: "Claim your listing",
+    to: "/professional/apply",
     field: "bg-care",
   },
 ];

@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
 
 import { type Resource } from "../types";
-import { Section } from "./section";
 
 export function LocationSection({
   resource,
@@ -11,7 +10,8 @@ export function LocationSection({
   coords: { lat: number; lng: number };
 }) {
   return (
-    <Section title="Location">
+    <section>
+      <h2 className="mb-4 text-xl font-bold">Location</h2>
       {!!resource.radius_m && (
         <p className="mb-3 text-base">
           The exact spot isn't known, so this map shows the general area.
@@ -25,7 +25,7 @@ export function LocationSection({
           scrolling="no"
           src={`https://www.openstreetmap.org/export/embed.html?bbox=${coords.lng - 0.01},${coords.lat - 0.01},${coords.lng + 0.01},${coords.lat + 0.01}&layer=mapnik${resource.radius_m ? "" : `&marker=${coords.lat},${coords.lng}`}`}
           title="Resource location map"
-          className="border-0 max-sm:pointer-events-none"
+          className="rounded-2xl border-0 max-sm:pointer-events-none"
         />
       </div>
       <Button asChild variant="link" className="mt-3 h-auto p-0 pointer-coarse:min-h-11">
@@ -41,6 +41,6 @@ export function LocationSection({
           Open map and get directions
         </a>
       </Button>
-    </Section>
+    </section>
   );
 }

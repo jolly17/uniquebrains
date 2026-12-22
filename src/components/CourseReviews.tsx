@@ -5,7 +5,8 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { useCourseReviews, useSaveReview } from "@/apis/courses";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AuthorAvatar } from "@/components/community/AuthorAvatar";
+import { authorName } from "@/components/community/format";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -181,24 +182,14 @@ export default function CourseReviews({ courseId, isEnrolled }: Props) {
       ) : (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {reviews.map((r) => {
-            const name = `${r.profiles?.first_name ?? ""} ${r.profiles?.last_name ?? ""}`.trim();
+            const name = authorName(false, r.profiles);
             return (
               <Card key={r.id} variant="panel" asChild className="flex flex-col gap-3 p-5">
                 <article>
                   <div className="flex items-center gap-3">
-                    <Avatar className="size-10 border-2 border-edge">
-                      <AvatarImage src={r.profiles?.avatar_url ?? undefined} alt="" />
-                      <AvatarFallback className="bg-courses font-bold">
-                        {name
-                          ? name
-                              .split(" ")
-                              .map((w) => w[0])
-                              .join("")
-                          : "D"}
-                      </AvatarFallback>
-                    </Avatar>
+                    <AuthorAvatar profile={r.profiles} />
                     <div className="flex flex-1 flex-col">
-                      <strong className="text-lg leading-tight">{name || "Deleted member"}</strong>
+                      <strong className="text-lg leading-tight">{name}</strong>
                       <span className="text-sm text-muted-foreground">
                         {new Date(r.created_at).toLocaleDateString("en-US", {
                           year: "numeric",

@@ -103,7 +103,7 @@ export default function StudentCourseView() {
 
   return (
     <PageContainer>
-      <BackButton to="/my-courses" label="Back to my courses" />
+      <BackButton to="/courses/my-courses" label="Back to my courses" />
       <div className="mb-6">
         <PageTitle>{course.title}</PageTitle>
         <PageDescription className="mt-1">with {course.instructorName}</PageDescription>

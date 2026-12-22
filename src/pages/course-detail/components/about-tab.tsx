@@ -2,10 +2,11 @@ import { Link } from "react-router-dom";
 
 import { useCardsOf } from "@/apis/professional";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { TabsContent } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
-import { HEADING } from "@/lib/styles";
+import { HEADING, TEXT_LINK } from "@/lib/styles";
+import { cn } from "cn";
 
 import { type Course } from "../types";
 import { scheduleFacts } from "../utils";
@@ -27,8 +28,9 @@ export function AboutTab({ course }: { course: Course }) {
       </div>
 
       <Card variant="panel" asChild className="flex max-w-lg items-center gap-4 p-5">
-        <Link to={`/instructor/${course.instructor_id}`}>
+        <Link to={`/instructor/${course.instructor_id}`} className="no-underline">
           <Avatar className="size-12 border-2 border-edge">
+            <AvatarImage src={course.instructorAvatar ?? undefined} alt="" />
             <AvatarFallback className="bg-courses font-bold">{initials}</AvatarFallback>
           </Avatar>
           <span className="flex flex-col">
@@ -46,7 +48,7 @@ export function AboutTab({ course }: { course: Course }) {
       {card && (
         <Link
           to={`/care/${card.milestone}/${card.id}`}
-          className="-mt-4 max-w-lg text-base font-bold underline underline-offset-4"
+          className={cn(TEXT_LINK, "-mt-4 max-w-lg text-base")}
         >
           See their care listing: {card.name}
         </Link>

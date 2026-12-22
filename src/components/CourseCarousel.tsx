@@ -29,7 +29,7 @@ export default function CourseCarousel({ courses }: { courses: CourseSummary[] }
       )}
       <div
         ref={track}
-        className="-mx-4 flex [scrollbar-width:none] snap-x gap-4 overflow-x-auto scroll-smooth px-4 py-4 sm:mx-0 sm:gap-6 sm:px-0 [&::-webkit-scrollbar]:hidden"
+        className="-mx-4 flex [scrollbar-width:none] snap-x gap-4 overflow-x-auto scroll-smooth px-4 py-4 sm:-mx-2 sm:gap-6 sm:px-2 [&::-webkit-scrollbar]:hidden"
       >
         {courses.map((c) => (
           <div

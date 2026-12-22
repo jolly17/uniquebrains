@@ -94,7 +94,9 @@ export const useCourseReviews = (courseId: string) =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("reviews")
-        .select("*, profiles:student_id (id, first_name, last_name, avatar_url)")
+        .select(
+          "*, profiles:student_id (id, first_name, last_name, avatar_url, is_verified_professional, community_handle, avatar_key, identity_mode, public_name, public_photo_url)",
+        )
         .eq("course_id", courseId)
         .eq("is_published", true)
         .order("created_at", { ascending: false });

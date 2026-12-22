@@ -188,7 +188,7 @@ export default function CreateCourse() {
             <Button type="button" variant="outline" onClick={() => navigate("/teach/dashboard")}>
               Later
             </Button>
-            <Button type="button" onClick={() => navigate("/profile?section=instructor")}>
+            <Button type="button" onClick={() => navigate("/profile")}>
               Complete profile
             </Button>
           </DialogFooter>

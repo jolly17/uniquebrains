@@ -78,7 +78,7 @@ describe("professionals page", () => {
     openPro();
     expect(screen.getByRole("link", { name: /^Offer sessions\b/ })).toHaveAttribute("href", "/teach");
     expect(screen.getByRole("link", { name: /^Engage\b/ })).toHaveAttribute("href", "/community");
-    expect(screen.getByRole("link", { name: /^Claim a care page\b/ })).toHaveAttribute("href", "/care");
+    expect(screen.getByRole("link", { name: /^Claim a care page\b/ })).toHaveAttribute("href", "/professional/apply");
     expect(screen.getByRole("link", { name: "Read how verification works" })).toHaveAttribute(
       "href",
       "/verification",
