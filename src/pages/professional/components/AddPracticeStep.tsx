@@ -101,6 +101,12 @@ export function AddPracticeStep({
         }
         form.setValue("lat", coords.lat, { shouldValidate: true });
         form.setValue("lng", coords.lng, { shouldValidate: true });
+      } catch {
+        form.setError("address", {
+          type: "manual",
+          message: "Could not locate this address right now. Please try again.",
+        });
+        return;
       } finally {
         setGeocoding(false);
       }

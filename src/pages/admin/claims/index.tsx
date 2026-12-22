@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import {
   useAdminBanner,
@@ -11,7 +11,12 @@ import {
   useReverifyClaim,
   useRevokeClaim,
 } from "@/apis/admin";
-import { useAdminRequests, useApproveRequest, useRejectRequest } from "@/apis/professional";
+import {
+  useAdminRequests,
+  useApproveRequest,
+  useRejectRequest,
+  useRemoveMember,
+} from "@/apis/professional";
 import { ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { FormField } from "@/components/common/FormField";
@@ -21,7 +26,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
   getProofLink,
-  removeMember,
   type AdminCredential,
   type CareRequest,
   type Claim,
@@ -82,14 +86,6 @@ export default function AdminClaims() {
   const reverifyClaim = useReverifyClaim();
   const approveRequest = useApproveRequest();
   const rejectRequest = useRejectRequest();
-  const removeAutoJoin = useMutation({
-    mutationFn: ({ resourceId, userId }: { resourceId: string; userId: string }) =>
-      removeMember(resourceId, userId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin", "care-requests"] });
-      qc.invalidateQueries({ queryKey: ["care", "members"] });
-    },
-  });
 
   const { error, success, setError, flash, dismiss } = useAdminBanner(
     requestsError || claimsError,
@@ -98,6 +94,7 @@ export default function AdminClaims() {
   const [claimAction, setClaimAction] = useState<ClaimAction | null>(null);
   const [requestAction, setRequestAction] = useState<RequestAction | null>(null);
   const [removeJoin, setRemoveJoin] = useState<CareRequest | null>(null);
+  const removeAutoJoin = useRemoveMember(removeJoin?.resource_id ?? "");
   const [why, setWhy] = useState("");
   const [expiry, setExpiry] = useState("");
   const [tab, setTab] = useState<"requests" | "auto-joins" | "disputes" | "claims" | "due">(
@@ -306,9 +303,8 @@ export default function AdminClaims() {
           onConfirm={async () => {
             if (!removeJoin.resource_id) return;
             try {
-              await removeAutoJoin.mutateAsync({
-                resourceId: removeJoin.resource_id,
-                userId: removeJoin.user_id,
+              await removeAutoJoin.mutateAsync(removeJoin.user_id, {
+                onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "care-requests"] }),
               });
               flash("Removed from team.");
             } catch (e) {

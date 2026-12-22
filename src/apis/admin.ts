@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -68,6 +68,13 @@ export function useAdminBanner(loadError: unknown, loadMessage: string) {
   const [actionError, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [hidden, setHidden] = useState<unknown>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   return {
     error: actionError || (loadError && loadError !== hidden ? loadMessage : ""),
@@ -75,9 +82,10 @@ export function useAdminBanner(loadError: unknown, loadMessage: string) {
     setError,
     setSuccess,
     flash: (msg: string) => {
+      if (timerRef.current) clearTimeout(timerRef.current);
       setSuccess(msg);
       setError("");
-      setTimeout(() => setSuccess(""), 3000);
+      timerRef.current = setTimeout(() => setSuccess(""), 3000);
     },
     dismiss: () => {
       setError("");
@@ -207,7 +215,7 @@ export const useRevokeClaim = () =>
 
 export const useAdminDisputes = () => useAdminRead("disputes", getDisputes);
 
-export const useResolveDispute = () => useAdminWrite(resolveDispute);
+export const useResolveDispute = () => useAdminWrite(resolveDispute, "care");
 
 export const useAdminCardEdits = () => useAdminRead("card-edits", getCardEdits);
 

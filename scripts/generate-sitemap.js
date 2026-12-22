@@ -72,17 +72,55 @@ async function fetchCourses() {
 }
 
 async function fetchInstructors() {
-  const { data, error } = await supabase
-    .from('courses')
-    .select('instructor_id, updated_at')
-    .eq('status', 'published')
-    .eq('is_published', true)
-    .order('updated_at', { ascending: false })
-  if (error) throw error
-  // newest course first, so the first row per teacher is their latest update
+  const [coursesRes, prosRes] = await Promise.all([
+    supabase
+      .from('courses')
+      .select('instructor_id, updated_at')
+      .eq('status', 'published')
+      .eq('is_published', true)
+      .order('updated_at', { ascending: false }),
+    supabase
+      .from('profiles')
+      .select('id, updated_at')
+      .eq('is_verified_professional', true)
+      .order('updated_at', { ascending: false }),
+  ])
+  if (coursesRes.error) throw coursesRes.error
+  if (prosRes.error) throw prosRes.error
+
+  // keep each instructor or verified professional once with their newest update
   const teachers = new Map()
-  for (const c of data || []) if (!teachers.has(c.instructor_id)) teachers.set(c.instructor_id, c.updated_at)
+  const add = (id, updatedAt) => {
+    if (!id) return
+    const prev = teachers.get(id)
+    if (!teachers.has(id) || (updatedAt && (!prev || new Date(updatedAt) > new Date(prev)))) {
+      teachers.set(id, updatedAt)
+    }
+  }
+  for (const c of coursesRes.data || []) add(c.instructor_id, c.updated_at)
+  for (const p of prosRes.data || []) add(p.id, p.updated_at)
   return [...teachers].map(([id, updated_at]) => ({ id, updated_at }))
+}
+
+const CARE_PAGE_SIZE = 1000
+const MAX_CARE_RESOURCES = 5000
+
+async function fetchCareResources() {
+  const rows = []
+  for (let from = 0; from < MAX_CARE_RESOURCES; from += CARE_PAGE_SIZE) {
+    const to = Math.min(from + CARE_PAGE_SIZE, MAX_CARE_RESOURCES) - 1
+    const { data, error } = await supabase
+      .from('care_resources')
+      .select('id, milestone, updated_at')
+      .eq('status', 'published')
+      .order('updated_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to)
+    if (error) throw error
+    rows.push(...(data || []))
+    if ((data?.length || 0) < CARE_PAGE_SIZE) break
+  }
+  return rows
 }
 
 async function fetchTopics() {
@@ -151,6 +189,17 @@ async function generateSitemap() {
     if (topicSlug) {
       const lastmod = question.updated_at ? formatDate(new Date(question.updated_at)) : today
       urls.push(generateUrlEntry(`/community/${topicSlug}/question/${question.id}`, lastmod, 'weekly', '0.6'))
+    }
+  })
+
+  // Fetch and add care resources
+  console.log('🏥 Fetching care resources...')
+  const careResources = await fetchCareResources()
+  console.log(`   Found ${careResources.length} care resources`)
+  careResources.forEach(resource => {
+    if (resource.milestone && resource.id) {
+      const lastmod = resource.updated_at ? formatDate(new Date(resource.updated_at)) : today
+      urls.push(generateUrlEntry(`/care/${resource.milestone}/${resource.id}`, lastmod, 'weekly', '0.7'))
     }
   })
 

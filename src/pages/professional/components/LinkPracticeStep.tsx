@@ -85,13 +85,17 @@ export function LinkPracticeStep({
       .filter(Boolean)
       .join(" | ");
 
-    await submitRequest.mutateAsync({
-      userId,
-      resourceId: selectedResource?.id ?? null,
-      kind: mode,
-      practice: mode === "create" ? newPractice ?? undefined : undefined,
-      message: fullMessage || undefined,
-    });
+    try {
+      await submitRequest.mutateAsync({
+        userId,
+        resourceId: selectedResource?.id ?? null,
+        kind: mode,
+        practice: mode === "create" ? newPractice ?? undefined : undefined,
+        message: fullMessage || undefined,
+      });
+    } catch {
+      return;
+    }
 
     let emailSent = false;
     if (canSendDomainLink && selectedResource?.id) {

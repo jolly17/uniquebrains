@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { AuthError, AuthField, AuthNote, AuthShell } from "@/components/AuthShell";
+import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { resetPassword } from "@/lib/auth";
@@ -37,7 +38,9 @@ export default function ForgotPassword() {
 
   if (sentTo) {
     return (
-      <AuthShell title="Check your email" switchTo={back}>
+      <>
+        <SEO noindex />
+        <AuthShell title="Check your email" switchTo={back}>
         <AuthNote>
           We've sent a password reset link to <strong>{sentTo}</strong>. Click the link in the email
           to reset your password. The link will expire in 1 hour. If you don't see the email, check
@@ -55,12 +58,15 @@ export default function ForgotPassword() {
           Send another link
         </Button>
       </AuthShell>
+      </>
     );
   }
 
   return (
-    <AuthShell
-      title="Forgot password?"
+    <>
+      <SEO noindex />
+      <AuthShell
+        title="Forgot password?"
       subtitle="No worries! Enter your email address and we'll send you a link to reset your password."
       switchTo={back}
     >
@@ -84,5 +90,6 @@ export default function ForgotPassword() {
         </form>
       </Form>
     </AuthShell>
+    </>
   );
 }

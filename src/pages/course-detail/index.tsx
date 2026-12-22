@@ -19,6 +19,7 @@ import ErrorState from "@/components/ErrorState";
 import { PageField } from "@/components/page/PageField";
 import PageErrorBoundary from "@/components/PageErrorBoundary";
 import SaveButton from "@/components/SaveButton";
+import SEO from "@/components/SEO";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -40,6 +41,22 @@ import { GatedTabs } from "./components/gated-tabs";
 import { WaitlistButton } from "./components/waitlist-button";
 import { TABS } from "./constants";
 import { type Course } from "./types";
+
+function courseJsonLd(course: Course) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: course.title,
+    ...(course.description && { description: course.description }),
+    url: `https://uniquebrains.org/courses/${course.id}`,
+    provider: {
+      "@type": "Organization",
+      name: "UniqueBrains",
+      sameAs: "https://uniquebrains.org",
+    },
+    isAccessibleForFree: !course.price || course.price === 0,
+  };
+}
 
 function CourseDetailContent() {
   const { courseId = "" } = useParams();
@@ -162,6 +179,11 @@ function CourseDetailContent() {
 
   return (
     <>
+      <SEO
+        title={`${course.title} | UniqueBrains`}
+        description={course.description?.slice(0, 160) || "Join this course on UniqueBrains"}
+        jsonLd={courseJsonLd(course)}
+      />
       {confirming === "unenroll" && (
         <ConfirmDialog
           title={pending ? "Cancel your request?" : "Leave this course?"}

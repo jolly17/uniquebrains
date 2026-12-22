@@ -4,7 +4,8 @@ import { db, esc, fullName, handle, HttpError, json, requireUser, sendEmail } fr
 async function removeUserFolder(bucket: string, userId: string, extraPaths: string[] = []) {
   const paths = new Set(extraPaths.filter((p) => p && !/^https?:\/\//i.test(p)))
   try {
-    const { data: files } = await db.storage.from(bucket).list(userId)
+    const { data: files, error: listErr } = await db.storage.from(bucket).list(userId)
+    if (listErr) console.error(`Failed to list storage bucket ${bucket} for ${userId}:`, listErr)
     for (const file of files ?? []) {
       if (file.name) paths.add(`${userId}/${file.name}`)
     }
@@ -13,7 +14,8 @@ async function removeUserFolder(bucket: string, userId: string, extraPaths: stri
   }
   if (!paths.size) return
   try {
-    await db.storage.from(bucket).remove([...paths])
+    const { error: removeErr } = await db.storage.from(bucket).remove([...paths])
+    if (removeErr) console.error(`Failed to remove storage files from ${bucket} for ${userId}:`, removeErr)
   } catch (err) {
     console.error(`Failed to remove storage files from ${bucket} for ${userId}:`, err)
   }
@@ -42,6 +44,7 @@ serve(handle(async (req) => {
   await Promise.all([
     removeUserFolder('claim-proofs', userId, proofPaths),
     removeUserFolder('profiles', userId, profile?.avatar_url ? [profile.avatar_url] : []),
+    removeUserFolder('public-identity-photos', userId),
   ])
 
   // Delete the auth user last

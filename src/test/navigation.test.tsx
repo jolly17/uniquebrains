@@ -9,9 +9,9 @@ vi.mock("@/lib/consent", () => ({ showCookieSettings: vi.fn() }));
 describe("navigation", () => {
   it("keeps only the three home choices in the header list", () => {
     expect(SECTIONS.filter((s) => s.home).map((s) => s.id)).toEqual([
-      "courses",
       "community",
       "care",
+      "courses",
     ]);
   });
 

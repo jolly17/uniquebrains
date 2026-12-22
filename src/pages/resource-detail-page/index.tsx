@@ -29,6 +29,42 @@ import { ShareResource } from "./components/share-resource";
 import { PAGE } from "./constants";
 import { type Resource, type Review } from "./types";
 
+function resourceJsonLd(resource: Resource, milestone: string) {
+  const hasAddress = !!(
+    resource.address ||
+    resource.city ||
+    resource.state ||
+    resource.zip_code ||
+    resource.country
+  );
+  return {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: resource.name,
+    ...(resource.description && { description: resource.description }),
+    url: `https://uniquebrains.org/care/${milestone}/${resource.id}`,
+    ...(resource.phone && { telephone: resource.phone }),
+    ...(hasAddress && {
+      address: {
+        "@type": "PostalAddress",
+        ...(resource.address && { streetAddress: resource.address }),
+        ...(resource.city && { addressLocality: resource.city }),
+        ...(resource.state && { addressRegion: resource.state }),
+        ...(resource.zip_code && { postalCode: resource.zip_code }),
+        ...(resource.country && { addressCountry: resource.country }),
+      },
+    }),
+    ...((resource.review_count ?? 0) > 0 &&
+      resource.rating && {
+        aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: resource.rating,
+          reviewCount: resource.review_count,
+        },
+      }),
+  };
+}
+
 export default function ResourceDetailPage() {
   const { milestone = "", resourceId = "" } = useParams();
   const [params] = useSearchParams();
@@ -74,6 +110,7 @@ export default function ResourceDetailPage() {
           resource.description?.slice(0, 160) ||
           `Reviews and contact details for ${resource.name}, a care resource for neurodivergent individuals and families.`
         }
+        jsonLd={resourceJsonLd(resource, milestone)}
       />
       <PageField
         sectionId="care"

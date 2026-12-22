@@ -17,6 +17,8 @@ async function sha256Hex(value: string): Promise<string> {
 }
 
 serve(handle(async (req) => {
+  if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
+
   const userId = await requireUser(req)
   const body = await req.json().catch(() => ({}))
   const requestId = typeof body?.requestId === 'string' ? body.requestId.trim() : ''

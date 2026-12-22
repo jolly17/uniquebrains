@@ -14,8 +14,9 @@ import {
   useVote,
 } from "@/apis/community";
 import { useIsMine } from "@/apis/myPosts";
+import { authorName } from "@/components/community/format";
 import { buildTree, type Answer, type ReplySort } from "@/components/community/replies";
-import SEO from "@/components/SEO";
+import SEO, { BASE_URL } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
@@ -32,12 +33,27 @@ const describe = (title: string, topic?: string) =>
   `${title}${topic ? ` Answers and advice from the ${topic} community` : " Answers and advice from the community"} on UniqueBrains.`;
 
 // QAPage structured data for Google's Q&A rich result, only valid when there is an answer
-function qaPage(q: { title: string; vote_count?: number; created_at: string }, list: Answer[]) {
+function qaPage(
+  q: {
+    title: string;
+    vote_count?: number;
+    created_at: string;
+    is_anonymous?: boolean;
+    profiles?: { first_name?: string; last_name?: string } | null;
+  },
+  list: Answer[],
+  url: string,
+) {
   const answer = (a: Answer) => ({
     "@type": "Answer",
     text: a.content,
+    url: `${url}#reply-${a.id}`,
     dateCreated: a.created_at,
     upvoteCount: a.vote_count ?? 0,
+    author: {
+      "@type": "Person",
+      name: authorName(a.is_anonymous, a.profiles),
+    },
   });
   const best = list.find((a) => a.is_best_answer);
   const rest = list.filter((a) => a !== best);
@@ -51,6 +67,10 @@ function qaPage(q: { title: string; vote_count?: number; created_at: string }, l
       answerCount: list.length,
       upvoteCount: q.vote_count ?? 0,
       dateCreated: q.created_at,
+      author: {
+        "@type": "Person",
+        name: authorName(q.is_anonymous, q.profiles),
+      },
       ...(best && { acceptedAnswer: answer(best) }),
       ...(rest.length && { suggestedAnswer: rest.map(answer) }),
     },
@@ -92,6 +112,7 @@ export default function QuestionDetail() {
   if (question.isError) {
     return (
       <div className="mx-auto max-w-page px-6 py-24 text-center md:px-12">
+        <SEO title="Question not found | UniqueBrains" noindex />
         <h1 className="text-3xl font-bold">Question not found</h1>
         <Button asChild size="pill" className="mt-6">
           <Link to="/community">Back to Community</Link>
@@ -104,7 +125,7 @@ export default function QuestionDetail() {
   const more = (related.data?.rows ?? []).filter((r) => r.id !== id).slice(0, 5);
   const bestId = list.find((a) => a.is_best_answer)?.id;
   const latestId = [...list].sort((a, b) => b.created_at.localeCompare(a.created_at))[0]?.id;
-  const url = window.location.href.split("#")[0];
+  const url = `${BASE_URL}${pathname}`;
   const isAsker = isMine(q?.public_author_id, q?.id);
 
   const saveTitle = () => {
@@ -149,7 +170,7 @@ export default function QuestionDetail() {
         <SEO
           title={`${q.title} | UniqueBrains`}
           description={describe(q.title, q.topics?.name)}
-          jsonLd={list.length ? qaPage(q, list) : undefined}
+          jsonLd={list.length ? qaPage(q, list, url) : undefined}
         />
       )}
       <QuestionHeader slug={slug} id={id} topic={q?.topics?.name} title={q?.title} />

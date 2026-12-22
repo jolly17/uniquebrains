@@ -451,7 +451,7 @@ export default function InstructorDashboard() {
                         }}
                         chatTo={`/teach/course/${course.id}/manage?tab=chat`}
                         meetingLink={course.meeting_link}
-                        sessionsTo={`/teach/course/${course.id}/sessions`}
+                        sessionsTo={`/teach/sessions/${course.id}`}
                         remove={{
                           title: isArchived ? "Restore course" : "Archive course",
                           busy: archive.isPending && archive.variables?.courseId === course.id,

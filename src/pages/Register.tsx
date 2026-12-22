@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { OAuthButton } from "@/components/OAuthButton";
 import { ResendEmail } from "@/components/ResendEmail";
+import SEO from "@/components/SEO";
 import { useAuth } from "@/context/AuthContext";
 import { useNext } from "@/hooks/useNext";
 import { registerSchema, type RegisterValues } from "@/schema/auth";
@@ -61,7 +62,9 @@ export default function Register() {
 
   if (success) {
     return (
-      <AuthShell title="Check your email" step={1} switchTo={signIn}>
+      <>
+        <SEO noindex />
+        <AuthShell title="Check your email" step={1} switchTo={signIn}>
         <AuthNote>
           We've sent a confirmation email to <strong>{email}</strong>. Please click the link in the
           email to verify your account. Once verified, you can log in and complete your profile
@@ -81,12 +84,15 @@ export default function Register() {
           Wrong email? Change it
         </Button>
       </AuthShell>
+      </>
     );
   }
 
   return (
-    <AuthShell
-      title="Create your account"
+    <>
+      <SEO noindex />
+      <AuthShell
+        title="Create your account"
       subtitle="Join UniqueBrains and start your journey"
       step={0}
       switchTo={signIn}
@@ -118,5 +124,6 @@ export default function Register() {
         </form>
       </Form>
     </AuthShell>
+    </>
   );
 }

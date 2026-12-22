@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { useConfirmCommunityIdentity, useSuggestHandle } from "@/apis/communityIdentity";
+import { useUpdateProfile } from "@/apis/profile";
 import { AuthField, AuthShell } from "@/components/AuthShell";
 import { AvatarPickerDialog } from "@/components/AvatarPickerDialog";
 import { BrainAvatar } from "@/components/BrainAvatar";
@@ -56,6 +57,7 @@ export default function Onboarding() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const suggest = useSuggestHandle();
   const confirmIdentity = useConfirmCommunityIdentity();
+  const updateProfile = useUpdateProfile();
   const state = location.state as { userId?: string; userName?: string } | null;
   const userId = user?.id || state?.userId;
   const userName = state?.userName || user?.user_metadata?.full_name?.split(" ")[0] || "there";
@@ -97,7 +99,9 @@ export default function Onboarding() {
 
   // remembered so skipping doesn't bring them back here next sign in
   const finish = () => {
-    supabase.auth.updateUser({ data: { onboarded: true } });
+    supabase.auth
+      .updateUser({ data: { onboarded: true } })
+      .catch((err) => console.error("Failed to mark onboarded:", err));
     navigate(next || goals[0] || "/", { replace: true });
   };
 
@@ -109,19 +113,15 @@ export default function Onboarding() {
       if (profile.includes("other") && values.otherNeurodiversity.trim()) {
         profile = [...profile.filter((v) => v !== "other"), values.otherNeurodiversity.trim()];
       }
-      const { error } = await supabase
-        .from("profiles")
-        .update({
+      await updateProfile.mutateAsync({
+        userId,
+        updates: {
           first_name: values.firstName.trim(),
           last_name: values.lastName.trim(),
           neurodiversity_profile: profile,
           bio: values.bio.trim() || null,
-        })
-        .eq("id", userId);
-      if (error) {
-        console.error("Error updating profile:", error);
-        return void toast.error("Your profile didn't save. Try again.");
-      }
+        },
+      });
       await confirmIdentity.mutateAsync({
         handle: communityHandle,
         avatarKey,
@@ -129,7 +129,6 @@ export default function Onboarding() {
       finish();
     } catch (err) {
       console.error("Onboarding error:", err);
-      toast.error("Something went wrong saving your profile. Try again.");
     }
   };
 
