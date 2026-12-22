@@ -5,8 +5,9 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { useIsMine } from "@/apis/myPosts";
-import { useComments, useCreateComment, useDeleteComment, type Comment } from "@/apis/content";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useComments, useCreateComment, useDeleteComment } from "@/apis/content";
+import { AuthorAvatar } from "@/components/community/AuthorAvatar";
+import { authorName } from "@/components/community/format";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -43,13 +44,6 @@ function when(ts: string) {
     year: d.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
   });
 }
-
-const displayName = (c: Comment) =>
-  c.is_anonymous
-    ? "Anonymous"
-    : c.profiles?.first_name
-      ? `${c.profiles.first_name} ${c.profiles.last_name || ""}`.trim()
-      : "Deleted member";
 
 // comment thread under any content page, keyed by a free-form page slug
 export default function ContentComments({
@@ -205,12 +199,8 @@ export default function ContentComments({
             <Card key={c.id} variant="panel" asChild className="p-5">
               <li>
                 <div className="mb-2 flex flex-wrap items-center gap-3">
-                  <Avatar>
-                    <AvatarFallback className="bg-muted font-bold">
-                      {c.is_anonymous ? "?" : displayName(c).charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <strong className="text-base">{displayName(c)}</strong>
+                  <AuthorAvatar anonymous={c.is_anonymous} profile={c.profiles} />
+                  <strong className="text-base">{authorName(c.is_anonymous, c.profiles)}</strong>
                   <span className="text-base text-muted-foreground">{when(c.created_at)}</span>
                 </div>
                 <p className="text-[0.95em] wrap-break-word whitespace-pre-wrap">

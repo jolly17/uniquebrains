@@ -6,8 +6,11 @@ export const CONTENT_PAGES = {
   HYGIENE_GUIDE: "hygiene_guide",
 };
 
-type Author = { id: string; first_name: string; last_name: string };
-const AUTHOR = "id, first_name, last_name";
+import type { AuthorProfile } from "@/components/community/format";
+
+type Author = NonNullable<AuthorProfile> & { id: string };
+const AUTHOR =
+  "id, first_name, last_name, is_verified_professional, community_handle, avatar_key, identity_mode, public_name, public_photo_url";
 const COMMENT =
   "id, content_page, public_user_id, comment_text, is_anonymous, is_approved, created_at, updated_at";
 
