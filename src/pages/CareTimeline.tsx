@@ -1,5 +1,3 @@
-import lotus from "@iconify-icons/fluent-emoji-flat/lotus";
-import sunflower from "@iconify-icons/fluent-emoji-flat/sunflower";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -38,10 +36,6 @@ export default function CareTimeline() {
         sectionId="care"
         title="Your care journey"
         description="From diagnosis to college and beyond—navigate your care journey with our interactive roadmap. Find therapists, schools, and services that actually work."
-        emojis={[
-          { icon: sunflower, size: 300, className: "-top-8 -right-14 hidden md:block" },
-          { icon: lotus, size: 140, className: "right-80 -bottom-8 hidden lg:block" },
-        ]}
       />
 
       <section className="mx-auto max-w-page overflow-x-clip px-6 py-14 md:px-12">

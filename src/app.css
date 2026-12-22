@@ -69,118 +69,8 @@
 @theme {
   --breakpoint-desk: 75rem;
 
-  --animate-gentle-pulse: gentle-pulse 3s ease-in-out infinite;
-  --animate-wave: wave 2s ease-in-out infinite;
-  --animate-nudge: nudge 0.6s ease;
-  --animate-hero-in: hero-in 0.6s ease-out;
-  --animate-rise-in: rise-in 0.8s ease-out;
-  --animate-title-in: title-in 1s ease-out;
-  --animate-dash: dash 3s linear infinite;
-  --animate-float: float 3s ease-in-out infinite;
-  --animate-drift: drift 5s ease-in-out infinite;
   --animate-slide-in: slide-in 0.2s ease-out;
-  --animate-bob: bob 2s ease infinite;
-  --animate-slide-down: slide-down 0.3s ease-out;
 
-  @keyframes gentle-pulse {
-    0%,
-    100% {
-      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-    }
-    50% {
-      box-shadow: 0 4px 16px rgba(102, 126, 234, 0.6);
-    }
-  }
-  @keyframes wave {
-    0%,
-    50%,
-    100% {
-      transform: rotate(0deg);
-    }
-    10%,
-    30% {
-      transform: rotate(-10deg);
-    }
-    20%,
-    40% {
-      transform: rotate(10deg);
-    }
-  }
-  @keyframes hero-in {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  @keyframes rise-in {
-    from {
-      opacity: 0;
-      transform: translateY(30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  @keyframes title-in {
-    from {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-  /* translate and rotate props, so a rotate-* class on the same element still applies */
-  @keyframes drift {
-    0%,
-    100% {
-      translate: 0 0;
-      rotate: 0deg;
-    }
-    50% {
-      translate: 0 -14px;
-      rotate: 3deg;
-    }
-  }
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-15px);
-    }
-  }
-  @keyframes dash {
-    to {
-      stroke-dashoffset: -30;
-    }
-  }
-  @keyframes bob {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-20px);
-    }
-  }
-  @keyframes slide-down {
-    from {
-      opacity: 0;
-      transform: translateY(-10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
   @keyframes slide-in {
     from {
       opacity: 0;
@@ -189,19 +79,6 @@
     to {
       opacity: 1;
       transform: translateY(0);
-    }
-  }
-  @keyframes nudge {
-    0%,
-    50%,
-    100% {
-      transform: translateY(0);
-    }
-    25% {
-      transform: translateY(-5px);
-    }
-    75% {
-      transform: translateY(-3px);
     }
   }
 }
@@ -372,10 +249,6 @@ select {
 a {
   text-decoration: none;
   color: inherit;
-}
-a:not([data-slot]):hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 a:focus-visible,
 button:focus-visible,

@@ -51,9 +51,10 @@ export default function ResourceCard({
   return (
     <Card
       variant="panel"
+      interactive
       asChild
       className={cn(
-        "relative flex items-start gap-3 rounded-2xl p-4 transition-colors focus-within:bg-care sm:gap-4 sm:p-5 calm:transition-none",
+        "relative flex items-start gap-3 rounded-2xl p-4 focus-within:bg-care sm:gap-4 sm:p-5",
         isHovered && "bg-care",
       )}
     >

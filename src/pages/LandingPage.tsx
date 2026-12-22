@@ -2,14 +2,13 @@ import type { IconifyIcon } from "@iconify/react";
 import hands from "@iconify-icons/fluent-emoji-flat/raising-hands";
 import puzzle from "@iconify-icons/fluent-emoji-flat/puzzle-piece";
 import sparkles from "@iconify-icons/fluent-emoji-flat/sparkles";
-import lotus from "@iconify-icons/fluent-emoji-flat/lotus";
-import arts from "@iconify-icons/fluent-emoji-flat/performing-arts";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { usePublishedCourses } from "@/apis/courses";
 import CourseCard from "@/components/CourseCard";
-import Emoji, { FloatingEmoji } from "@/components/Emoji";
+import Emoji from "@/components/Emoji";
+import { HeroMascot } from "@/components/HeroMascot";
 import { PREVIEWS } from "@/components/HomePreviews";
 import { CalloutBand, ChoiceCardGrid, type ChoiceCard } from "@/components/page";
 import SEO from "@/components/SEO";
@@ -51,31 +50,29 @@ export default function LandingPage() {
 
       <section className="relative overflow-hidden" aria-labelledby="home-title">
         <div className="relative mx-auto max-w-page px-6 py-8 md:px-12 md:py-10">
-          <img
-            src="/Uniquebrains-mascot.png"
-            alt=""
-            className="pointer-events-none absolute top-10 -right-8 hidden w-72 rotate-6 animate-drift transition-transform duration-500 motion-reduce:animate-none md:block lg:w-96 calm:w-48 calm:animate-none focus-mode:hidden"
-          />
-          <div className="relative max-w-3xl">
-            <h1 id="home-title" className={DISPLAY}>
-              Where the neurodiverse community connects and thrives
-            </h1>
-            {!user && (
-              <Button asChild size="pill" className="mt-7">
-                <Link
-                  to="/register"
-                  onClick={() =>
-                    trackEvent("cta_click", { location: "hero", label: "Sign up free" })
-                  }
-                >
-                  Sign up free
-                </Link>
-              </Button>
-            )}
-            <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground md:text-2xl">
-              Connect with neurodivergent individuals and families, find verified care, and learn
-              together—all in one place.
-            </p>
+          <div className="grid items-center gap-8 md:grid-cols-[1fr_240px] lg:grid-cols-[1fr_320px]">
+            <div className="max-w-3xl">
+              <h1 id="home-title" className={DISPLAY}>
+                Where the neurodiverse community connects and thrives
+              </h1>
+              {!user && (
+                <Button asChild size="pill" className="mt-7">
+                  <Link
+                    to="/register"
+                    onClick={() =>
+                      trackEvent("cta_click", { location: "hero", label: "Sign up free" })
+                    }
+                  >
+                    Sign up free
+                  </Link>
+                </Button>
+              )}
+              <p className="mt-7 max-w-[42ch] text-xl leading-relaxed text-muted-foreground md:text-2xl">
+                Connect with neurodivergent individuals and families, find verified care, and learn
+                together—all in one place.
+              </p>
+            </div>
+            <HeroMascot className="hidden md:block" />
           </div>
 
           <ChoiceCardGrid
@@ -116,17 +113,6 @@ export default function LandingPage() {
             key={s.id}
             className={cn("relative overflow-hidden transition-colors duration-500", s.field)}
           >
-            <FloatingEmoji
-              icon={s.emoji}
-              size={280}
-              className={cn("-top-10 max-sm:opacity-20", right ? "-right-16" : "-left-16")}
-            />
-            <FloatingEmoji
-              icon={ACCENT[s.id]!}
-              size={130}
-              seed={1}
-              className={cn("-bottom-8 hidden lg:block", right ? "right-[430px]" : "left-[430px]")}
-            />
             <div
               className={cn(
                 "relative mx-auto flex max-w-page flex-col items-center gap-12 px-6 py-16 md:px-12 md:py-24 lg:gap-16",
@@ -222,13 +208,6 @@ const WHY: { icon: IconifyIcon; title: string; text: string }[] = [
     text: 'We don\'t try to "fix" anyone. We celebrate neurodiversity and help everyone discover their unique strengths.',
   },
 ];
-
-// small second emoji on each band
-const ACCENT: Partial<Record<SectionId, IconifyIcon>> = {
-  courses: arts,
-  community: sparkles,
-  care: lotus,
-};
 
 // extra link the old landing page had that sections.ts doesn't carry
 const EXTRA_SECONDARY: Partial<Record<SectionId, { label: string; to: string }>> = {

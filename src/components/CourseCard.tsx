@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { formatPrice } from "@/lib/pricing";
 import { cn } from "cn";
 import {
-  generateCourseImage,
+  getCategoryHeaderClass,
   getCategoryIcon,
   getCategoryLabel,
 } from "@/utils/courseImageGenerator";
@@ -42,20 +42,17 @@ export default function CourseCard({
   const almostFull = spotsLeft !== null && spotsLeft > 0 && spotsLeft <= 3;
 
   return (
-    <Card
-      variant="panel"
-      asChild
-      className={cn(
-        "flex flex-col overflow-hidden transition-transform hover:-translate-y-1 calm:transition-none calm:hover:translate-y-0",
-        className,
-      )}
-    >
+    <Card variant="panel" interactive asChild className={cn("flex flex-col overflow-hidden", className)}>
       <Link to={`/courses/${course.id}`}>
         <div
-          className="relative grid h-32 place-items-center text-6xl"
-          style={generateCourseImage(course.category).style}
+          className={cn(
+            "relative grid h-32 place-items-center border-b-2 border-edge",
+            getCategoryHeaderClass(course.category),
+          )}
         >
-          <span aria-hidden>{getCategoryIcon(course.category)}</span>
+          <div className="grid size-16 place-items-center rounded-2xl border-2 border-edge bg-card text-4xl shadow-hard calm:shadow-none focus-mode:shadow-none">
+            <span aria-hidden>{getCategoryIcon(course.category)}</span>
+          </div>
           {(isFull || almostFull) && (
             <Badge className="absolute top-3 right-3 border-2 border-edge bg-card px-3 py-1 text-sm font-bold text-foreground">
               {isFull ? "Class full" : `${spotsLeft} spots left`}

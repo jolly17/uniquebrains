@@ -22,8 +22,8 @@ import { trackEvent } from "@/utils/analytics";
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "py-1 text-lg font-bold decoration-[3px] underline-offset-8 hover:underline pointer-coarse:py-2.5",
-    isActive && "underline",
+    "relative py-2 text-lg font-bold pointer-coarse:py-2.5 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:origin-left after:rounded-full after:bg-current after:transition-transform after:duration-150 after:ease-[cubic-bezier(0.4,0,0.2,1)] calm:after:transition-none focus-mode:after:transition-none",
+    isActive ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100",
   );
 
 export function BrandLink() {
@@ -97,7 +97,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-background">
+      <header className="sticky top-0 z-50 border-b border-border/60 bg-background">
         <div className="mx-auto flex max-w-page items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6 md:px-12 xl:gap-4">
           <BrandLink />
 

@@ -40,7 +40,7 @@ export function ChoiceCardGrid({
               data-slot="choice"
               onClick={() => onSelect?.(c)}
               className={cn(
-                "group flex h-full flex-col gap-2 rounded-2xl border-2 border-edge p-6 text-foreground transition-transform hover:-translate-y-1 md:p-7 calm:hover:translate-y-0",
+                "group flex h-full flex-col gap-2 rounded-3xl border-2 border-edge p-6 text-foreground shadow-hard transition-[transform,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none md:p-7 motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0 calm:transition-none calm:hover:translate-x-0 calm:hover:translate-y-0 calm:active:translate-x-0 calm:active:translate-y-0 focus-mode:transition-none focus-mode:hover:translate-x-0 focus-mode:hover:translate-y-0 focus-mode:active:translate-x-0 focus-mode:active:translate-y-0",
                 c.field,
               )}
             >

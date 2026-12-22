@@ -26,7 +26,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { addBreadcrumb } from "@/lib/sentry";
-import { section } from "@/lib/sections";
 import { formatPrice } from "@/lib/pricing";
 import { HEADING } from "@/lib/styles";
 import { cn } from "cn";
@@ -217,13 +216,6 @@ function CourseDetailContent() {
         title={course.title}
         description={<span className="line-clamp-3">{course.description}</span>}
         breadcrumbs={[{ label: "Courses", path: "/courses" }, { label: course.title }]}
-        emojis={[
-          {
-            icon: section("courses").emoji,
-            size: 300,
-            className: "-right-16 -top-10 max-sm:opacity-25",
-          },
-        ]}
       >
         <Badge className="border-2 border-edge bg-card px-3 py-0.5 text-base font-bold text-foreground">
           {getCategoryLabel(course.category)}
