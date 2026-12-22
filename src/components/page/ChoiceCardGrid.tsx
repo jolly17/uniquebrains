@@ -32,7 +32,7 @@ export function ChoiceCardGrid({
   return (
     <>
       {heading && (
-        <h2 className="relative mt-14 mb-5 text-3xl font-bold tracking-tight">{heading}</h2>
+        <h2 className="relative mt-7 mb-4 text-3xl font-bold tracking-tight">{heading}</h2>
       )}
       <ul className={cn("relative m-0 grid list-none gap-5 p-0 md:grid-cols-3", className)}>
         {choices.map((c, i) => (
@@ -55,7 +55,9 @@ export function ChoiceCardGrid({
                 c.field,
               )}
             >
-              <Emoji icon={c.icon} size={64} className="focus-mode:hidden" />
+              <span className="inline-flex size-14 items-center justify-center rounded-2xl border border-edge/10 bg-card/85 shadow-xs focus-mode:hidden">
+                <Emoji icon={c.icon} size={40} />
+              </span>
               <strong className="mt-2 text-3xl leading-tight font-extrabold md:text-4xl">
                 {c.headline}
               </strong>{" "}

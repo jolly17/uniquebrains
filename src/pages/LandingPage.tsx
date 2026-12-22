@@ -99,7 +99,7 @@ export default function LandingPage() {
       <SEO />
 
       <section className="relative overflow-hidden" aria-labelledby="home-title">
-        <div className="relative mx-auto w-full max-w-page px-5 py-10 sm:px-6 md:px-12 md:py-14">
+        <div className="relative mx-auto w-full max-w-page px-5 pt-6 pb-10 sm:px-6 md:px-12 md:pt-8 md:pb-12">
           <div className="relative grid items-center gap-8 md:grid-cols-[1fr_220px] lg:grid-cols-[1fr_260px]">
             <div className="max-w-3xl">
               <h1 ref={titleRef} id="home-title" className={DISPLAY}>

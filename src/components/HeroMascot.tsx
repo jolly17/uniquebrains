@@ -10,29 +10,34 @@ import { useEffect, useState } from "react";
 
 import { cn } from "cn";
 
-const PILLAR_REACTION: Record<string, { label: string; bg: string; icons: [typeof Users, typeof Users, typeof Users] }> = {
+const PILLAR_REACTION: Record<
+  string,
+  {
+    label: string;
+    bg: string;
+    icons: [typeof Users, typeof Users, typeof Users];
+    positions: [string, string, string];
+  }
+> = {
   community: {
     label: "Ask & connect!",
     bg: "bg-community",
     icons: [MessageCircleHeart, Users, HeartHandshake],
+    positions: ["-top-3 -left-5 -rotate-12", "top-8 -right-6 rotate-12", "bottom-3 -left-4 rotate-6"],
   },
   care: {
     label: "Explore care!",
     bg: "bg-care",
     icons: [Compass, HeartHandshake, Sparkles],
+    positions: ["-top-4 right-2 rotate-12", "top-14 -left-6 -rotate-12", "bottom-2 -right-4 rotate-6"],
   },
   courses: {
     label: "Learn together!",
     bg: "bg-courses",
     icons: [BookOpen, Sparkles, Users],
+    positions: ["top-2 -left-6 -rotate-6", "-top-3 -right-4 rotate-12", "bottom-6 -right-5 -rotate-12"],
   },
 };
-
-const STICKER_POS = [
-  "-top-2 -left-4 -rotate-12",
-  "-top-3 right-0 rotate-12",
-  "bottom-5 -right-4 -rotate-6",
-];
 
 export function HeroMascot({
   className,
@@ -77,7 +82,7 @@ export function HeroMascot({
               className={cn(
                 "pointer-events-none absolute z-10 inline-flex rounded-2xl border-2 border-edge p-2 text-foreground shadow-sm transition-all duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] calm:hidden focus-mode:hidden motion-reduce:hidden",
                 cfg.bg,
-                STICKER_POS[idx],
+                cfg.positions[idx],
                 on ? "scale-100 opacity-100" : "scale-50 opacity-0",
               )}
             >
