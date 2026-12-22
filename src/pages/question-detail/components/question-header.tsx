@@ -28,13 +28,13 @@ export function QuestionHeader({
         <Breadcrumb className="min-w-0">
           <BreadcrumbList className="text-base text-foreground">
             <BreadcrumbItem>
-              <BreadcrumbLink asChild className="underline underline-offset-4">
+              <BreadcrumbLink asChild className="font-semibold underline-offset-4 hover:underline">
                 <Link to="/community">Community</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbLink asChild className="underline underline-offset-4">
+              <BreadcrumbLink asChild className="font-semibold underline-offset-4 hover:underline">
                 <Link to={`/community/${slug}`}>{topic ?? "Topic"}</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>

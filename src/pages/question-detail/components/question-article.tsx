@@ -1,8 +1,8 @@
-import { Link } from "react-router-dom";
+import { ThumbsUp } from "lucide-react";
 
 import { type useQuestion } from "@/apis/community";
-import { ConfirmDelete } from "@/components/community/ConfirmDelete";
 import { AuthorAvatar } from "@/components/community/AuthorAvatar";
+import { ConfirmDelete } from "@/components/community/ConfirmDelete";
 import { authorName, timeAgo } from "@/components/community/format";
 import { ImportedNotice } from "@/components/community/ImportedNotice";
 import { PostPhoto } from "@/components/community/PostPhoto";
@@ -10,12 +10,9 @@ import { ReportButton } from "@/components/community/ReportButton";
 import { ShareMenu } from "@/components/community/ShareMenu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TAP, TEXT_LINK } from "@/lib/styles";
-import { cn } from "cn";
 
 export function QuestionArticle({
   q,
-  slug,
   url,
   isAsker,
   editing,
@@ -28,7 +25,6 @@ export function QuestionArticle({
   onRemovePhoto,
 }: {
   q: NonNullable<ReturnType<typeof useQuestion>["data"]>;
-  slug: string;
   url: string;
   isAsker: boolean;
   editing: boolean;
@@ -43,9 +39,6 @@ export function QuestionArticle({
 }) {
   return (
     <article>
-      <Link to={`/community/${slug}`} className={cn(TEXT_LINK, TAP, "text-base")}>
-        {q.topics?.name}
-      </Link>
       {editing ? (
         <div className="mt-3 space-y-3">
           <Input
@@ -95,11 +88,17 @@ export function QuestionArticle({
         </div>
       )}
 
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-base">
-        <Button variant="text" className="text-base" onClick={onVote}>
+      <div className="mt-6 flex flex-wrap items-center gap-2.5 border-b border-border/60 pb-6 text-base">
+        <Button
+          variant="outline"
+          size="pill"
+          className="h-9 gap-1.5 border-border bg-card px-4 text-sm shadow-xs hover:bg-muted"
+          onClick={onVote}
+        >
+          <ThumbsUp className="size-3.5" aria-hidden="true" />
           Like ({q.vote_count})
         </Button>
-        <ShareMenu url={url} text={q.title} type="question" />
+        <ShareMenu url={url} text={q.title} type="question" variant="pill" className="h-9 px-4 text-sm" />
         <ReportButton kind="question" targetId={q.id} />
         {q.image_url && onRemovePhoto && (
           <ConfirmDelete what="photo" onConfirm={onRemovePhoto}>

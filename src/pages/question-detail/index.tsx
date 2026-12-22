@@ -189,7 +189,6 @@ export default function QuestionDetail() {
           ) : (
             <QuestionArticle
               q={q}
-              slug={slug}
               url={url}
               isAsker={isAsker}
               onRemovePhoto={profile?.role === "admin" ? removeQuestionPhoto : undefined}

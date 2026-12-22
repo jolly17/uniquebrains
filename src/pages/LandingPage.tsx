@@ -236,15 +236,15 @@ export default function LandingPage() {
                 </div>
               )}
               {s.id === "courses" && (
-                <div className="relative grid w-full min-w-0 flex-1 gap-5 sm:grid-cols-2">
+                <div className="relative grid w-full min-w-0 flex-1 gap-5 sm:grid-cols-2 sm:pb-6">
                   {isLoading && <Skeleton className="h-72 rounded-3xl" />}
                   {courses?.slice(0, 2).map((c, n) => (
                     <CourseCard
                       key={c.id}
                       course={c}
                       className={cn(
-                        n % 2 ? "sm:mt-10 sm:rotate-2" : "sm:-rotate-2",
-                        "calm:rotate-0 focus-mode:rotate-0",
+                        n % 2 ? "sm:translate-y-6 sm:rotate-2" : "sm:-rotate-2",
+                        "calm:translate-y-0 calm:rotate-0 focus-mode:translate-y-0 focus-mode:rotate-0",
                       )}
                     />
                   ))}

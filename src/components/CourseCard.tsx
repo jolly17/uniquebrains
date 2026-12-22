@@ -47,7 +47,7 @@ export default function CourseCard({
       interactive
       asChild
       className={cn(
-        "flex flex-col overflow-hidden border border-border/80 shadow-[0_2px_12px_rgb(0_0_0/0.05)] hover:translate-x-0 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgb(0_0_0/0.09)] active:translate-x-0 active:translate-y-[2px] active:shadow-none calm:shadow-none calm:hover:shadow-none focus-mode:shadow-none focus-mode:hover:shadow-none motion-reduce:hover:shadow-[0_2px_12px_rgb(0_0_0/0.05)]",
+        "flex h-full flex-col overflow-hidden border border-border/80 shadow-[0_2px_12px_rgb(0_0_0/0.05)] hover:translate-x-0 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgb(0_0_0/0.09)] active:translate-x-0 active:translate-y-[2px] active:shadow-none calm:shadow-none calm:hover:shadow-none focus-mode:shadow-none focus-mode:hover:shadow-none motion-reduce:hover:shadow-[0_2px_12px_rgb(0_0_0/0.05)]",
         className,
       )}
     >

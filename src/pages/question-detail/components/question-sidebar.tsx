@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 
 import { type useQuestions } from "@/apis/community";
 import { Card } from "@/components/ui/card";
-import { TAP, TEXT_LINK } from "@/lib/styles";
 import { cn } from "cn";
 
 export function QuestionSidebar({
@@ -27,15 +26,20 @@ export function QuestionSidebar({
         <Card variant="panel" asChild className="p-5">
           <section>
             <h2 className="mb-3 text-xl font-bold">More in {topic}</h2>
-            <ul className="space-y-3 text-base">
+            <ul className="space-y-1 text-base">
               {more.map((r) => (
                 <li key={r.id}>
-                  <Link to={`/community/${slug}/question/${r.id}`} className={TEXT_LINK}>
-                    {r.title}
+                  <Link
+                    to={`/community/${slug}/question/${r.id}`}
+                    className="-mx-2.5 block rounded-xl px-2.5 py-2 no-underline transition-colors hover:bg-muted"
+                  >
+                    <span className="block leading-snug font-semibold text-foreground">
+                      {r.title}
+                    </span>
+                    <span className="mt-0.5 block text-sm text-muted-foreground">
+                      {r.answer_count} {r.answer_count === 1 ? "reply" : "replies"}
+                    </span>
                   </Link>
-                  <span className="block text-muted-foreground">
-                    {r.answer_count} {r.answer_count === 1 ? "reply" : "replies"}
-                  </span>
                 </li>
               ))}
             </ul>
@@ -59,16 +63,22 @@ export function JumpTo({
     <Card variant="panel" asChild className={cn("p-5", className)}>
       <section>
         <h2 className="mb-3 text-xl font-bold">Jump to</h2>
-        <ul className="space-y-2 text-base">
+        <ul className="space-y-1 text-base">
           {bestId && (
             <li>
-              <a href={`#reply-${bestId}`} className={`${TEXT_LINK} ${TAP}`}>
+              <a
+                href={`#reply-${bestId}`}
+                className="-mx-2.5 block rounded-xl px-2.5 py-1.5 font-semibold no-underline transition-colors hover:bg-muted"
+              >
                 Best answer
               </a>
             </li>
           )}
           <li>
-            <a href={`#reply-${latestId}`} className={`${TEXT_LINK} ${TAP}`}>
+            <a
+              href={`#reply-${latestId}`}
+              className="-mx-2.5 block rounded-xl px-2.5 py-1.5 font-semibold no-underline transition-colors hover:bg-muted"
+            >
               Latest reply
             </a>
           </li>

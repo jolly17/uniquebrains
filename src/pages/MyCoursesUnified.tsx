@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 
 import { useMyCareListings, useMyCareRequests } from "@/apis/professional";
 import { useInstructorDashboard } from "@/apis/teaching";
@@ -6,21 +6,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
 import InstructorDashboard from "./InstructorDashboard";
 import MyCourses from "./MyCourses";
-import SavedItems from "./SavedItems";
 
 const TABS = [
   ["learn", "Learning"],
   ["teach", "Teaching"],
-  ["saved", "Saved"],
 ] as const;
 
-// ?tab=teach or saved, anything else is learning
+// ?tab=teach, anything else is learning
 export default function MyCoursesUnified() {
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
   const { data } = useInstructorDashboard(user?.id);
   const { data: listings } = useMyCareListings(user?.id);
   const { data: requests } = useMyCareRequests(user?.id);
+
+  if (params.get("tab") === "saved") return <Navigate to="/saved" replace />;
+
   const hasOpenRequest = (requests ?? []).some((r) => r.status === "pending");
   const showTeach =
     (data?.courses?.length ?? 0) > 0 ||
@@ -53,9 +54,6 @@ export default function MyCoursesUnified() {
           <InstructorDashboard />
         </TabsContent>
       )}
-      <TabsContent value="saved">
-        <SavedItems />
-      </TabsContent>
     </Tabs>
   );
 }

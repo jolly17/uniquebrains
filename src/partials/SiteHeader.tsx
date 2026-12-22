@@ -68,7 +68,7 @@ export function SiteHeader() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/courses/my-courses?tab=saved">Saved</Link>
+          <Link to="/saved">Saved</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link

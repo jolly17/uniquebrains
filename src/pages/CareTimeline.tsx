@@ -52,7 +52,7 @@ export default function CareTimeline() {
             </p>
             {user && (
               <Button asChild variant="secondary" size="pill" className="mt-3">
-                <Link to="/courses/my-courses?tab=saved">
+                <Link to="/saved?type=care">
                   <Bookmark className="size-4" aria-hidden="true" />
                   <span>View saved providers</span>
                 </Link>
