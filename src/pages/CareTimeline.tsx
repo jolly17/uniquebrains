@@ -14,7 +14,6 @@ import {
 import { COUNTRIES } from "@/data/countries";
 import { MILESTONES } from "@/data/milestones";
 import { Card } from "@/components/ui/card";
-import { TEXT_LINK } from "@/lib/styles";
 import { cn } from "cn";
 
 export default function CareTimeline() {
@@ -140,7 +139,7 @@ export default function CareTimeline() {
                     className={cn(
                       "relative z-10 ml-14 flex flex-col items-start gap-2 p-4 sm:ml-20 sm:p-5 lg:absolute lg:-top-24 lg:ml-0 lg:w-[min(480px,42%)]",
                       i % 2 === 0 ? "lg:left-0" : "lg:right-0",
-                      on && "bg-care",
+                      on ? "bg-care border-edge/30 shadow-md" : "bg-care/20 border-care/40",
                     )}
                   >
                     <Link
@@ -149,11 +148,13 @@ export default function CareTimeline() {
                       onFocus={() => setHere(i)}
                       className="flex w-full flex-col items-start gap-3 sm:flex-row sm:gap-4"
                     >
-                      <Emoji icon={m.icon} />
+                      <span className="shrink-0 rounded-2xl bg-care/45 p-2.5">
+                        <Emoji icon={m.icon} />
+                      </span>
                       <span className="flex min-w-0 flex-col gap-1.5 break-words">
                         <strong className="text-xl leading-tight sm:text-2xl">{m.title}</strong>
                         <span className="text-base leading-relaxed">{m.description}</span>
-                        <span className={cn(TEXT_LINK, "mt-1 text-base")}>
+                        <span className="mt-1 inline-flex w-fit items-center rounded-full border border-border/60 bg-card/90 px-3.5 py-1 text-sm font-bold no-underline">
                           Find {m.noun} services
                         </span>
                       </span>

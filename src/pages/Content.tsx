@@ -42,13 +42,15 @@ export default function Content() {
               key={a.path}
               variant="panel"
               asChild
-              className="flex flex-col gap-3.5 p-7 transition-transform hover:-translate-y-1 calm:hover:translate-y-0"
+              className="group flex flex-col gap-3.5 p-7 transition-transform hover:-translate-y-1 calm:hover:translate-y-0"
             >
               <Link to={a.path}>
                 <Emoji icon={a.emoji} size={48} />
                 <h2 className="text-3xl leading-tight font-bold tracking-tight">{a.title}</h2>
                 <p className="flex-1 text-lg text-muted-foreground">{a.description}</p>
-                <span className={TEXT_LINK}>Read article</span>
+                <span className="text-sm font-bold text-foreground/80 no-underline group-hover:text-foreground">
+                  Read article
+                </span>
               </Link>
             </Card>
           ))}
