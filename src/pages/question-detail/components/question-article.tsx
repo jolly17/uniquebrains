@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import { type useQuestion } from "@/apis/community";
 import { ConfirmDelete } from "@/components/community/ConfirmDelete";
+import { AuthorAvatar } from "@/components/community/AuthorAvatar";
 import { authorName, timeAgo } from "@/components/community/format";
 import { ImportedNotice } from "@/components/community/ImportedNotice";
 import { PostPhoto } from "@/components/community/PostPhoto";
@@ -68,10 +69,13 @@ export function QuestionArticle({
           {q.title}
         </h1>
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 text-base text-muted-foreground">
-        <strong className="text-foreground">
-          Asked by {authorName(q.is_anonymous, q.profiles)}
-        </strong>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-base text-muted-foreground">
+        <span className="inline-flex items-center gap-2">
+          <AuthorAvatar anonymous={q.is_anonymous} profile={q.profiles} />
+          <strong className="text-foreground">
+            Asked by {authorName(q.is_anonymous, q.profiles)}
+          </strong>
+        </span>
         <span>{timeAgo(q.created_at)}</span>
         <span>{q.view_count} views</span>
       </div>

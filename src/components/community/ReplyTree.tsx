@@ -25,6 +25,7 @@ import { trackEvent } from "@/utils/analytics";
 import { formatLinksInText } from "@/utils/linkFormatter";
 
 import { ConfirmDelete } from "./ConfirmDelete";
+import { AuthorAvatar } from "./AuthorAvatar";
 import { authorName, timeAgo } from "./format";
 import { PostPhoto } from "./PostPhoto";
 import { ReportButton } from "./ReportButton";
@@ -125,6 +126,7 @@ function ReplyNode({
             {open ? <ChevronDown /> : <ChevronRight />}
           </Button>
         </CollapsibleTrigger>
+        <AuthorAvatar anonymous={node.is_anonymous} profile={node.profiles} />
         {pro ? (
           <Link
             to={`/professional/${node.public_author_id}`}

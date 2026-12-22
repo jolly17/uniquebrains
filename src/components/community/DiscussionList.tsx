@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { ImportedNotice, NotMedicalAdvice } from "./ImportedNotice";
+import { AuthorAvatar } from "./AuthorAvatar";
 import { authorName, isNew, timeAgo } from "./format";
 import { PAGE_SIZE, SORTS, useListParams } from "./useListParams";
 
@@ -104,9 +105,12 @@ export function DiscussionList({
                     <span className="block text-lg leading-snug font-bold">
                       <Highlight text={q.title} term={search} />
                     </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-x-3 text-base text-muted-foreground">
+                    <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted-foreground">
                       {showTopic && <span className="font-bold">{q.topics?.name}</span>}
-                      <span>{authorName(q.is_anonymous, q.profiles)}</span>
+                      <span className="inline-flex items-center gap-2">
+                        <AuthorAvatar anonymous={q.is_anonymous} profile={q.profiles} />
+                        <span>{authorName(q.is_anonymous, q.profiles)}</span>
+                      </span>
                       {isNew(q.created_at) && (
                         <Badge className="bg-community text-foreground">New</Badge>
                       )}

@@ -16,10 +16,23 @@ export function timeAgo(iso: string) {
 
 export const isNew = (iso: string) => Date.now() - new Date(iso).getTime() < 48 * 3600 * 1000;
 
-type Person = { first_name?: string; last_name?: string } | null | undefined;
+export type AuthorProfile = {
+  first_name?: string | null;
+  last_name?: string | null;
+  community_handle?: string | null;
+  avatar_key?: string | null;
+  identity_mode?: "avatar" | "public" | null;
+  public_name?: string | null;
+  public_photo_url?: string | null;
+  is_verified_professional?: boolean | null;
+} | null | undefined;
 
-export const authorName = (anonymous: boolean | undefined, p?: Person) => {
+export const authorName = (anonymous: boolean | undefined, p?: AuthorProfile) => {
   if (anonymous) return "Anonymous";
   if (!p) return "Deleted member";
-  return `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim() || "Deleted member";
+  const fullName = `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim();
+  if (p.is_verified_professional && p.identity_mode === "public") {
+    return p.public_name?.trim() || fullName || p.community_handle?.trim() || "Deleted member";
+  }
+  return p.community_handle?.trim() || fullName || "Deleted member";
 };
