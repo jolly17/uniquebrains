@@ -1,8 +1,46 @@
+import {
+  BookOpen,
+  Compass,
+  HeartHandshake,
+  MessageCircleHeart,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { cn } from "cn";
 
-export function HeroMascot({ className }: { className?: string }) {
+const PILLAR_REACTION: Record<string, { label: string; bg: string; icons: [typeof Users, typeof Users, typeof Users] }> = {
+  community: {
+    label: "Ask & connect!",
+    bg: "bg-community",
+    icons: [MessageCircleHeart, Users, HeartHandshake],
+  },
+  care: {
+    label: "Explore care!",
+    bg: "bg-care",
+    icons: [Compass, HeartHandshake, Sparkles],
+  },
+  courses: {
+    label: "Learn together!",
+    bg: "bg-courses",
+    icons: [BookOpen, Sparkles, Users],
+  },
+};
+
+const STICKER_POS = [
+  "-top-2 -left-4 -rotate-12",
+  "-top-3 right-0 rotate-12",
+  "bottom-5 -right-4 -rotate-6",
+];
+
+export function HeroMascot({
+  className,
+  activePillar,
+}: {
+  className?: string;
+  activePillar?: string | null;
+}) {
   const [popped, setPopped] = useState(false);
   const [hovered, setHovered] = useState(false);
 
@@ -12,7 +50,9 @@ export function HeroMascot({ className }: { className?: string }) {
     return () => window.clearTimeout(t);
   }, [popped]);
 
-  const showPill = popped || hovered;
+  const reaction = activePillar ? PILLAR_REACTION[activePillar] : null;
+  const showPill = popped || hovered || !!reaction;
+  const pillText = popped ? "Pop!" : reaction ? reaction.label : "Hi! Every brain is welcome";
 
   return (
     <button
@@ -26,11 +66,33 @@ export function HeroMascot({ className }: { className?: string }) {
         className,
       )}
     >
+      {Object.entries(PILLAR_REACTION).map(([id, cfg]) =>
+        cfg.icons.map((Icon, idx) => {
+          const on = activePillar === id;
+          return (
+            <span
+              key={`${id}-${idx}`}
+              aria-hidden="true"
+              style={{ transitionDelay: `${idx * 40}ms` }}
+              className={cn(
+                "pointer-events-none absolute z-10 inline-flex rounded-2xl border-2 border-edge p-2 text-foreground shadow-sm transition-all duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] calm:hidden focus-mode:hidden motion-reduce:hidden",
+                cfg.bg,
+                STICKER_POS[idx],
+                on ? "scale-100 opacity-100" : "scale-50 opacity-0",
+              )}
+            >
+              <Icon className="size-4" />
+            </span>
+          );
+        }),
+      )}
       <img
         src="/Uniquebrains-mascot.png"
         alt=""
         className={cn(
           "w-56 rotate-3 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-1.5 group-hover:-rotate-3 group-hover:scale-105 lg:w-72 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:rotate-3 motion-reduce:group-hover:scale-100 calm:w-44 calm:rotate-0 calm:transition-none calm:group-hover:translate-y-0 calm:group-hover:rotate-0 calm:group-hover:scale-100",
+          reaction &&
+            "-translate-y-2 -rotate-4 scale-105 calm:translate-y-0 calm:rotate-0 calm:scale-100 motion-reduce:translate-y-0 motion-reduce:rotate-3 motion-reduce:scale-100",
           popped &&
             "-translate-y-3 -rotate-6 scale-110 calm:translate-y-0 calm:rotate-0 calm:scale-100 motion-reduce:translate-y-0 motion-reduce:rotate-3 motion-reduce:scale-100",
         )}
@@ -38,11 +100,12 @@ export function HeroMascot({ className }: { className?: string }) {
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute top-1 right-1 rounded-full border-2 border-edge bg-join px-3 py-1 text-sm font-bold whitespace-nowrap text-foreground shadow-hard transition-all duration-200 ease-out calm:shadow-none motion-reduce:transition-none",
+          "pointer-events-none absolute -top-2 left-1/2 z-20 -translate-x-1/2 rounded-full border-2 border-edge px-3 py-1 text-sm font-bold whitespace-nowrap text-foreground shadow-sm transition-all duration-200 ease-out calm:shadow-none motion-reduce:transition-none",
+          reaction ? reaction.bg : "bg-join",
           showPill ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0",
         )}
       >
-        {popped ? "Pop!" : "Hi! Every brain is welcome"}
+        {pillText}
       </span>
     </button>
   );

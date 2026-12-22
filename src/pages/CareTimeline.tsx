@@ -38,7 +38,7 @@ export default function CareTimeline() {
       <PageField
         sectionId="care"
         title="Your care journey"
-        description="From diagnosis to college and beyond—navigate your care journey with our interactive roadmap. Find therapists, schools, and services that actually work."
+        description="From diagnosis to college and beyond, navigate your care journey with our interactive roadmap. Find therapists, schools, and services that actually work."
       />
 
       <section className="mx-auto max-w-page overflow-x-clip px-6 py-14 md:px-12">
@@ -169,20 +169,23 @@ export default function CareTimeline() {
                       <span className="shrink-0 rounded-2xl bg-care/45 p-2.5">
                         <Emoji icon={m.icon} />
                       </span>
-                      <span className="flex min-w-0 flex-col gap-1.5 break-words">
-                        <strong className="text-xl leading-tight sm:text-2xl">{m.title}</strong>
+                      <span className="flex min-w-0 flex-1 flex-col gap-1.5 break-words">
+                        <span className="flex flex-wrap items-center justify-between gap-2">
+                          <strong className="text-xl leading-tight sm:text-2xl">{m.title}</strong>
+                          {on && (
+                            <span className="inline-flex items-center rounded-full bg-foreground px-2.5 py-0.5 text-xs font-bold text-background">
+                              You are here
+                            </span>
+                          )}
+                        </span>
                         <span className="text-base leading-relaxed">{m.description}</span>
-                        <span className="mt-1 inline-flex w-fit items-center rounded-full border border-border/60 bg-card/90 px-3.5 py-1 text-sm font-bold no-underline">
+                        <span className="mt-1 inline-flex w-fit items-center rounded-full border border-edge/20 bg-card px-3.5 py-1 text-sm font-bold text-foreground no-underline shadow-xs">
                           Find {m.noun} services
                         </span>
                       </span>
                     </Link>
-                    <div className="relative z-10 sm:pl-16">
-                      {on ? (
-                        <span className="inline-flex items-center text-base font-bold">
-                          You are here
-                        </span>
-                      ) : (
+                    {!on && (
+                      <div className="relative z-10 sm:pl-19">
                         <button
                           type="button"
                           onClick={() => setHere(i)}
@@ -190,8 +193,8 @@ export default function CareTimeline() {
                         >
                           I&apos;m here
                         </button>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </Card>
                 </li>
               );
@@ -206,11 +209,11 @@ export default function CareTimeline() {
 const FIRST = 130;
 const STEP = 200;
 
-// straight in from the start marker, then an S between each pair of stops
+// straight in from the start marker, then a smooth vertical-tangent S between stops
 const ROAD = MILESTONES.slice(1).reduce((d, _, i) => {
   const y = FIRST + i * STEP;
-  const bend = i % 2 === 0 ? 150 : -150;
-  return `${d} C ${600 + bend} ${y + 60} ${600 - bend} ${y + 140} 600 ${y + STEP}`;
+  const bend = i % 2 === 0 ? 55 : -55;
+  return `${d} C 600 ${y + 55} ${600 + bend} ${y + 45} ${600 + bend} ${y + 100} S 600 ${y + 145} 600 ${y + STEP}`;
 }, `M600 40 L600 ${FIRST}`);
 
 const ROAD_PATH = "fill-none [stroke-linecap:round] [stroke-linejoin:round]";
