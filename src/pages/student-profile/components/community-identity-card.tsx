@@ -174,6 +174,7 @@ export function CommunityIdentityCard({ profile }: { profile: Profile }) {
               <img
                 src={photoUrl}
                 alt={watchedPublicName || "Public photo"}
+                loading="lazy"
                 className="size-full object-cover"
               />
             ) : (
@@ -214,6 +215,7 @@ export function CommunityIdentityCard({ profile }: { profile: Profile }) {
                 <img
                   src={photoUrl}
                   alt={watchedPublicName || "Public photo"}
+                  loading="lazy"
                   className="size-full object-cover"
                 />
               ) : (

@@ -34,7 +34,7 @@ export function TopicCommand({
   return (
     <Command className={cn("bg-transparent", className)}>
       <CommandInput placeholder="Filter topics" aria-label="Filter topics" className="text-base" />
-      <CommandList className="max-h-96">
+      <CommandList className="max-h-[min(24rem,40dvh)]">
         <CommandEmpty className="text-base">No topics match.</CommandEmpty>
         {topics.map((t) => (
           <CommandItem

@@ -15,7 +15,11 @@ export default function CourseTabs<K extends string>({
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <TabsList variant="line" className="h-auto w-max gap-2 border-b border-border">
           {tabs.map(([key, label]) => (
-            <TabsTrigger key={key} value={key} className="h-10 flex-none px-4 text-base">
+            <TabsTrigger
+              key={key}
+              value={key}
+              className="h-10 flex-none px-4 text-base pointer-coarse:min-h-11"
+            >
               {label}
             </TabsTrigger>
           ))}

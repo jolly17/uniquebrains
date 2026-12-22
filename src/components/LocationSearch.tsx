@@ -183,7 +183,7 @@ export default function LocationSearch({
           aria-autocomplete="list"
           aria-controls="location-suggestions"
           aria-expanded={open}
-          className="h-auto rounded-full border-2 border-edge bg-card px-4 py-2.5 pr-10 text-base md:text-base"
+          className="h-auto rounded-full border-2 border-edge bg-card px-4 py-2.5 pr-10 text-base md:text-base pointer-coarse:pr-12"
         />
         {loading && (
           <Loader2
@@ -198,7 +198,7 @@ export default function LocationSearch({
             aria-label="Clear search"
             variant="ghost"
             size="icon"
-            className="absolute right-2 size-8 text-muted-foreground hover:text-foreground pointer-coarse:size-11"
+            className="absolute right-2 size-8 text-muted-foreground hover:text-foreground pointer-coarse:right-1 pointer-coarse:size-11"
           >
             <X aria-hidden className="size-4" />
           </Button>

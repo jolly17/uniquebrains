@@ -13,7 +13,7 @@ export function Attachment({ url, path, mine }: { url: string; path: string; min
             src={url}
             alt="Attachment"
             loading="lazy"
-            className="block aspect-4/3 h-48 w-auto max-w-full rounded-lg bg-muted object-cover md:h-72"
+            className="block aspect-4/3 w-64 max-w-full rounded-lg bg-muted object-cover md:w-96"
           />
         </a>
       ) : (

@@ -81,10 +81,10 @@ export function RoadmapPreview() {
 // a fixed example, real offers are only readable once signed in
 export function PerksPreview() {
   return (
-    <div className="relative mt-12 max-w-lg">
+    <div className="relative mt-14 max-w-lg sm:mt-12">
       <Card
         variant="panel"
-        className="absolute -top-14 right-[-30px] left-14 flex rotate-3 items-center gap-3 px-4 pt-3 pb-9 text-sm max-sm:right-0 calm:rotate-0 focus-mode:hidden"
+        className="absolute -top-14 right-0 left-4 flex items-center gap-3 px-4 pt-3 pb-9 text-sm sm:right-[-30px] sm:left-14 sm:rotate-3 calm:rotate-0 focus-mode:hidden"
       >
         <Emoji icon={locomotive} size={28} />
         <span>

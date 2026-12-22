@@ -10,14 +10,14 @@ export function PostPhoto({ src, alt }: { src: string; alt: string }) {
             src={src}
             alt={alt}
             loading="lazy"
-            className="aspect-4/3 h-64 w-auto max-w-full rounded-2xl border-2 border-edge bg-muted object-cover"
+            className="aspect-4/3 w-80 max-w-full rounded-2xl border-2 border-edge bg-muted object-cover sm:w-88"
           />
           <span className="sr-only">, open larger</span>
         </Button>
       </DialogTrigger>
       <DialogContent aria-describedby={undefined} className="sm:max-w-4xl">
         <DialogTitle className="pr-8">{alt}</DialogTitle>
-        <img src={src} alt={alt} className="max-h-[80dvh] w-full object-contain" />
+        <img src={src} alt={alt} loading="lazy" className="max-h-[80dvh] w-full object-contain" />
       </DialogContent>
     </Dialog>
   );
