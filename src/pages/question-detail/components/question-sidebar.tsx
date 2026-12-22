@@ -60,30 +60,49 @@ export function JumpTo({
   className?: string;
 }) {
   return (
-    <Card variant="panel" asChild className={cn("p-5", className)}>
-      <section>
-        <h2 className="mb-3 text-xl font-bold">Jump to</h2>
-        <ul className="space-y-1 text-base">
-          {bestId && (
+    <>
+      <div className={cn("flex flex-wrap items-center gap-2 lg:hidden", className)}>
+        <span className="text-sm font-semibold text-muted-foreground">Jump to:</span>
+        {bestId && (
+          <a
+            href={`#reply-${bestId}`}
+            className="rounded-full bg-muted px-3 py-1 text-sm font-semibold no-underline hover:bg-muted/80"
+          >
+            Best answer
+          </a>
+        )}
+        <a
+          href={`#reply-${latestId}`}
+          className="rounded-full bg-muted px-3 py-1 text-sm font-semibold no-underline hover:bg-muted/80"
+        >
+          Latest reply
+        </a>
+      </div>
+      <Card variant="panel" asChild className={cn("hidden p-5 lg:block", className)}>
+        <section>
+          <h2 className="mb-3 text-xl font-bold">Jump to</h2>
+          <ul className="space-y-1 text-base">
+            {bestId && (
+              <li>
+                <a
+                  href={`#reply-${bestId}`}
+                  className="-mx-2.5 block rounded-xl px-2.5 py-1.5 font-semibold no-underline transition-colors hover:bg-muted"
+                >
+                  Best answer
+                </a>
+              </li>
+            )}
             <li>
               <a
-                href={`#reply-${bestId}`}
+                href={`#reply-${latestId}`}
                 className="-mx-2.5 block rounded-xl px-2.5 py-1.5 font-semibold no-underline transition-colors hover:bg-muted"
               >
-                Best answer
+                Latest reply
               </a>
             </li>
-          )}
-          <li>
-            <a
-              href={`#reply-${latestId}`}
-              className="-mx-2.5 block rounded-xl px-2.5 py-1.5 font-semibold no-underline transition-colors hover:bg-muted"
-            >
-              Latest reply
-            </a>
-          </li>
-        </ul>
-      </section>
-    </Card>
+          </ul>
+        </section>
+      </Card>
+    </>
   );
 }

@@ -240,12 +240,12 @@ function CourseDetailContent() {
           onValueChange={(v) => setParams(v === "about" ? {} : { tab: v }, { replace: true })}
           className="min-w-0 gap-7"
         >
-          <TabsList className="h-auto max-w-full justify-start self-start overflow-x-auto rounded-full p-1 max-sm:flex-wrap max-sm:rounded-3xl">
+          <TabsList className="h-auto max-w-full justify-start self-start overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {TABS.map(([key, label]) => (
               <TabsTrigger
                 key={key}
                 value={key}
-                className="rounded-full px-3 py-2 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground sm:px-5 sm:text-base pointer-coarse:min-h-11"
+                className="shrink-0 rounded-full px-3.5 py-2 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground sm:px-5 sm:text-base pointer-coarse:min-h-11"
               >
                 {label}
               </TabsTrigger>

@@ -292,11 +292,13 @@ function Action({
   href,
   ...props
 }: { asLink?: boolean; href?: string } & React.ComponentProps<typeof Button>) {
+  const cls =
+    "h-8 rounded-full px-3 text-sm font-semibold text-muted-foreground no-underline hover:bg-muted hover:text-foreground";
   return asLink ? (
-    <Button asChild variant="text" className="text-base">
+    <Button asChild variant="ghost" size="sm" className={cls}>
       <a href={href}>{props.children}</a>
     </Button>
   ) : (
-    <Button variant="text" className="text-base" {...props} />
+    <Button variant="ghost" size="sm" className={cls} {...props} />
   );
 }

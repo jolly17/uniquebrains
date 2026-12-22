@@ -188,7 +188,7 @@ export default function CareTimeline() {
                         <button
                           type="button"
                           onClick={() => setHere(i)}
-                          className="hidden cursor-pointer text-sm font-bold text-muted-foreground underline underline-offset-4 hover:text-foreground max-lg:inline-flex max-lg:min-h-11 max-lg:items-center pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+                          className="hidden cursor-pointer rounded-full border border-edge/20 bg-card/85 px-3.5 py-1.5 text-xs font-bold text-foreground no-underline transition-colors hover:bg-card max-lg:inline-flex max-lg:items-center pointer-coarse:inline-flex pointer-coarse:items-center"
                         >
                           I&apos;m here
                         </button>

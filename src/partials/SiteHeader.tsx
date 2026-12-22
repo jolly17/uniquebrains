@@ -134,19 +134,28 @@ export function SiteHeader() {
                   <Menu className="size-6" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="gap-6 p-6">
+              <SheetContent side="right" className="gap-6 px-6 pt-12 pb-8">
                 <SheetTitle className="sr-only">Menu</SheetTitle>
-                <nav aria-label="Main" className="flex flex-col items-start gap-3">
+                <nav aria-label="Main" className="flex flex-col items-start gap-1">
                   {links.map((l) => (
-                    <NavLink key={l.to} to={l.to} className={navLink}>
+                    <NavLink
+                      key={l.to}
+                      to={l.to}
+                      className={({ isActive }) =>
+                        cn(navLink({ isActive }), "w-full py-2.5 text-lg")
+                      }
+                    >
                       {l.label}
                     </NavLink>
                   ))}
                 </nav>
                 <div className="flex flex-col items-start gap-5 border-t border-border pt-5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <ModeToggle />
-                    <SensoryToggle />
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-muted-foreground">Reading mode</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <ModeToggle />
+                      <SensoryToggle />
+                    </div>
                   </div>
                   {account}
                 </div>

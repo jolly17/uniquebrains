@@ -24,9 +24,9 @@ export function QuestionHeader({
 }) {
   return (
     <section className="bg-community">
-      <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-4 px-6 py-6 md:px-12">
+      <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-3 px-6 py-4 sm:gap-4 sm:py-6 md:px-12">
         <Breadcrumb className="min-w-0">
-          <BreadcrumbList className="text-base text-foreground">
+          <BreadcrumbList className="text-sm text-foreground sm:text-base">
             <BreadcrumbItem>
               <BreadcrumbLink asChild className="font-semibold underline-offset-4 hover:underline">
                 <Link to="/community">Community</Link>
@@ -44,9 +44,9 @@ export function QuestionHeader({
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <FollowButton kind="question" target={id} label="Follow question" />
-          <Button asChild size="pill">
+          <Button asChild size="pill" className="h-10 px-4 text-sm sm:h-11 sm:px-5 sm:text-base">
             <Link to={`/community/${slug}/ask`}>Start a discussion</Link>
           </Button>
         </div>
