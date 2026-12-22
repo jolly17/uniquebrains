@@ -126,14 +126,21 @@ export default function TermsOfService() {
       <section>
         <h2>6A. Verified Professionals</h2>
         <p>
-          Professionals can claim a care listing and ask for a "Verified professional" badge. By
-          doing so you agree that:
+          Professionals can add, claim, or join a care listing and apply for a "Verified
+          professional" badge. By doing so you agree that:
         </p>
         <ul>
-          <li>The licence, registration and organisation details you give us are true.</li>
+          <li>The licence, registration, and practice details you give us are true.</li>
           <li>
-            We may check them against public registries, and recheck them every year. If your
-            licence lapses or we cannot confirm it, we may remove the badge and the listing.
+            Owning or managing a practice listing is separate from your individual verified badge:
+            admins review your licence before granting the badge, and confirm your link to the
+            practice (via a 24-hour work-email confirmation link on the practice domain or a manual
+            admin check).
+          </li>
+          <li>
+            We may check your credentials against public registries and recheck them every year. If
+            your licence lapses or we cannot confirm it, we may remove the badge (and the listing
+            if unverified).
           </li>
           <li>
             Your answers on the Platform are general information. They are not medical advice or a

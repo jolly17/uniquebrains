@@ -21,4 +21,13 @@ export type Profile = {
   grade_level: string | null;
   interests: string[] | null;
   full_name: string | null;
+  community_handle: string | null;
+  avatar_key: string | null;
+  identity_mode: "avatar" | "public";
+  public_name: string | null;
+  public_photo_url: string | null;
+  identity_confirmed_at: string | null;
+  handle_changed_at: string | null;
+  is_verified_professional?: boolean;
+  professional_title?: string | null;
 };

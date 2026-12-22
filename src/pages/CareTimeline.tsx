@@ -22,7 +22,7 @@ import { cn } from "cn";
 export default function CareTimeline() {
   const [params, setParams] = useSearchParams();
   const country = params.get("country") ?? COUNTRIES[0].code;
-  // the stop the road is filled up to, follows hover and focus
+  // the stop the road is filled up to, follows hover, focus, and tap
   const [here, setHere] = useState(0);
 
   const progress = (90 + here * 230) / (90 + (MILESTONES.length - 1) * 230);
@@ -127,29 +127,33 @@ export default function CareTimeline() {
                   style={{ "--y": `${FIRST + i * STEP}px` } as React.CSSProperties}
                   className="relative lg:absolute lg:inset-x-0 lg:top-(--y) lg:h-0"
                 >
-                  <span
-                    aria-hidden="true"
+                  <button
+                    type="button"
+                    onClick={() => setHere(i)}
+                    onFocus={() => setHere(i)}
+                    aria-pressed={on}
+                    aria-label={`Mark stage ${m.order}: ${m.title} as current stage`}
                     className={cn(
-                      "absolute top-5 left-0 z-10 grid size-10 place-items-center rounded-full border-2 border-edge text-lg font-extrabold lg:top-0 lg:left-1/2 lg:size-14 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:text-2xl",
-                      on ? "bg-foreground text-background" : "bg-card",
+                      "absolute top-5 left-0 z-10 grid size-11 cursor-pointer place-items-center rounded-full border-2 border-edge text-lg font-extrabold transition-colors lg:top-0 lg:left-1/2 lg:size-14 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:text-2xl",
+                      on ? "bg-foreground text-background" : "bg-card hover:bg-care/50",
                     )}
                   >
                     {m.order}
-                  </span>
+                  </button>
                   <Card
                     variant="panel"
-                    asChild
+                    onMouseEnter={() => setHere(i)}
                     className={cn(
-                      "relative z-10 ml-14 flex flex-col items-start gap-3 p-4 sm:ml-20 sm:flex-row sm:gap-4 sm:p-5 lg:absolute lg:-top-24 lg:ml-0 lg:w-[min(480px,42%)]",
+                      "relative z-10 ml-14 flex flex-col items-start gap-2 p-4 sm:ml-20 sm:p-5 lg:absolute lg:-top-24 lg:ml-0 lg:w-[min(480px,42%)]",
                       i % 2 === 0 ? "lg:left-0" : "lg:right-0",
-                      on && "lg:bg-care",
+                      on && "bg-care",
                     )}
                   >
                     <Link
                       to={`${m.path}?country=${country}`}
                       aria-label={`Find ${m.noun} services: ${m.title}, stage ${m.order} of ${MILESTONES.length}`}
-                      onMouseEnter={() => setHere(i)}
                       onFocus={() => setHere(i)}
+                      className="flex w-full flex-col items-start gap-3 sm:flex-row sm:gap-4"
                     >
                       <Emoji icon={m.icon} />
                       <span className="flex min-w-0 flex-col gap-1.5 break-words">
@@ -158,11 +162,23 @@ export default function CareTimeline() {
                         <span className={cn(TEXT_LINK, "mt-1 text-base")}>
                           Find {m.noun} services
                         </span>
-                        {on && (
-                          <span className="text-base font-bold max-lg:hidden">You are here</span>
-                        )}
                       </span>
                     </Link>
+                    <div className="sm:pl-16">
+                      {on ? (
+                        <span className="inline-flex items-center text-base font-bold">
+                          You are here
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setHere(i)}
+                          className="hidden cursor-pointer text-sm font-bold text-muted-foreground underline underline-offset-4 hover:text-foreground max-lg:inline-flex max-lg:min-h-11 max-lg:items-center pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+                        >
+                          I&apos;m here
+                        </button>
+                      )}
+                    </div>
                   </Card>
                 </li>
               );

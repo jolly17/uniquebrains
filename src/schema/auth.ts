@@ -33,7 +33,15 @@ export const newPasswordSchema = z
     error: "Passwords do not match.",
   });
 
+export const deleteAccountSchema = z.object({
+  password: z.string().optional(),
+  confirmation: z.literal("DELETE", {
+    error: "Type DELETE to confirm.",
+  }),
+});
+
 export type LoginValues = z.infer<typeof loginSchema>;
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 export type RegisterValues = z.infer<typeof registerSchema>;
 export type NewPasswordValues = z.infer<typeof newPasswordSchema>;
+export type DeleteAccountValues = z.infer<typeof deleteAccountSchema>;

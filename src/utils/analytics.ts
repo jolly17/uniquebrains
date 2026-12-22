@@ -34,6 +34,12 @@ export type Events = {
   claim_started: None;
   claim_submitted: None;
   claim_approved: None;
+  practice_create_started: None;
+  credential_submitted: None;
+  work_email_sent: None;
+  work_email_confirmed: None;
+  join_requested: None;
+  request_approved: None;
   professional_answer_viewed: None;
   report_submitted: { kind: "answer" | "question" | "listing" | "profile" };
 };

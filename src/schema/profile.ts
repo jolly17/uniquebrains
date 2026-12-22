@@ -24,5 +24,14 @@ export const profileSchema = z.object({
   otherInterest: z.string(),
 });
 
+export const publicIdentitySchema = z.object({
+  publicName: z
+    .string()
+    .trim()
+    .min(2, "Public name must be at least 2 characters")
+    .max(80, "Public name must be 80 characters or fewer"),
+});
+
 export type OnboardingValues = z.infer<typeof onboardingSchema>;
 export type ProfileValues = z.infer<typeof profileSchema>;
+export type PublicIdentityValues = z.infer<typeof publicIdentitySchema>;

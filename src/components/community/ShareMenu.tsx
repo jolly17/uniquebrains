@@ -46,9 +46,10 @@ export function ShareMenu({
   if (canNativeShare()) {
     return (
       <Button
+        type="button"
         variant="text"
         className={cn("gap-1.5 text-base", className)}
-        onClick={() => (track("native"), nativeShare({ url, text }))}
+        onClick={() => (track("native"), nativeShare({ title: text, text, url }))}
       >
         <Share2 className="size-4" />
         Share

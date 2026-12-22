@@ -18,7 +18,8 @@ export const isNew = (iso: string) => Date.now() - new Date(iso).getTime() < 48 
 
 type Person = { first_name?: string; last_name?: string } | null | undefined;
 
-export const authorName = (anonymous: boolean | undefined, p?: Person) =>
-  anonymous || !p
-    ? "Anonymous"
-    : `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim() || "Anonymous";
+export const authorName = (anonymous: boolean | undefined, p?: Person) => {
+  if (anonymous) return "Anonymous";
+  if (!p) return "Deleted member";
+  return `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim() || "Deleted member";
+};

@@ -67,8 +67,10 @@ export function ShareResource({ name }: { name: string }) {
             aria-label={b.label}
             variant="outline"
             size="icon"
+            className="w-auto gap-2 px-3 sm:size-10 sm:px-0"
           >
-            {b.icon}
+            <span aria-hidden>{b.icon}</span>
+            <span className="sm:sr-only">{b.title}</span>
           </Button>
         ))}
       </div>

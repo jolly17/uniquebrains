@@ -6,6 +6,7 @@ import { courseKeys } from "@/apis/courses";
 import {
   createCourse,
   deleteCourse,
+  getAllInstructorCourseIds,
   getCourseById,
   getInstructorCourses,
   getReviewsForCourses,
@@ -42,6 +43,7 @@ export type TaughtCourse = {
   is_self_paced?: boolean;
   session_duration?: number | null;
   is_published?: boolean;
+  status?: string | null;
   meeting_link?: string | null;
 };
 export type Session = {
@@ -82,18 +84,21 @@ async function loadDashboard(userId: string) {
 
   // sessions already in the past, summed over every course
   const now = new Date();
-  const counts = await Promise.all(
-    courses.map(async (course) => {
-      try {
-        const sessions: Session[] = await getCourseSessions(course.id, userId);
-        return sessions.filter((s) => new Date(s.session_date) < now).length;
-      } catch (err) {
-        console.error(`Error fetching sessions for course ${course.id}:`, err);
-        return 0;
-      }
-    }),
-  );
-  return { courses, stats, sessionsDone: counts.reduce((a, b) => a + b, 0) };
+  const [counts, reviews] = await Promise.all([
+    Promise.all(
+      courses.map(async (course) => {
+        try {
+          const sessions: Session[] = await getCourseSessions(course.id, userId);
+          return sessions.filter((s) => new Date(s.session_date) < now).length;
+        } catch (err) {
+          console.error(`Error fetching sessions for course ${course.id}:`, err);
+          return 0;
+        }
+      }),
+    ),
+    getReviewsForCourses(courses.map((c) => c.id)),
+  ]);
+  return { courses, stats, sessionsDone: counts.reduce((a, b) => a + b, 0), reviews };
 }
 
 export const useInstructorDashboard = (userId?: string) =>
@@ -326,15 +331,16 @@ export function useConfirmPayment(courseId: string) {
 }
 
 async function loadInstructorProfile(instructorId: string) {
-  const [person, courses] = await Promise.all([
+  const [person, courses, allCourseIds] = await Promise.all([
     getProfileById(instructorId),
     getAllPublishedCourses(instructorId),
+    getAllInstructorCourseIds(instructorId),
   ]);
   const who = person as Instructor;
-  if (who.role !== "instructor" && !who.is_verified_professional && courses.length === 0) {
+  if (who.role !== "instructor" && !who.is_verified_professional && allCourseIds.length === 0) {
     throw new Error("This person has no courses or professional listing");
   }
-  const reviews = await getReviewsForCourses(courses.map((c) => c.id));
+  const reviews = await getReviewsForCourses(allCourseIds);
   return { instructor: person as Instructor, courses, reviews };
 }
 

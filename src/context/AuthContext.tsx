@@ -20,6 +20,7 @@ export type AuthContextValue = {
   profile: Profile | null;
   session: Session | null;
   loading: boolean;
+  refreshProfile: () => Promise<void>;
   login: (
     email: string,
     password: string,
@@ -115,6 +116,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: null };
   };
 
+  const refreshProfile = async () => {
+    const { profile: fresh } = await getCurrentUserProfile();
+    if (fresh) {
+      setProfile(fresh);
+      setSentryUser({ id: fresh.id, role: fresh.role });
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -122,6 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         profile,
         session,
         loading,
+        refreshProfile,
         login,
         register,
         logout,

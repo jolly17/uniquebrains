@@ -4,12 +4,12 @@ import { toast } from "sonner";
 
 import {
   useCourse,
-  useDeleteCourse,
   useEnroll,
   useEnrollment,
   usePublishedCourses,
   useWithdraw,
 } from "@/apis/courses";
+import { useArchiveCourse } from "@/apis/professional";
 import { type CourseSummary } from "@/components/CourseCard";
 import CourseCarousel from "@/components/CourseCarousel";
 import CourseReviews from "@/components/CourseReviews";
@@ -47,7 +47,7 @@ function CourseDetailContent() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [showSuccess, setShowSuccess] = useState(false);
-  const [confirming, setConfirming] = useState<"unenroll" | "delete" | null>(null);
+  const [confirming, setConfirming] = useState<"unenroll" | "archive" | null>(null);
 
   const studentId = user?.id;
   const { data, isLoading, error, refetch } = useCourse(courseId);
@@ -59,7 +59,7 @@ function CourseDetailContent() {
   const otherCourses = ((moreData ?? []) as CourseSummary[]).filter((c) => c.id !== courseId);
   const enroll = useEnroll(courseId);
   const withdraw = useWithdraw(courseId);
-  const remove = useDeleteCourse(courseId);
+  const archive = useArchiveCourse();
 
   useEffect(() => {
     addBreadcrumb({
@@ -139,15 +139,17 @@ function CourseDetailContent() {
     });
   };
 
-  const onDelete = () => {
+  const isArchived = course.status === "archived";
+
+  const onArchive = () => {
     if (!user) return;
-    remove.mutate(user.id, {
-      onSuccess: () => {
-        toast.success("Course deleted successfully");
-        navigate("/teach/dashboard");
+    archive.mutate(
+      { courseId, archived: !isArchived },
+      {
+        onSuccess: () => setConfirming(null),
+        onError: (err) => toast.error(err.message || "Failed to update course. Please try again."),
       },
-      onError: (err) => toast.error(err.message || "Failed to delete course. Please try again."),
-    });
+    );
   };
 
   const enrollButton = isFull ? (
@@ -174,14 +176,18 @@ function CourseDetailContent() {
             : `You'll stop getting session updates for "${course.title}". You can enrol again later.`}
         </ConfirmDialog>
       )}
-      {confirming === "delete" && (
+      {confirming === "archive" && (
         <ConfirmDialog
-          title="Delete this course?"
-          busy={remove.isPending}
+          title={isArchived ? "Restore this course?" : "Archive this course?"}
+          confirmLabel={isArchived ? "Restore" : "Archive"}
+          busyLabel={isArchived ? "Restoring..." : "Archiving..."}
+          busy={archive.isPending}
           onCancel={() => setConfirming(null)}
-          onConfirm={onDelete}
+          onConfirm={onArchive}
         >
-          "{course.title}" and its sessions will be removed for everyone. This can't be undone.
+          {isArchived
+            ? `"${course.title}" will be published again so students can enroll.`
+            : `"${course.title}" will be hidden from new enrollments. Existing students and reviews stay intact.`}
         </ConfirmDialog>
       )}
       <PageField
@@ -254,7 +260,7 @@ function CourseDetailContent() {
           withdrawing={withdraw.isPending}
           showSuccess={showSuccess}
           onUnenroll={() => setConfirming("unenroll")}
-          onDelete={() => setConfirming("delete")}
+          onArchive={() => setConfirming("archive")}
           onDismissSuccess={() => setShowSuccess(false)}
         />
       </div>

@@ -3,6 +3,7 @@ export type Resource = {
   name: string;
   verified?: boolean;
   claimed_by?: string | null;
+  edits_frozen?: boolean | null;
   hours?: string | null;
   rating?: number | null;
   review_count?: number;
@@ -29,6 +30,8 @@ export type Review = {
   rating: number;
   review_text: string;
   created_at: string;
+  provider_reply?: string | null;
+  replied_at?: string | null;
 };
 
 export type AddressForm = Record<"address" | "city" | "state" | "zip_code" | "country", string>;

@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState, type ReactNode } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useParams } from "react-router-dom";
 
-import { useAnswersBy, useCardsOf } from "@/apis/professional";
+import { useAnswersBy, useCareListingsForProfile, useReplyToCourseReview } from "@/apis/professional";
 import { useInstructorProfile } from "@/apis/teaching";
 import { type CourseSummary } from "@/components/CourseCard";
 import CourseCarousel from "@/components/CourseCarousel";
@@ -12,11 +14,22 @@ import SEO from "@/components/SEO";
 import StarRating from "@/components/StarRating";
 import VerifiedBadge, { ADVICE_DISCLAIMER, VerificationLink } from "@/components/VerifiedBadge";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { HEADING, TAP } from "@/lib/styles";
-import { cn } from "cn";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+} from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/context/AuthContext";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
+import { HEADING, TAP } from "@/lib/styles";
+import { reviewReplySchema, type ReviewReplyValues } from "@/schema/professional";
+import { cn } from "cn";
 function Stat({ value, label }: { value: ReactNode; label: string }) {
   return (
     <div className="flex flex-col items-center gap-2 text-primary-foreground">
@@ -28,12 +41,54 @@ function Stat({ value, label }: { value: ReactNode; label: string }) {
 
 const statValue = (n: number) => <span className="mb-1 text-3xl font-bold">{n}</span>;
 
+function CourseReviewReplyForm({ reviewId, onDone }: { reviewId: string; onDone: () => void }) {
+  const reply = useReplyToCourseReview();
+  const form = useForm<ReviewReplyValues>({
+    resolver: zodResolver(reviewReplySchema),
+    defaultValues: { reply: "" },
+  });
+
+  const submit = form.handleSubmit((v) =>
+    reply.mutate({ reviewId, reply: v.reply }, { onSuccess: onDone }),
+  );
+
+  return (
+    <Form {...form}>
+      <form onSubmit={submit} className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
+        <FormField
+          control={form.control}
+          name="reply"
+          render={({ field }) => (
+            <FormItem>
+              <FormControl>
+                <Textarea rows={2} placeholder="Write a public reply..." {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <div className="flex gap-2">
+          <Button type="submit" size="sm" isLoading={reply.isPending}>
+            Post reply
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={onDone}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
+}
+
 function InstructorProfileContent() {
   const { instructorId = "" } = useParams();
+  const { user } = useAuth();
   const { data, isPending, error, refetch } = useInstructorProfile(instructorId);
   const verified = !!data?.instructor.is_verified_professional;
-  const cards = useCardsOf(verified ? instructorId : "").data ?? [];
+  const cards = useCareListingsForProfile(instructorId).data ?? [];
   const answers = useAnswersBy(instructorId, verified).data ?? [];
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const isOwnProfile = !!user && user.id === instructorId;
 
   if (isPending) {
     return (
@@ -81,6 +136,7 @@ function InstructorProfileContent() {
   const { instructor, reviews } = data;
   const courses: CourseSummary[] = data.courses;
   const name = `${instructor.first_name} ${instructor.last_name}`;
+  const hasMinReviews = reviews.length >= 3;
   const rating = reviews.length
     ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
     : 0;
@@ -88,8 +144,8 @@ function InstructorProfileContent() {
   return (
     <PageContainer>
       <SEO
-        title={`${name}, Instructor | UniqueBrains`}
-        description={`Courses taught by ${name} on UniqueBrains${instructor.expertise?.length ? `, covering ${instructor.expertise.join(", ")}` : ""}.`}
+        title={`${name}, Professional | UniqueBrains`}
+        description={`Courses and care listings by ${name} on UniqueBrains${instructor.expertise?.length ? `, covering ${instructor.expertise.join(", ")}` : ""}.`}
       />
       <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground md:p-10">
         <div className="flex items-center gap-8 max-lg:flex-col max-lg:text-center">
@@ -112,12 +168,12 @@ function InstructorProfileContent() {
                   <VerificationLink />
                 </>
               )}
-              {courses.length > 0 && (
+              {(courses.length > 0 || verified || cards.length > 0) && (
                 <Badge
                   variant="outline"
                   className="border-primary-foreground/40 text-primary-foreground"
                 >
-                  👨‍🏫 Instructor
+                  Professional
                 </Badge>
               )}
               {!!instructor.expertise?.length && (
@@ -129,7 +185,16 @@ function InstructorProfileContent() {
             <div className="mt-8 flex flex-wrap gap-6 max-lg:justify-center sm:gap-8 md:gap-12">
               <Stat value={statValue(courses.length)} label="courses" />
               <Stat value={statValue(reviews.length)} label="reviews" />
-              <Stat value={<StarRating rating={rating} />} label={`${rating.toFixed(1)} rating`} />
+              <Stat
+                value={
+                  hasMinReviews ? (
+                    <StarRating rating={rating} />
+                  ) : (
+                    <span className="mb-1 text-3xl font-bold">New</span>
+                  )
+                }
+                label={hasMinReviews ? `${rating.toFixed(1)} rating` : "course rating"}
+              />
             </div>
           </div>
         </div>
@@ -144,25 +209,44 @@ function InstructorProfileContent() {
 
       {cards.length > 0 && (
         <Card variant="panel" className="mb-12 p-6 md:p-8">
-          <h2 className={cn(HEADING, "mb-4")}>Care listing</h2>
-          <p className="mb-4 text-base text-muted-foreground">Claimed by the provider</p>
+          <h2 className={cn(HEADING, "mb-4")}>Care listings</h2>
           <ul className="flex flex-col gap-3">
-            {cards.map((c) => (
-              <li key={c.id}>
-                <Link
-                  to={`/care/${c.milestone}/${c.id}`}
-                  className={`text-lg font-bold text-primary underline underline-offset-4 ${TAP}`}
+            {cards.map((c) => {
+              const placeReviews = c.review_count ?? 0;
+              const placeRating =
+                placeReviews >= 3 && c.rating != null
+                  ? `${c.rating.toFixed(1)} (${placeReviews} reviews)`
+                  : `New${placeReviews > 0 ? ` (${placeReviews})` : ""}`;
+              return (
+                <li
+                  key={c.id}
+                  className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 last:border-b-0 last:pb-0"
                 >
-                  {c.name}
-                </Link>
-                {(c.city || c.state) && (
-                  <span className="text-muted-foreground">
-                    {" "}
-                    {[c.city, c.state].filter(Boolean).join(", ")}
-                  </span>
-                )}
-              </li>
-            ))}
+                  <div className="min-w-0">
+                    <Link
+                      to={`/care/${c.milestone}/${c.id}`}
+                      className={`text-lg font-bold text-primary underline underline-offset-4 ${TAP}`}
+                    >
+                      {c.name}
+                    </Link>
+                    {(c.city || c.state) && (
+                      <span className="ml-2 text-muted-foreground">
+                        {[c.city, c.state].filter(Boolean).join(", ")}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <Badge variant="secondary">
+                      {c.role === "owner" ? "Owner" : "Practitioner"}
+                    </Badge>
+                    <Badge variant={c.isCurrent ? "outline" : "secondary"}>
+                      {c.isCurrent ? "Current" : "Past"}
+                    </Badge>
+                    <span className="text-muted-foreground">Place rating: {placeRating}</span>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </Card>
       )}
@@ -203,17 +287,25 @@ function InstructorProfileContent() {
         </Card>
       )}
 
-      {courses.length > 0 && (
+      {(courses.length > 0 || reviews.length > 0) && (
         <Card variant="panel" className="p-6 md:p-8">
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <h2 className={cn(HEADING, "m-0")}>Student reviews</h2>
             {reviews.length > 0 && (
               <div className="flex flex-wrap items-center gap-4">
-                <StarRating rating={rating} size="large" />
-                <span className="font-medium text-muted-foreground">
-                  {rating.toFixed(1)} out of 5 ({reviews.length}{" "}
-                  {reviews.length === 1 ? "review" : "reviews"})
-                </span>
+                {hasMinReviews ? (
+                  <>
+                    <StarRating rating={rating} size="large" />
+                    <span className="font-medium text-muted-foreground">
+                      {rating.toFixed(1)} out of 5 ({reviews.length}{" "}
+                      {reviews.length === 1 ? "review" : "reviews"})
+                    </span>
+                  </>
+                ) : (
+                  <span className="font-medium text-muted-foreground">
+                    New ({reviews.length} {reviews.length === 1 ? "review" : "reviews"})
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -221,7 +313,7 @@ function InstructorProfileContent() {
           {reviews.length === 0 ? (
             <div className="p-6 text-center text-muted-foreground sm:p-12">
               <p className="m-0 text-[1.125rem]">
-                No reviews yet. Be the first to review a course by this instructor!
+                No reviews yet. Be the first to review a course by this professional!
               </p>
             </div>
           ) : (
@@ -230,8 +322,14 @@ function InstructorProfileContent() {
                 <Card variant="panel" key={r.id} className="p-6 shadow-none">
                   <div className="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
                     <div className="min-w-0">
-                      <div className="mb-1 text-base font-semibold text-foreground">
-                        {r.profiles?.first_name} {r.profiles?.last_name}
+                      <div className="mb-1 flex flex-wrap items-center gap-2 text-base font-semibold text-foreground">
+                        <span>
+                          {`${r.profiles?.first_name ?? ""} ${r.profiles?.last_name ?? ""}`.trim() ||
+                            "Deleted member"}
+                        </span>
+                        <Badge variant="secondary" className="text-xs font-normal">
+                          Enrolled student
+                        </Badge>
                       </div>
                       <div className="mb-1 text-[0.875rem] text-muted-foreground">
                         Course:{" "}
@@ -253,6 +351,31 @@ function InstructorProfileContent() {
                     <StarRating rating={r.rating} />
                   </div>
                   <p className="m-0 leading-[1.6] text-muted-foreground">{r.comment}</p>
+                  {r.instructor_reply ? (
+                    <div className="mt-3 rounded-xl border border-border bg-muted p-3 text-sm">
+                      <p className="mb-1 font-semibold text-foreground">
+                        Reply from {instructor.first_name}
+                      </p>
+                      <p className="text-muted-foreground">{r.instructor_reply}</p>
+                    </div>
+                  ) : isOwnProfile ? (
+                    replyingTo === r.id ? (
+                      <CourseReviewReplyForm
+                        reviewId={r.id}
+                        onDone={() => setReplyingTo(null)}
+                      />
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        className="mt-2 h-auto p-0"
+                        onClick={() => setReplyingTo(r.id)}
+                      >
+                        Reply to review
+                      </Button>
+                    )
+                  ) : null}
                 </Card>
               ))}
             </div>

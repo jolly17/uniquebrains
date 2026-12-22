@@ -20,7 +20,7 @@ export function EnrollSidebar({
   withdrawing,
   showSuccess,
   onUnenroll,
-  onDelete,
+  onArchive,
   onDismissSuccess,
 }: {
   course: Course;
@@ -34,7 +34,7 @@ export function EnrollSidebar({
   withdrawing: boolean;
   showSuccess: boolean;
   onUnenroll: () => void;
-  onDelete: () => void;
+  onArchive: () => void;
   onDismissSuccess: () => void;
 }) {
   const limit = course.enrollmentLimit;
@@ -76,8 +76,8 @@ export function EnrollSidebar({
             <Button asChild size="pill">
               <Link to={`/teach/course/${courseId}/manage`}>Manage course</Link>
             </Button>
-            <Button type="button" variant="link" onClick={onDelete}>
-              Delete course
+            <Button type="button" variant="link" onClick={onArchive}>
+              {course.status === "archived" ? "Restore course" : "Archive course"}
             </Button>
           </div>
         ) : enrolled ? (

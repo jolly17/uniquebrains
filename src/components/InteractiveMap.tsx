@@ -103,6 +103,9 @@ export default function InteractiveMap({
 }: Props) {
   const [ready, setReady] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
+  const isTouch =
+    L.Browser.mobile ||
+    (typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches);
 
   const areas = [
     ...new Map(
@@ -160,7 +163,7 @@ export default function InteractiveMap({
             attributionControl
             keyboard
             keyboardPanDelta={80}
-            dragging={!L.Browser.mobile}
+            dragging={!isTouch}
             className="z-[1] size-full"
           >
             <TileLayer
@@ -207,7 +210,7 @@ export default function InteractiveMap({
                       icon={r.radius_m ? areaIcon(active) : markerIcon(active)}
                       eventHandlers={{
                         // on touch the popup opens first, details come from its button
-                        click: () => !L.Browser.mobile && onResourceClick?.(r.id),
+                        click: () => !isTouch && onResourceClick?.(r.id),
                         mouseover: () => hover(r.id),
                         mouseout: () => hover(null),
                       }}
@@ -228,7 +231,7 @@ export default function InteractiveMap({
                           <button
                             type="button"
                             onClick={() => onResourceClick?.(r.id)}
-                            className="mt-1 min-h-11 text-left font-bold underline underline-offset-4 lg:hidden"
+                            className="mt-1 min-h-11 text-left font-bold underline underline-offset-4"
                           >
                             View details
                           </button>

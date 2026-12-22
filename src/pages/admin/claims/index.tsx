@@ -1,26 +1,37 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
   useAdminBanner,
   useAdminClaims,
+  useAdminCredentials,
+  useAdminDisputes,
   useApproveClaim,
   useRejectClaim,
   useReverifyClaim,
   useRevokeClaim,
 } from "@/apis/admin";
+import { useAdminRequests, useApproveRequest, useRejectRequest } from "@/apis/professional";
 import { ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { FormField } from "@/components/common/FormField";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { DataTable } from "@/components/ui/data-table";
-import { getProofLink, type Claim } from "@/services/professionalService";
+import {
+  getProofLink,
+  removeMember,
+  type AdminCredential,
+  type CareRequest,
+  type Claim,
+} from "@/services/professionalService";
 
-import { getColumns } from "./columns";
+import { getAutoJoinColumns, getColumns, getRequestColumns } from "./columns";
 import { Disputes, EditLog } from "./extras";
 
-type Action = { kind: "approve" | "reject" | "revoke" | "reverify"; claim: Claim };
+type ClaimAction = { kind: "approve" | "reject" | "revoke" | "reverify"; claim: Claim };
+type RequestAction = { kind: "approve" | "reject"; request: CareRequest };
 
 // approved claims that end within a month, or already have
 const MONTH = 30 * 24 * 60 * 60 * 1000;
@@ -58,25 +69,60 @@ const COPY = {
 } as const;
 
 export default function AdminClaims() {
-  const { data, isPending, error: loadError } = useAdminClaims();
-  const approve = useApproveClaim();
-  const reject = useRejectClaim();
-  const revoke = useRevokeClaim();
-  const reverify = useReverifyClaim();
+  const qc = useQueryClient();
+  const { data: claimsData, isPending: claimsPending, error: claimsError } = useAdminClaims();
+  const { data: requestsData, isPending: requestsPending, error: requestsError } =
+    useAdminRequests();
+  const { data: credentialsData = [] } = useAdminCredentials();
+  const { data: disputesData = [] } = useAdminDisputes();
+
+  const approveClaim = useApproveClaim();
+  const rejectClaim = useRejectClaim();
+  const revokeClaim = useRevokeClaim();
+  const reverifyClaim = useReverifyClaim();
+  const approveRequest = useApproveRequest();
+  const rejectRequest = useRejectRequest();
+  const removeAutoJoin = useMutation({
+    mutationFn: ({ resourceId, userId }: { resourceId: string; userId: string }) =>
+      removeMember(resourceId, userId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "care-requests"] });
+      qc.invalidateQueries({ queryKey: ["care", "members"] });
+    },
+  });
+
   const { error, success, setError, flash, dismiss } = useAdminBanner(
-    loadError,
-    "Failed to load claims",
+    requestsError || claimsError,
+    "Failed to load admin queue",
   );
-  const [action, setAction] = useState<Action | null>(null);
+  const [claimAction, setClaimAction] = useState<ClaimAction | null>(null);
+  const [requestAction, setRequestAction] = useState<RequestAction | null>(null);
+  const [removeJoin, setRemoveJoin] = useState<CareRequest | null>(null);
   const [why, setWhy] = useState("");
   const [expiry, setExpiry] = useState("");
-  const [tab, setTab] = useState<"all" | "due">("all");
+  const [tab, setTab] = useState<"requests" | "auto-joins" | "disputes" | "claims" | "due">(
+    "requests",
+  );
 
-  const ask = (kind: Action["kind"]) => (claim: Claim) => {
+  const credentialsByUser = useMemo(() => {
+    const map = new Map<string, AdminCredential>();
+    for (const c of credentialsData) {
+      if (!map.has(c.user_id)) map.set(c.user_id, c);
+    }
+    return map;
+  }, [credentialsData]);
+
+  const askClaim = (kind: ClaimAction["kind"]) => (claim: Claim) => {
     setWhy("");
     setExpiry("");
     setError("");
-    setAction({ kind, claim });
+    setClaimAction({ kind, claim });
+  };
+
+  const askRequest = (kind: RequestAction["kind"]) => (request: CareRequest) => {
+    setWhy("");
+    setError("");
+    setRequestAction({ kind, request });
   };
 
   const openProof = async (claim: Claim) => {
@@ -87,14 +133,14 @@ export default function AdminClaims() {
     }
   };
 
-  const confirm = async () => {
-    if (!action) return;
-    const { kind, claim } = action;
+  const confirmClaim = async () => {
+    if (!claimAction) return;
+    const { kind, claim } = claimAction;
     try {
-      if (kind === "approve") await approve.mutateAsync(claim.id);
-      if (kind === "reject") await reject.mutateAsync({ id: claim.id, why });
-      if (kind === "revoke") await revoke.mutateAsync({ id: claim.id, why });
-      if (kind === "reverify") await reverify.mutateAsync({ id: claim.id, expiry });
+      if (kind === "approve") await approveClaim.mutateAsync(claim.id);
+      if (kind === "reject") await rejectClaim.mutateAsync({ id: claim.id, why });
+      if (kind === "revoke") await revokeClaim.mutateAsync({ id: claim.id, why });
+      if (kind === "reverify") await reverifyClaim.mutateAsync({ id: claim.id, expiry });
       const done = {
         approve: "approved",
         reject: "rejected",
@@ -105,72 +151,205 @@ export default function AdminClaims() {
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "Something went wrong. Try again.");
     } finally {
-      setAction(null);
+      setClaimAction(null);
     }
   };
 
-  const columns = getColumns({
-    onApprove: ask("approve"),
-    onReject: ask("reject"),
-    onRevoke: ask("revoke"),
-    onReverify: ask("reverify"),
+  const confirmRequest = async () => {
+    if (!requestAction) return;
+    const { kind, request } = requestAction;
+    try {
+      if (kind === "approve") await approveRequest.mutateAsync(request.id);
+      if (kind === "reject") await rejectRequest.mutateAsync({ id: request.id, why });
+      flash(`Request ${kind === "approve" ? "approved" : "rejected"}.`);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "Something went wrong. Try again.");
+    } finally {
+      setRequestAction(null);
+    }
+  };
+
+  const requestColumns = getRequestColumns({
+    credentialsByUser,
+    onApprove: askRequest("approve"),
+    onReject: askRequest("reject"),
+  });
+  const autoJoinColumns = getAutoJoinColumns({
+    onRemove: (r) => setRemoveJoin(r),
+  });
+  const claimColumns = getColumns({
+    onApprove: askClaim("approve"),
+    onReject: askClaim("reject"),
+    onRevoke: askClaim("revoke"),
+    onReverify: askClaim("reverify"),
     onProof: openProof,
   });
-  const due = (data ?? []).filter(isDue);
-  const copy = action && COPY[action.kind];
+
+  const due = (claimsData ?? []).filter(isDue);
+  const autoJoins = (requestsData ?? []).filter(
+    (r) => r.kind === "join" && r.status === "approved",
+  );
+  const openDisputesCount = disputesData.filter((d) => d.status === "open").length;
+  const copy = claimAction && COPY[claimAction.kind];
 
   return (
     <div className="mx-auto w-full max-w-page">
       <PageHeader
-        title="Professional claims"
-        subtitle="Review who can own a care listing and carry the verified badge"
+        title="Professional queue & claims"
+        subtitle="Review listing requests, auto-approved joins, credentials, and disputes"
       />
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
       {error && <ErrorBanner message={error} onDismiss={dismiss} />}
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mb-4">
-        <TabsList>
-          <TabsTrigger value="all">All claims</TabsTrigger>
+        <TabsList className="flex-wrap">
+          <TabsTrigger value="requests">Requests ({(requestsData ?? []).length})</TabsTrigger>
+          <TabsTrigger value="auto-joins">Auto-joins ({autoJoins.length})</TabsTrigger>
+          <TabsTrigger value="disputes">Disputes ({openDisputesCount})</TabsTrigger>
+          <TabsTrigger value="claims">All claims</TabsTrigger>
           <TabsTrigger value="due">Due for recheck ({due.length})</TabsTrigger>
         </TabsList>
       </Tabs>
 
-      <DataTable
-        key={tab}
-        columns={columns}
-        data={tab === "due" ? due : (data ?? [])}
-        loading={isPending}
-        exportFilename="claims"
-        filters={[
-          {
-            key: "status",
-            label: "Status",
-            options: ["pending", "approved", "rejected"].map((v) => ({ value: v, label: v })),
-          },
-        ]}
-      />
+      {tab === "requests" && (
+        <DataTable
+          key="requests"
+          columns={requestColumns}
+          data={requestsData ?? []}
+          loading={requestsPending}
+          exportFilename="care-requests"
+          filters={[
+            {
+              key: "kind",
+              label: "Type",
+              options: ["create", "claim", "join"].map((v) => ({ value: v, label: v })),
+            },
+            {
+              key: "status",
+              label: "Status",
+              options: ["pending", "approved", "rejected"].map((v) => ({ value: v, label: v })),
+            },
+          ]}
+        />
+      )}
 
-      <Disputes />
+      {tab === "auto-joins" && (
+        <DataTable
+          key="auto-joins"
+          columns={autoJoinColumns}
+          data={autoJoins}
+          loading={requestsPending}
+          exportFilename="auto-joins"
+        />
+      )}
+
+      {tab === "disputes" && <Disputes />}
+
+      {(tab === "claims" || tab === "due") && (
+        <DataTable
+          key={tab}
+          columns={claimColumns}
+          data={tab === "due" ? due : (claimsData ?? [])}
+          loading={claimsPending}
+          exportFilename="claims"
+          filters={[
+            {
+              key: "status",
+              label: "Status",
+              options: ["pending", "approved", "rejected"].map((v) => ({ value: v, label: v })),
+            },
+          ]}
+        />
+      )}
+
       <EditLog />
 
-      {action && copy && (
+      {requestAction && (
+        <ConfirmDialog
+          title={
+            requestAction.kind === "approve" ? "Approve this request?" : "Reject this request?"
+          }
+          confirmLabel={requestAction.kind === "approve" ? "Approve" : "Reject"}
+          busyLabel={requestAction.kind === "approve" ? "Approving..." : "Rejecting..."}
+          busy={approveRequest.isPending || rejectRequest.isPending}
+          onCancel={() => setRequestAction(null)}
+          onConfirm={confirmRequest}
+        >
+          <p>
+            <strong>
+              {requestAction.request.profiles?.first_name}{" "}
+              {requestAction.request.profiles?.last_name}
+            </strong>{" "}
+            ({requestAction.request.kind})
+          </p>
+          {requestAction.kind === "reject" && (
+            <FormField id="request-reason" label="Reason, shown to them">
+              <Textarea
+                id="request-reason"
+                value={why}
+                onChange={(e) => setWhy(e.target.value)}
+                rows={3}
+              />
+            </FormField>
+          )}
+        </ConfirmDialog>
+      )}
+
+      {removeJoin && (
+        <ConfirmDialog
+          title="Remove from team?"
+          confirmLabel="Remove"
+          busyLabel="Removing..."
+          busy={removeAutoJoin.isPending}
+          onCancel={() => setRemoveJoin(null)}
+          onConfirm={async () => {
+            if (!removeJoin.resource_id) return;
+            try {
+              await removeAutoJoin.mutateAsync({
+                resourceId: removeJoin.resource_id,
+                userId: removeJoin.user_id,
+              });
+              flash("Removed from team.");
+            } catch (e) {
+              setError(e instanceof Error ? e.message : "Failed to remove member.");
+            } finally {
+              setRemoveJoin(null);
+            }
+          }}
+        >
+          <p>
+            Remove{" "}
+            <strong>
+              {removeJoin.profiles?.first_name} {removeJoin.profiles?.last_name}
+            </strong>{" "}
+            from {removeJoin.care_resources?.name ?? "this listing"}?
+          </p>
+        </ConfirmDialog>
+      )}
+
+      {claimAction && copy && (
         <ConfirmDialog
           title={copy.title}
           confirmLabel={copy.label}
           busyLabel={copy.busy}
-          busy={approve.isPending || reject.isPending || revoke.isPending || reverify.isPending}
-          onCancel={() => setAction(null)}
-          onConfirm={confirm}
+          busy={
+            approveClaim.isPending ||
+            rejectClaim.isPending ||
+            revokeClaim.isPending ||
+            reverifyClaim.isPending
+          }
+          onCancel={() => setClaimAction(null)}
+          onConfirm={confirmClaim}
         >
           <p>
             <strong>
-              {action.claim.profiles?.first_name} {action.claim.profiles?.last_name}
+              {claimAction.claim.profiles?.first_name} {claimAction.claim.profiles?.last_name}
             </strong>{" "}
-            as {action.claim.profession} at {action.claim.care_resources?.name}.
+            as {claimAction.claim.profession} at {claimAction.claim.care_resources?.name}.
           </p>
           <p>{copy.note}</p>
-          {action.kind === "reverify" && (
+          {claimAction.kind === "reverify" && (
             <FormField id="claim-expiry" label="New licence expiry date (optional)">
               <Input
                 id="claim-expiry"
@@ -180,7 +359,7 @@ export default function AdminClaims() {
               />
             </FormField>
           )}
-          {(action.kind === "reject" || action.kind === "revoke") && (
+          {(claimAction.kind === "reject" || claimAction.kind === "revoke") && (
             <FormField id="claim-reason" label="Reason, shown to them">
               <Textarea
                 id="claim-reason"

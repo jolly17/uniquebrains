@@ -53,7 +53,7 @@ export function MultiCombobox({
             aria-label={`Search ${label.toLowerCase()}`}
             className="text-base"
           />
-          <CommandList className="max-h-72">
+          <CommandList className="max-h-[min(18rem,40dvh)]">
             <CommandEmpty className="p-4 text-base">Nothing matches.</CommandEmpty>
             {options.map((o) => (
               <CommandItem

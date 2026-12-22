@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 
+import { useMyCareListings, useMyCareRequests } from "@/apis/professional";
 import { useInstructorDashboard } from "@/apis/teaching";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
@@ -18,7 +19,14 @@ export default function MyCoursesUnified() {
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
   const { data } = useInstructorDashboard(user?.id);
-  const showTeach = (data?.courses?.length ?? 0) > 0 || params.get("tab") === "teach";
+  const { data: listings } = useMyCareListings(user?.id);
+  const { data: requests } = useMyCareRequests(user?.id);
+  const hasOpenRequest = (requests ?? []).some((r) => r.status === "pending");
+  const showTeach =
+    (data?.courses?.length ?? 0) > 0 ||
+    (listings?.length ?? 0) > 0 ||
+    hasOpenRequest ||
+    params.get("tab") === "teach";
   const tabs = TABS.filter(([value]) => value !== "teach" || showTeach);
   const tab = tabs.find(([value]) => value === params.get("tab"))?.[0] ?? "learn";
 

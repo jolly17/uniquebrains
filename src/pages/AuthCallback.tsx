@@ -4,6 +4,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { Card } from "@/components/ui/card";
 import { safeNext } from "@/lib/auth";
+import { randomBrainAvatar } from "@/lib/brainAvatar";
+import { generateCommunityHandle } from "@/lib/communityHandle";
 import { supabase } from "@/lib/supabase";
 import { getOwnProfile } from "@/services/profileService";
 import { trackEvent } from "@/utils/analytics";
@@ -124,6 +126,8 @@ export function AuthCallback() {
               avatar_url: meta.avatar_url || meta.picture || null,
               neurodiversity_profile: [],
               expertise: [],
+              community_handle: generateCommunityHandle(),
+              avatar_key: randomBrainAvatar(),
             });
 
             if (!insertError) {

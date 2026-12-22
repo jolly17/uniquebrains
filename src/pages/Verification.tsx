@@ -10,29 +10,56 @@ export default function Verification() {
         <p>
           A "Verified professional" badge means a UniqueBrains admin checked that the person holds a
           licence or registration in the profession shown, and that they are connected to the
-          organisation on their listing.
+          practice or organisation on their listing.
         </p>
+      </section>
+
+      <section>
+        <h2>Practice owner vs. verified badge</h2>
+        <p>
+          Managing a practice listing and holding a verified badge are two separate things:
+        </p>
+        <ul>
+          <li>
+            <strong>Practice owner / team:</strong> Claiming or adding a practice lets an owner
+            update the listing details and manage team members. Practitioners can also ask to join
+            an existing practice team without taking over ownership.
+          </li>
+          <li>
+            <strong>Verified professional badge:</strong> Tied to your individual licence or
+            registration. Only people whose credentials have been checked by an admin receive the
+            badge on their profile and community answers.
+          </li>
+        </ul>
       </section>
 
       <section>
         <h2>What we check</h2>
         <ul>
           <li>
-            Their licence or registration number, against a public registry page or a document they
-            send us.
+            <strong>Credentials:</strong> Your licence or registration number, country, and
+            regulator against a public registry page or a certificate you upload.
           </li>
-          <li>A work email address or a website that matches the organisation.</li>
-          <li>That the organisation matches the care listing they are claiming.</li>
+          <li>
+            <strong>Work-email check:</strong> If you use a work email on the practice&apos;s own
+            domain, we send a 24-hour confirmation link to verify your connection faster. If you use
+            a free email provider (such as Gmail or Outlook), your link goes through a manual admin
+            check instead.
+          </li>
+          <li>
+            <strong>Practice match:</strong> That the practice or organisation matches the care
+            listing you are claiming, joining, or adding.
+          </li>
         </ul>
-        <p>Only UniqueBrains admins do these checks. Nobody can give themselves the badge.</p>
+        <p>Only UniqueBrains admins approve credentials. Nobody can give themselves the badge.</p>
       </section>
 
       <section>
         <h2>How often we recheck</h2>
         <p>
           Every verification lasts one year. Before it ends, an admin rechecks the licence. If it is
-          not renewed, we give a month of grace, then the badge and the listing are removed and the
-          person is told. Admins can also remove a badge at any time.
+          not renewed, we give a month of grace, then the badge is removed and the person is told.
+          Admins can also remove a badge at any time.
         </p>
       </section>
 

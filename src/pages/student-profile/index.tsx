@@ -1,12 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { useUpdateProfile } from "@/apis/profile";
+import { BrainAvatar } from "@/components/BrainAvatar";
 import { PageContainer, PageDescription, PageHeader, PageTitle } from "@/components/page";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,6 +16,7 @@ import { profileSchema, type ProfileValues } from "@/schema/profile";
 
 import { InstructorAboutCard, StudentAboutCard } from "./components/about-card";
 import { ChangePasswordCard } from "./components/change-password-card";
+import { CommunityIdentityCard } from "./components/community-identity-card";
 import { DeleteAccountCard } from "./components/delete-account-card";
 import { PersonalInfoCard } from "./components/personal-info-card";
 import { UniqueMindCard } from "./components/unique-mind-card";
@@ -23,7 +25,9 @@ import { swapOther } from "./utils";
 
 export default function StudentProfile() {
   const { user, profile } = useAuth();
+  const [searchParams] = useSearchParams();
   const update = useUpdateProfile();
+  const defaultTab = searchParams.get("tab") === "account" ? "account" : "profile";
 
   const fromProfile = useMemo<ProfileValues>(
     () => ({
@@ -87,11 +91,16 @@ export default function StudentProfile() {
     <PageContainer narrow>
       <PageHeader>
         <div className="flex min-w-0 items-center gap-4">
-          <Avatar className="size-16 text-xl">
-            <AvatarFallback className="bg-primary font-bold text-primary-foreground">
-              {initials}
-            </AvatarFallback>
-          </Avatar>
+          {profile?.identity_mode === "public" && profile.public_photo_url ? (
+            <Avatar className="size-16 border-2 border-edge text-xl">
+              <AvatarImage src={profile.public_photo_url} alt={profile.public_name || fullName} />
+              <AvatarFallback className="bg-primary font-bold text-primary-foreground">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+          ) : (
+            <BrainAvatar avatarKey={profile?.avatar_key} size="md" />
+          )}
           <div className="min-w-0">
             <PageTitle>{fullName || "My profile"}</PageTitle>
             <PageDescription className="mt-1">
@@ -106,7 +115,7 @@ export default function StudentProfile() {
         </Button>
       </PageHeader>
 
-      <Tabs defaultValue="profile">
+      <Tabs defaultValue={defaultTab}>
         <TabsList className="h-auto w-full justify-start sm:w-fit">
           <TabsTrigger value="profile" className="h-10 flex-1 px-4 text-base sm:flex-none">
             Profile
@@ -116,7 +125,8 @@ export default function StudentProfile() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="profile" className="mt-4">
+        <TabsContent value="profile" className="mt-4 flex flex-col gap-6">
+          {profile && <CommunityIdentityCard profile={profile} />}
           <Form {...form}>
             <form onSubmit={form.handleSubmit(save)} className="flex flex-col gap-6">
               <PersonalInfoCard control={form.control} isInstructor={isInstructor} />
@@ -151,7 +161,7 @@ export default function StudentProfile() {
 
         <TabsContent value="account" className="mt-4 flex flex-col gap-6">
           <ChangePasswordCard user={user} />
-          <DeleteAccountCard />
+          <DeleteAccountCard user={user} />
         </TabsContent>
       </Tabs>
     </PageContainer>

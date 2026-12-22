@@ -10,6 +10,7 @@ import {
 } from "react-router-dom";
 
 import AdminRoute from "@/components/AdminRoute";
+import { IdentityIntroModal } from "@/components/IdentityIntroModal";
 import Layout from "@/components/Layout";
 import ScrollToTop from "@/components/ScrollToTop";
 import { useTheme } from "@/components/theme-provider";
@@ -59,6 +60,8 @@ const MyCoursesUnified = lazy(() => import("@/pages/MyCoursesUnified"));
 const Neurodiversity = lazy(() => import("@/pages/Neurodiversity"));
 const Onboarding = lazy(() => import("@/pages/Onboarding"));
 const PrivacyPolicy = lazy(() => import("@/pages/Privacy"));
+const ProfessionalApply = lazy(() => import("@/pages/professional"));
+const ConfirmWorkEmail = lazy(() => import("@/pages/professional/ConfirmWorkEmail"));
 const QuestionDetail = lazy(() => import("@/pages/question-detail"));
 const Register = lazy(() => import("@/pages/Register"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
@@ -135,6 +138,7 @@ export default function App() {
       <Router>
         <AnalyticsTracker />
         <PasswordRecoveryDetector />
+        <IdentityIntroModal />
         <ScrollToTop />
         <Routes>
           <Route path="/login" element={<Login />} />
@@ -161,7 +165,9 @@ export default function App() {
             <Route path="benefits" element={guard(<Benefits />)} />
 
             <Route path="instructor/:instructorId" element={<InstructorProfile />} />
+            <Route path="professional/apply" element={guard(<ProfessionalApply />)} />
             <Route path="professional/:instructorId" element={<ProfessionalRedirect />} />
+            <Route path="claims/confirm" element={<ConfirmWorkEmail />} />
             <Route path="courses/:courseId/edit" element={guard(<EditCourse />)} />
             <Route path="courses/my-courses" element={guard(<MyCoursesUnified />)} />
 
