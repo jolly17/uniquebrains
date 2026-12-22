@@ -62,13 +62,9 @@ export function SiteHeader() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {/* everything else lives in the dashboard */}
         <DropdownMenuItem asChild>
-          <Link to="/courses/my-courses" className="no-underline">
-            My courses
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/saved">Saved</Link>
+          <Link to="/dashboard">Dashboard</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link
@@ -79,10 +75,7 @@ export function SiteHeader() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/profile">Profile</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/settings/notifications">Notification settings</Link>
+          <Link to="/professional/apply">Create a listing</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={handleLogout}>Log out</DropdownMenuItem>

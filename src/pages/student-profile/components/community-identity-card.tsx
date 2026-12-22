@@ -276,11 +276,11 @@ export function CommunityIdentityCard({ profile }: { profile: Profile }) {
             value={mode}
             onValueChange={(v) => handleSelectMode(v as "avatar" | "public")}
           >
-            <TabsList className="grid w-full grid-cols-2 sm:w-fit">
-              <TabsTrigger value="avatar" className="px-4">
+            <TabsList className="grid h-auto w-full grid-cols-2 sm:w-fit">
+              <TabsTrigger value="avatar" className="h-auto min-h-10 px-4 py-2 whitespace-normal">
                 Avatar and community name
               </TabsTrigger>
-              <TabsTrigger value="public" className="px-4">
+              <TabsTrigger value="public" className="h-auto min-h-10 px-4 py-2 whitespace-normal">
                 Public name and photo
               </TabsTrigger>
             </TabsList>

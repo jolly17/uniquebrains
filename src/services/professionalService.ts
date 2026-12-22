@@ -159,6 +159,18 @@ export async function getAnswersBy(userId: string) {
   return data ?? [];
 }
 
+// anonymous questions have no public_author_id, so they never show up here
+export async function getQuestionsBy(userId: string) {
+  const { data, error } = await supabase
+    .from("questions")
+    .select("id, title, answer_count, created_at, topics (slug)")
+    .eq("public_author_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(5);
+  if (error) throw error;
+  return data ?? [];
+}
+
 export type Dispute = {
   id: string;
   resource_id: string;
