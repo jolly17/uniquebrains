@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useIsMine } from "@/apis/myPosts";
 import { useComments, useCreateComment, useDeleteComment } from "@/apis/content";
 import { AuthorAvatar } from "@/components/community/AuthorAvatar";
-import { authorName } from "@/components/community/format";
+import { AuthorName } from "@/components/community/AuthorName";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -200,7 +200,7 @@ export default function ContentComments({
               <li>
                 <div className="mb-2 flex flex-wrap items-center gap-3">
                   <AuthorAvatar anonymous={c.is_anonymous} profile={c.profiles} />
-                  <strong className="text-base">{authorName(c.is_anonymous, c.profiles)}</strong>
+                  <AuthorName id={c.public_user_id} anonymous={c.is_anonymous} profile={c.profiles} className="text-base" />
                   <span className="text-base text-muted-foreground">{when(c.created_at)}</span>
                 </div>
                 <p className="text-[0.95em] wrap-break-word whitespace-pre-wrap">

@@ -2,6 +2,7 @@ import { ThumbsUp } from "lucide-react";
 
 import { type useQuestion } from "@/apis/community";
 import { AuthorAvatar } from "@/components/community/AuthorAvatar";
+import { AuthorName } from "@/components/community/AuthorName";
 import { ConfirmDelete } from "@/components/community/ConfirmDelete";
 import { authorName, timeAgo } from "@/components/community/format";
 import { ImportedNotice } from "@/components/community/ImportedNotice";
@@ -65,9 +66,10 @@ export function QuestionArticle({
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-base text-muted-foreground">
         <span className="inline-flex items-center gap-2">
           <AuthorAvatar anonymous={q.is_anonymous} profile={q.profiles} />
-          <strong className="text-foreground">
-            Asked by {authorName(q.is_anonymous, q.profiles)}
-          </strong>
+          <span className="text-foreground">
+            Asked by{" "}
+            <AuthorName id={q.public_author_id} anonymous={q.is_anonymous} profile={q.profiles} />
+          </span>
         </span>
         <span>{timeAgo(q.created_at)}</span>
         <span>{q.view_count} views</span>

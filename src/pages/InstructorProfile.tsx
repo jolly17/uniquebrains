@@ -10,7 +10,7 @@ import {
   useReplyToCourseReview,
 } from "@/apis/professional";
 import { useInstructorProfile } from "@/apis/teaching";
-import { BrainAvatar } from "@/components/BrainAvatar";
+import { hasPublicProfile } from "@/apis/publicProfile";
 import { type CourseSummary } from "@/components/CourseCard";
 import CourseCarousel from "@/components/CourseCarousel";
 import ErrorState from "@/components/ErrorState";
@@ -93,14 +93,11 @@ function InstructorProfileContent() {
   const verified = !!data?.instructor.is_verified_professional;
   const cards = useCareListingsForProfile(instructorId).data ?? [];
   const isOwnProfile = !!user && user.id === instructorId;
-  // people who teach or are verified are shown by their real name, as on their courses and listings.
-  // everyone else only by their community name and brain avatar
-  const realIdentity = (data?.courses.length ?? 0) > 0 || verified || cards.length > 0;
-  const publicPro = verified && data?.instructor.identity_mode === "public";
-  // community posts carry the community name, listing them under a real name would link the two
-  const showCommunity = !!data && (!realIdentity || publicPro);
-  const answers = useAnswersBy(instructorId, showCommunity).data ?? [];
-  const questions = useQuestionsBy(instructorId, showCommunity).data ?? [];
+  // public only for teachers, verified professionals and people who chose "Public name and photo"
+  const isPublic = !!data && hasPublicProfile(data.instructor, data.courses.length > 0);
+  const publicMode = data?.instructor.identity_mode === "public";
+  const answers = useAnswersBy(instructorId, isPublic).data ?? [];
+  const questions = useQuestionsBy(instructorId, isPublic).data ?? [];
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
 
   if (isPending) {
@@ -146,18 +143,40 @@ function InstructorProfileContent() {
     );
   }
 
+  if (!isPublic) {
+    return (
+      <PageContainer>
+        <SEO title="Private profile | UniqueBrains" noindex />
+        <Card variant="panel" className="flex flex-col items-center gap-4 p-6 text-center md:p-10">
+          <h1 className={cn(HEADING, "m-0")}>This profile is private</h1>
+          <p className="m-0 max-w-prose text-lg text-muted-foreground">
+            {isOwnProfile
+              ? "Public profiles are for people who teach a course or are verified professionals. Yours becomes public when you publish a course or get verified."
+              : "This member's profile is private."}
+          </p>
+          {isOwnProfile && (
+            <Button asChild>
+              <Link to="/dashboard/profile">Profile settings</Link>
+            </Button>
+          )}
+        </Card>
+      </PageContainer>
+    );
+  }
+
   const { instructor, reviews } = data;
   const courses: CourseSummary[] = data.courses;
   const first = instructor.first_name ?? "";
   const last = instructor.last_name ?? "";
   const realName = `${first} ${last}`.trim();
-  const name = publicPro
+  const name = publicMode
     ? instructor.public_name?.trim() || realName || "Professional"
-    : realIdentity
-      ? realName || "Professional"
-      : instructor.community_handle?.trim() || "Member";
-  const photo = publicPro ? instructor.public_photo_url || instructor.avatar_url : instructor.avatar_url;
-  const shortName = realIdentity && !publicPro ? first || name : name;
+    : realName || instructor.community_handle?.trim() || "Professional";
+  const photo = publicMode
+    ? instructor.public_photo_url || instructor.avatar_url
+    : instructor.avatar_url;
+  const shortName = publicMode ? name : first || name;
+  const handle = instructor.community_handle?.trim();
   const initials = `${first[0] ?? ""}${last[0] ?? ""}`.toUpperCase() || "?";
   const hasMinReviews = reviews.length >= 3;
   const rating = reviews.length
@@ -167,12 +186,8 @@ function InstructorProfileContent() {
   return (
     <PageContainer>
       <SEO
-        title={realIdentity ? `${name}, Professional | UniqueBrains` : `${name} | UniqueBrains`}
-        description={
-          realIdentity
-            ? `Courses and care listings by ${name} on UniqueBrains${instructor.expertise?.length ? `, covering ${instructor.expertise.join(", ")}` : ""}.`
-            : `${name} on the UniqueBrains community.`
-        }
+        title={`${name}, Professional | UniqueBrains`}
+        description={`Courses and care listings by ${name} on UniqueBrains${instructor.expertise?.length ? `, covering ${instructor.expertise.join(", ")}` : ""}.`}
       />
       {isOwnProfile && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-edge bg-muted p-4">
@@ -187,9 +202,7 @@ function InstructorProfileContent() {
       <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground md:p-10">
         <div className="flex items-center gap-8 max-lg:flex-col max-lg:text-center">
           <div className="size-32 shrink-0 overflow-hidden rounded-full border-4 border-primary-foreground/30 md:size-36">
-            {!realIdentity ? (
-              <BrainAvatar avatarKey={instructor.avatar_key} size="xl" bare className="size-full" />
-            ) : photo ? (
+            {photo ? (
               <img src={photo} alt={name} loading="lazy" className="size-full object-cover" />
             ) : (
               <div className="flex size-full items-center justify-center bg-primary-foreground/15 text-4xl font-bold">
@@ -199,6 +212,9 @@ function InstructorProfileContent() {
           </div>
           <div className="min-w-0 flex-1">
             <h1 className="mb-4 text-3xl font-bold break-words md:text-4xl">{name}</h1>
+            {!publicMode && handle && (
+              <p className="-mt-2 mb-4 text-lg opacity-90">Known as {handle} in the community</p>
+            )}
             <div className="mb-6 flex flex-wrap items-center gap-4 max-lg:justify-center">
               {verified && (
                 <>
@@ -220,7 +236,6 @@ function InstructorProfileContent() {
                 </span>
               )}
             </div>
-            {realIdentity && (
             <div className="mt-8 flex flex-wrap gap-6 max-lg:justify-center sm:gap-8 md:gap-12">
               <Stat value={statValue(courses.length)} label="courses" />
               <Stat value={statValue(reviews.length)} label="reviews" />
@@ -235,20 +250,16 @@ function InstructorProfileContent() {
                 label={hasMinReviews ? `${rating.toFixed(1)} rating` : "course rating"}
               />
             </div>
-            )}
           </div>
         </div>
       </Card>
 
-      {/* members wrote their bio for support, not for the public, so only teachers and professionals show it */}
-      {realIdentity && (
-        <Card variant="panel" className="mb-12 p-6 md:p-8">
-          <h2 className={cn(HEADING, "mb-4")}>About {shortName}</h2>
-          <p className="text-lg leading-relaxed whitespace-pre-wrap text-muted-foreground">
-            {instructor.bio || "No bio yet."}
-          </p>
-        </Card>
-      )}
+      <Card variant="panel" className="mb-12 p-6 md:p-8">
+        <h2 className={cn(HEADING, "mb-4")}>About {shortName}</h2>
+        <p className="text-lg leading-relaxed whitespace-pre-wrap text-muted-foreground">
+          {instructor.bio || "No bio yet."}
+        </p>
+      </Card>
 
       {cards.length > 0 && (
         <Card variant="panel" className="mb-12 p-6 md:p-8">
@@ -358,9 +369,6 @@ function InstructorProfileContent() {
         </Card>
       )}
 
-      {!realIdentity && questions.length === 0 && answers.length === 0 && (
-        <p className="text-lg text-muted-foreground">No public questions or answers yet.</p>
-      )}
 
       {(courses.length > 0 || reviews.length > 0) && (
         <Card variant="panel" className="p-6 md:p-8">
