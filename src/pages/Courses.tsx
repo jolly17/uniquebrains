@@ -17,7 +17,7 @@ import COURSE_CATEGORIES from "@/data/categories.json";
 import { useAuth } from "@/context/AuthContext";
 import { section } from "@/lib/sections";
 import { Card } from "@/components/ui/card";
-import { DISPLAY, TAP, TEXT_LINK } from "@/lib/styles";
+import { DISPLAY } from "@/lib/styles";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 import { cn } from "cn";
 import { scrub, trackEvent } from "@/utils/analytics";
@@ -84,13 +84,14 @@ export default function Courses() {
             <Link to="/courses/my-courses">My courses</Link>
           </Button>
         )}
-        <Link
-          to={user ? "/teach" : "/register?next=%2Fteach"}
-          className={`${TEXT_LINK} ${TAP}`}
-          onClick={() => trackEvent("start_teaching_click", { location: "courses" })}
-        >
-          Start teaching
-        </Link>
+        <Button asChild variant="secondary" size="pill">
+          <Link
+            to={user ? "/teach" : "/register?next=%2Fteach"}
+            onClick={() => trackEvent("start_teaching_click", { location: "courses" })}
+          >
+            Start teaching
+          </Link>
+        </Button>
       </PageField>
 
       <div className="mx-auto max-w-page px-6 py-12 md:px-12">

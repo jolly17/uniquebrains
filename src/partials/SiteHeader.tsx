@@ -16,13 +16,12 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/context/AuthContext";
 import { SECTIONS } from "@/lib/sections";
-import { TAP, TEXT_LINK } from "@/lib/styles";
 import { cn } from "cn";
 import { trackEvent } from "@/utils/analytics";
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "relative py-2 text-lg font-bold pointer-coarse:py-2.5 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:origin-left after:rounded-full after:bg-current after:transition-transform after:duration-150 after:ease-[cubic-bezier(0.4,0,0.2,1)] calm:after:transition-none focus-mode:after:transition-none",
+    "relative py-2 text-lg font-bold no-underline pointer-coarse:py-2.5 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:origin-left after:rounded-full after:bg-current after:transition-transform after:duration-150 after:ease-[cubic-bezier(0.4,0,0.2,1)] calm:after:transition-none focus-mode:after:transition-none",
     isActive ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100",
   );
 
@@ -64,7 +63,9 @@ export function SiteHeader() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem asChild>
-          <Link to="/courses/my-courses">My courses</Link>
+          <Link to="/courses/my-courses" className="no-underline">
+            My courses
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link
@@ -85,10 +86,10 @@ export function SiteHeader() {
       </DropdownMenuContent>
     </DropdownMenu>
   ) : (
-    <div className="flex items-center gap-4">
-      <Link to="/login" className={cn(TEXT_LINK, TAP, "whitespace-nowrap")}>
-        Sign in
-      </Link>
+    <div className="flex items-center gap-3">
+      <Button asChild variant="outline" size="pill">
+        <Link to="/login">Sign in</Link>
+      </Button>
       <Button asChild size="pill">
         <Link to="/register">Join free</Link>
       </Button>

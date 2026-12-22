@@ -31,8 +31,8 @@ const buttonVariants = cva(
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-8",
         "icon-lg": "size-10",
-        // pill with a pressed lip, the main call to action
-        pill: "h-auto rounded-full px-6 py-3 pointer-coarse:min-h-11 text-base font-bold shadow-[inset_0_-4px_0_rgb(0_0_0/0.3)] has-[>svg]:px-6 transition-[transform,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0 calm:shadow-none calm:transition-none calm:hover:translate-x-0 calm:hover:translate-y-0 calm:active:translate-x-0 calm:active:translate-y-0 focus-mode:transition-none focus-mode:hover:translate-x-0 focus-mode:hover:translate-y-0 focus-mode:active:translate-x-0 focus-mode:active:translate-y-0",
+        // pill with tactile press, the main call to action
+        pill: "h-auto rounded-full px-6 py-3 pointer-coarse:min-h-11 text-base font-bold shadow-[0_2px_8px_rgb(0_0_0/0.08)] has-[>svg]:px-6 transition-[transform,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgb(0_0_0/0.12)] active:translate-y-[2px] active:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:translate-y-0 calm:shadow-none calm:transition-none calm:hover:translate-y-0 calm:active:translate-y-0 focus-mode:transition-none focus-mode:hover:translate-y-0 focus-mode:active:translate-y-0",
       },
     },
     compoundVariants: [{ variant: "text", class: "h-auto p-0 has-[>svg]:px-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11" }],

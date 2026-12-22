@@ -3,6 +3,7 @@ import locomotive from "@iconify-icons/fluent-emoji-flat/locomotive";
 import { Link } from "react-router-dom";
 
 import Emoji from "@/components/Emoji";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ARTICLES } from "@/data/articles";
 import { MILESTONES } from "@/data/milestones";
@@ -19,12 +20,9 @@ export function AskPreview() {
       </p>
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm text-muted-foreground">Other parents answer. No judgment.</span>
-        <Link
-          to="/community"
-          className="rounded-full bg-primary px-5 py-2.5 text-base font-bold text-primary-foreground"
-        >
-          Ask the community
-        </Link>
+        <Button asChild size="pill">
+          <Link to="/community">Ask the community</Link>
+        </Button>
       </div>
     </Card>
   );

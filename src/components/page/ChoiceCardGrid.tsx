@@ -54,8 +54,8 @@ export function ChoiceCardGrid({
                 {c.headline}
               </strong>{" "}
               <span className="grow text-lg leading-relaxed">{c.blurb}</span>{" "}
-              <span className="mt-3 font-bold underline decoration-2 underline-offset-4 group-hover:decoration-4">
-                {c.action} <span aria-hidden="true">&rarr;</span>
+              <span className="mt-3 inline-flex w-fit items-center rounded-full border border-border/80 bg-card/90 px-4 py-1.5 text-sm font-bold text-foreground no-underline shadow-xs group-hover:bg-card">
+                {c.action}
               </span>
             </Link>
           </li>
