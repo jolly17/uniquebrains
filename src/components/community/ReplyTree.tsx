@@ -1,7 +1,5 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { TAP } from "@/lib/styles";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
@@ -26,6 +24,7 @@ import { formatLinksInText } from "@/utils/linkFormatter";
 
 import { ConfirmDelete } from "./ConfirmDelete";
 import { AuthorAvatar } from "./AuthorAvatar";
+import { AuthorName } from "./AuthorName";
 import { authorName, timeAgo } from "./format";
 import { PostPhoto } from "./PostPhoto";
 import { ReportButton } from "./ReportButton";
@@ -127,16 +126,11 @@ function ReplyNode({
           </Button>
         </CollapsibleTrigger>
         <AuthorAvatar anonymous={node.is_anonymous} profile={node.profiles} />
-        {pro ? (
-          <Link
-            to={`/professional/${node.public_author_id}`}
-            className={`font-bold underline underline-offset-4 ${TAP}`}
-          >
-            {authorName(node.is_anonymous, node.profiles)}
-          </Link>
-        ) : (
-          <strong>{authorName(node.is_anonymous, node.profiles)}</strong>
-        )}
+        <AuthorName
+          id={node.public_author_id}
+          anonymous={node.is_anonymous}
+          profile={node.profiles}
+        />
         {pro && <VerifiedBadge title={node.profiles?.professional_title} />}
         <span className="text-muted-foreground">{timeAgo(node.created_at)}</span>
         {node.is_best_answer && <Badge className="bg-content text-foreground">Best answer</Badge>}

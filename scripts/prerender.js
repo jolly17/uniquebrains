@@ -52,7 +52,7 @@ async function dynamicRoutes() {
     ...(pros.data || []).map((p) => p.id),
   ]);
   for (const id of instructorIds) {
-    if (id) routes.push(`/instructor/${id}`);
+    if (id) routes.push(`/profile/${id}`);
   }
   const care = await supabase
     .from('care_resources')

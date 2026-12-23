@@ -71,6 +71,11 @@ type Instructor = {
   bio?: string | null;
   professional_title?: string | null;
   is_verified_professional?: boolean;
+  community_handle?: string | null;
+  avatar_key?: string | null;
+  identity_mode?: "avatar" | "public" | null;
+  public_name?: string | null;
+  public_photo_url?: string | null;
 };
 
 const byDate = (a: Session, b: Session) => +new Date(a.session_date) - +new Date(b.session_date);
@@ -331,16 +336,13 @@ export function useConfirmPayment(courseId: string) {
 }
 
 async function loadInstructorProfile(instructorId: string) {
+  // every member has a profile now, not only people who teach
   const [person, courses, allCourseIds] = await Promise.all([
     getProfileById(instructorId),
     getAllPublishedCourses(instructorId),
     getAllInstructorCourseIds(instructorId),
   ]);
-  const who = person as Instructor;
-  if (who.role !== "instructor" && !who.is_verified_professional && allCourseIds.length === 0) {
-    throw new Error("This person has no courses or professional listing");
-  }
-  const reviews = await getReviewsForCourses(allCourseIds);
+  const reviews = allCourseIds.length ? await getReviewsForCourses(allCourseIds) : [];
   return { instructor: person as Instructor, courses, reviews };
 }
 

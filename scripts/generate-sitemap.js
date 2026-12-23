@@ -168,7 +168,7 @@ async function generateSitemap() {
   console.log(`   Found ${instructors.length} instructors`)
   instructors.forEach(instructor => {
     const lastmod = instructor.updated_at ? formatDate(new Date(instructor.updated_at)) : today
-    urls.push(generateUrlEntry(`/instructor/${instructor.id}`, lastmod, 'weekly', '0.7'))
+    urls.push(generateUrlEntry(`/profile/${instructor.id}`, lastmod, 'weekly', '0.7'))
   })
 
   // Fetch and add community topics

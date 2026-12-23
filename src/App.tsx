@@ -56,7 +56,20 @@ const ManageSessions = lazy(() => import("@/pages/manage-sessions"));
 
 const MilestonePage = lazy(() => import("@/pages/milestone-page"));
 const MyCourses = lazy(() => import("@/pages/MyCourses"));
-const MyCoursesUnified = lazy(() => import("@/pages/MyCoursesUnified"));
+const DashboardLayout = lazy(() => import("@/pages/dashboard"));
+const DashboardHome = lazy(() =>
+  import("@/pages/dashboard").then((m) => ({ default: m.DashboardHome })),
+);
+const DashboardCourses = lazy(() =>
+  import("@/pages/dashboard/pages").then((m) => ({ default: m.DashboardCourses })),
+);
+const DashboardCare = lazy(() =>
+  import("@/pages/dashboard/pages").then((m) => ({ default: m.DashboardCare })),
+);
+const DashboardProfile = lazy(() =>
+  import("@/pages/dashboard/pages").then((m) => ({ default: m.DashboardProfile })),
+);
+const MyCommunity = lazy(() => import("@/pages/MyCommunity"));
 const Neurodiversity = lazy(() => import("@/pages/Neurodiversity"));
 const Onboarding = lazy(() => import("@/pages/Onboarding"));
 const PrivacyPolicy = lazy(() => import("@/pages/Privacy"));
@@ -64,14 +77,12 @@ const ProfessionalApply = lazy(() => import("@/pages/professional"));
 const ConfirmWorkEmail = lazy(() => import("@/pages/professional/ConfirmWorkEmail"));
 const QuestionDetail = lazy(() => import("@/pages/question-detail"));
 const Register = lazy(() => import("@/pages/Register"));
-const SavedItems = lazy(() => import("@/pages/SavedItems"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const Teach = lazy(() => import("@/pages/Teach"));
 const SensoryDifferences = lazy(() => import("@/pages/SensoryDifferences"));
 const StudentCourseView = lazy(() => import("@/pages/StudentCourseView"));
 const Notifications = lazy(() => import("@/pages/Notifications"));
 const NotificationSettings = lazy(() => import("@/pages/NotificationSettings"));
-const StudentProfile = lazy(() => import("@/pages/student-profile"));
 const Unsubscribe = lazy(() => import("@/pages/Unsubscribe"));
 const Professionals = lazy(() => import("@/pages/Professionals"));
 const Verification = lazy(() => import("@/pages/Verification"));
@@ -126,9 +137,16 @@ function PasswordRecoveryDetector() {
 const guard = (el: ReactNode) => <ProtectedRoute>{el}</ProtectedRoute>;
 const to = (path: string) => <Navigate to={path} replace />;
 
-function ProfessionalRedirect() {
+// old /instructor/:id and /professional/:id links land on the one profile page
+function ProfileRedirect() {
   const { instructorId = "" } = useParams();
-  return to(`/instructor/${instructorId}`);
+  return to(`/profile/${instructorId}`);
+}
+
+// keeps ?query so old links still open the right dashboard page
+function MoveTo({ path }: { path: string }) {
+  const { search } = useLocation();
+  return to(`${path}${search}`);
 }
 
 export default function App() {
@@ -165,13 +183,22 @@ export default function App() {
             <Route path="care/:milestone" element={<MilestonePage />} />
             <Route path="benefits" element={guard(<Benefits />)} />
 
-            <Route path="instructor/:instructorId" element={<InstructorProfile />} />
+            <Route path="profile/:instructorId" element={<InstructorProfile />} />
+            <Route path="instructor/:instructorId" element={<ProfileRedirect />} />
             <Route path="professional/apply" element={guard(<ProfessionalApply />)} />
-            <Route path="professional/:instructorId" element={<ProfessionalRedirect />} />
+            <Route path="professional/:instructorId" element={<ProfileRedirect />} />
             <Route path="claims/confirm" element={<ConfirmWorkEmail />} />
             <Route path="courses/:courseId/edit" element={guard(<EditCourse />)} />
-            <Route path="courses/my-courses" element={guard(<MyCoursesUnified />)} />
-            <Route path="saved" element={guard(<SavedItems />)} />
+            <Route path="dashboard" element={guard(<DashboardLayout />)}>
+              <Route index element={<DashboardHome />} />
+              <Route path="courses" element={<DashboardCourses />} />
+              <Route path="community" element={<MyCommunity />} />
+              <Route path="care" element={<DashboardCare />} />
+              <Route path="profile" element={<DashboardProfile />} />
+              <Route path="notifications" element={<NotificationSettings />} />
+            </Route>
+            <Route path="courses/my-courses" element={<MoveTo path="/dashboard" />} />
+            <Route path="saved" element={to("/dashboard/care")} />
 
             <Route path="marketplace" element={to("/courses")} />
             <Route path="privacy-policy" element={<PrivacyPolicy />} />
@@ -194,18 +221,18 @@ export default function App() {
 
             <Route path="teach">
               <Route index element={<Teach />} />
-              <Route path="dashboard" element={to("/courses/my-courses?tab=teach")} />
+              <Route path="dashboard" element={to("/dashboard/courses?as=teach")} />
               <Route path="marketplace" element={guard(<Courses />)} />
-              <Route path="my-courses" element={to("/courses/my-courses?tab=teach")} />
+              <Route path="my-courses" element={to("/dashboard/courses?as=teach")} />
               <Route path="create-course" element={guard(<CreateCourse />)} />
               <Route path="sessions/:courseId" element={guard(<ManageSessions />)} />
               <Route path="course/:courseId/manage" element={guard(<ManageCourse />)} />
             </Route>
 
             <Route path="learn">
-              <Route path="dashboard" element={to("/courses/my-courses")} />
+              <Route path="dashboard" element={to("/dashboard/courses")} />
               <Route path="marketplace" element={guard(<Courses />)} />
-              <Route path="my-courses" element={to("/courses/my-courses")} />
+              <Route path="my-courses" element={to("/dashboard/courses")} />
               <Route path="course/:courseId/view" element={guard(<StudentCourseView />)} />
               <Route path="onboarding" element={guard(<Onboarding />)} />
             </Route>
@@ -215,9 +242,9 @@ export default function App() {
             <Route path="instructor/dashboard" element={to("/teach/dashboard")} />
             <Route path="instructor/create-course" element={to("/teach/create-course")} />
 
-            <Route path="profile" element={guard(<StudentProfile />)} />
+            <Route path="profile" element={<MoveTo path="/dashboard/profile" />} />
             <Route path="notifications" element={guard(<Notifications />)} />
-            <Route path="settings/notifications" element={guard(<NotificationSettings />)} />
+            <Route path="settings/notifications" element={<MoveTo path="/dashboard/notifications" />} />
           </Route>
 
           <Route

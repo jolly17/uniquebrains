@@ -3,8 +3,14 @@ import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useParams } from "react-router-dom";
 
-import { useAnswersBy, useCareListingsForProfile, useReplyToCourseReview } from "@/apis/professional";
+import {
+  useAnswersBy,
+  useCareListingsForProfile,
+  useQuestionsBy,
+  useReplyToCourseReview,
+} from "@/apis/professional";
 import { useInstructorProfile } from "@/apis/teaching";
+import { hasPublicProfile } from "@/apis/publicProfile";
 import { type CourseSummary } from "@/components/CourseCard";
 import CourseCarousel from "@/components/CourseCarousel";
 import ErrorState from "@/components/ErrorState";
@@ -86,15 +92,20 @@ function InstructorProfileContent() {
   const { data, isPending, error, refetch } = useInstructorProfile(instructorId);
   const verified = !!data?.instructor.is_verified_professional;
   const cards = useCareListingsForProfile(instructorId).data ?? [];
-  const answers = useAnswersBy(instructorId, verified).data ?? [];
-  const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const isOwnProfile = !!user && user.id === instructorId;
+  // public only for teachers, verified professionals and people who chose "Public name and photo"
+  const isPublic = !!data && hasPublicProfile(data.instructor, data.courses.length > 0);
+  const publicMode = data?.instructor.identity_mode === "public";
+  // community posts only show on a public profile when the member opted into public identity
+  const answers = useAnswersBy(instructorId, isPublic && publicMode).data ?? [];
+  const questions = useQuestionsBy(instructorId, isPublic && publicMode).data ?? [];
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
 
   if (isPending) {
     return (
       <PageContainer>
         <p role="status" className="sr-only">
-          Loading instructor profile...
+          Loading profile...
         </p>
         <div aria-hidden="true">
           <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground md:p-10">
@@ -126,9 +137,30 @@ function InstructorProfileContent() {
     return (
       <PageContainer>
         <ErrorState
-          message={error ? getUserFriendlyMessage(error) : "Instructor not found"}
+          message={error ? getUserFriendlyMessage(error) : "Profile not found"}
           onRetry={() => refetch()}
         />
+      </PageContainer>
+    );
+  }
+
+  if (!isPublic) {
+    return (
+      <PageContainer>
+        <SEO title="Private profile | UniqueBrains" noindex />
+        <Card variant="panel" className="flex flex-col items-center gap-4 p-6 text-center md:p-10">
+          <h1 className={cn(HEADING, "m-0")}>This profile is private</h1>
+          <p className="m-0 max-w-prose text-lg text-muted-foreground">
+            {isOwnProfile
+              ? "Public profiles are for people who teach a course or are verified professionals. Yours becomes public when you publish a course or get verified."
+              : "This member's profile is private."}
+          </p>
+          {isOwnProfile && (
+            <Button asChild>
+              <Link to="/dashboard/profile">Profile settings</Link>
+            </Button>
+          )}
+        </Card>
       </PageContainer>
     );
   }
@@ -137,7 +169,14 @@ function InstructorProfileContent() {
   const courses: CourseSummary[] = data.courses;
   const first = instructor.first_name ?? "";
   const last = instructor.last_name ?? "";
-  const name = `${first} ${last}`.trim() || "Professional";
+  const realName = `${first} ${last}`.trim();
+  const name = publicMode
+    ? instructor.public_name?.trim() || realName || "Professional"
+    : realName || "Professional";
+  const photo = publicMode
+    ? instructor.public_photo_url || instructor.avatar_url
+    : instructor.avatar_url;
+  const shortName = publicMode ? name : first || name;
   const initials = `${first[0] ?? ""}${last[0] ?? ""}`.toUpperCase() || "?";
   const hasMinReviews = reviews.length >= 3;
   const rating = reviews.length
@@ -150,11 +189,21 @@ function InstructorProfileContent() {
         title={`${name}, Professional | UniqueBrains`}
         description={`Courses and care listings by ${name} on UniqueBrains${instructor.expertise?.length ? `, covering ${instructor.expertise.join(", ")}` : ""}.`}
       />
+      {isOwnProfile && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-edge bg-muted p-4">
+          <p className="m-0 text-base">This is your public profile. Anyone can see it.</p>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild size="sm" variant="outline">
+              <Link to="/dashboard/profile">Profile settings</Link>
+            </Button>
+          </div>
+        </div>
+      )}
       <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground md:p-10">
         <div className="flex items-center gap-8 max-lg:flex-col max-lg:text-center">
           <div className="size-32 shrink-0 overflow-hidden rounded-full border-4 border-primary-foreground/30 md:size-36">
-            {instructor.avatar_url ? (
-              <img src={instructor.avatar_url} alt={name} loading="lazy" className="size-full object-cover" />
+            {photo ? (
+              <img src={photo} alt={name} loading="lazy" className="size-full object-cover" />
             ) : (
               <div className="flex size-full items-center justify-center bg-primary-foreground/15 text-4xl font-bold">
                 {initials}
@@ -203,7 +252,7 @@ function InstructorProfileContent() {
       </Card>
 
       <Card variant="panel" className="mb-12 p-6 md:p-8">
-        <h2 className={cn(HEADING, "mb-4")}>About {instructor.first_name}</h2>
+        <h2 className={cn(HEADING, "mb-4")}>About {shortName}</h2>
         <p className="text-lg leading-relaxed whitespace-pre-wrap text-muted-foreground">
           {instructor.bio || "No bio yet."}
         </p>
@@ -255,15 +304,43 @@ function InstructorProfileContent() {
 
       {courses.length > 0 && (
         <div className="mb-12">
-          <h2 className={cn(HEADING, "mb-8")}>Courses by {instructor.first_name}</h2>
+          <h2 className={cn(HEADING, "mb-8")}>Courses by {shortName}</h2>
           <CourseCarousel courses={courses} />
         </div>
+      )}
+
+      {questions.length > 0 && (
+        <Card variant="panel" className="mb-12 p-6 md:p-8">
+          <h2 className={cn(HEADING, "mb-6")}>Recent questions</h2>
+          <ul className="flex flex-col gap-3">
+            {questions.map((q) => {
+              const topic = q.topics as unknown as { slug: string } | null;
+              return (
+                <li key={q.id}>
+                  {topic ? (
+                    <Link
+                      to={`/community/${topic.slug}/question/${q.id}`}
+                      className={`font-bold text-primary underline underline-offset-4 ${TAP}`}
+                    >
+                      {q.title}
+                    </Link>
+                  ) : (
+                    <span className="font-bold">{q.title}</span>
+                  )}
+                  <span className="ml-2 text-sm text-muted-foreground">
+                    {q.answer_count} {q.answer_count === 1 ? "answer" : "answers"}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
       )}
 
       {answers.length > 0 && (
         <Card variant="panel" className="mb-12 p-6 md:p-8">
           <h2 className={cn(HEADING, "mb-2")}>Recent answers</h2>
-          <p className="mb-6 text-base text-muted-foreground">{ADVICE_DISCLAIMER}</p>
+          {verified && <p className="mb-6 text-base text-muted-foreground">{ADVICE_DISCLAIMER}</p>}
           <ul className="flex flex-col gap-4">
             {answers.map((a) => {
               const q = a.questions as unknown as {
@@ -289,10 +366,11 @@ function InstructorProfileContent() {
         </Card>
       )}
 
+
       {(courses.length > 0 || reviews.length > 0) && (
         <Card variant="panel" className="p-6 md:p-8">
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className={cn(HEADING, "m-0")}>Student reviews</h2>
+            <h2 className={cn(HEADING, "m-0")}>Course reviews</h2>
             {reviews.length > 0 && (
               <div className="flex flex-wrap items-center gap-4">
                 {hasMinReviews ? (
@@ -390,7 +468,7 @@ function InstructorProfileContent() {
 
 export default function InstructorProfile() {
   return (
-    <PageErrorBoundary pageName="Instructor Profile">
+    <PageErrorBoundary pageName="Profile">
       <InstructorProfileContent />
     </PageErrorBoundary>
   );

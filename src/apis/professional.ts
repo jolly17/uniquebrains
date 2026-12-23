@@ -19,6 +19,7 @@ import {
   getMyClaim,
   getMyCredentials,
   getPendingJoinCount,
+  getQuestionsBy,
   hasOpenDispute,
   leaveTeam,
   rejectCredential,
@@ -82,6 +83,13 @@ export const useAnswersBy = (userId: string, enabled = true) =>
   useQuery({
     queryKey: ["community", "answers-by", userId],
     queryFn: () => getAnswersBy(userId),
+    enabled: enabled && !!userId,
+  });
+
+export const useQuestionsBy = (userId: string, enabled = true) =>
+  useQuery({
+    queryKey: ["community", "questions-by", userId],
+    queryFn: () => getQuestionsBy(userId),
     enabled: enabled && !!userId,
   });
 

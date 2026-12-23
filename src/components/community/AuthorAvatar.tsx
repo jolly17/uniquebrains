@@ -22,7 +22,7 @@ export function AuthorAvatar({
     );
   }
 
-  if (profile.is_verified_professional && profile.identity_mode === "public" && profile.public_photo_url) {
+  if (profile.identity_mode === "public" && profile.public_photo_url) {
     return (
       <Avatar className="size-7 shrink-0 border-2 border-edge">
         <AvatarImage src={profile.public_photo_url} alt="" />

@@ -15,7 +15,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
 import { getUserFriendlyMessage } from "@/lib/errorHandler";
 
-export default function SavedItems() {
+// only= shows one half inside a dashboard page, without the tabs or its own page wrapper
+export default function SavedItems({ only }: { only?: "courses" | "care" } = {}) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -24,7 +25,7 @@ export default function SavedItems() {
   const published = usePublishedCourses();
   const error = saved.error ?? published.error;
 
-  const pane = params.get("type") === "care" ? "care" : "courses";
+  const pane = only ?? (params.get("type") === "care" ? "care" : "courses");
   const needle = query.trim().toLowerCase();
 
   const body = () => {
@@ -82,6 +83,7 @@ export default function SavedItems() {
         onValueChange={(next) => setParams(next === "courses" ? {} : { type: next }, { replace: true })}
       >
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {!only && (
           <TabsList className="h-auto w-full sm:w-fit">
             <TabsTrigger value="courses" className="h-10 flex-1 px-5 text-base sm:flex-none">
               Courses ({courses.length})
@@ -90,6 +92,7 @@ export default function SavedItems() {
               Care ({resources.length})
             </TabsTrigger>
           </TabsList>
+          )}
 
           <div className="relative w-full sm:max-w-xs">
             <Search
@@ -153,6 +156,16 @@ export default function SavedItems() {
     );
   };
 
+  if (only) {
+    return (
+      <section className="mb-12">
+        <h2 className="mb-6 text-2xl font-bold">
+          {only === "care" ? "Saved care listings" : "Saved courses"}
+        </h2>
+        {body()}
+      </section>
+    );
+  }
   return (
     <PageContainer>
       <PageHeader>

@@ -39,6 +39,19 @@ describe("authorName", () => {
     ).toBe("Dr. Ada Lovelace");
   });
 
+  it("uses public_name for published teachers in public mode", () => {
+    expect(
+      authorName(false, {
+        first_name: "Ada",
+        last_name: "Lovelace",
+        community_handle: "CalmOtter17",
+        identity_mode: "public",
+        is_verified_professional: false,
+        public_name: "Ada Lovelace",
+      }),
+    ).toBe("Ada Lovelace");
+  });
+
   it("falls back to full name when handle is absent", () => {
     expect(authorName(false, { first_name: "Ada", last_name: "Lovelace" })).toBe("Ada Lovelace");
   });

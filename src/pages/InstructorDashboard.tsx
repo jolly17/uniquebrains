@@ -152,7 +152,10 @@ function ManageTeamDialog({
   );
 }
 
-export default function InstructorDashboard() {
+// the dashboard shows the course half under Courses and the listing half under Care
+export default function InstructorDashboard({ part }: { part?: "courses" | "care" } = {}) {
+  const showCourses = part !== "care";
+  const showCare = part !== "courses";
   const { user, profile } = useAuth();
   const [toArchive, setToArchive] = useState<TaughtCourse | null>(null);
   const [managingTeam, setManagingTeam] = useState<MyCareListing | null>(null);
@@ -189,7 +192,13 @@ export default function InstructorDashboard() {
     <PageContainer>
       <PageHeader>
         <div className="min-w-0">
-          <PageTitle>Professional dashboard</PageTitle>
+          <PageTitle>
+            {part === "courses"
+              ? "Courses you teach"
+              : part === "care"
+                ? "Care listings you manage"
+                : "Professional dashboard"}
+          </PageTitle>
           <PageDescription>Welcome back, {profile?.first_name || "there"}!</PageDescription>
           <NeurodiversityBadges
             profile={profile?.neurodiversity_profile}
@@ -198,12 +207,16 @@ export default function InstructorDashboard() {
           />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="pill">
-            <Link to="/professional/apply">Add a care listing</Link>
-          </Button>
-          <Button asChild size="pill">
-            <Link to="/teach/create-course">Create new course</Link>
-          </Button>
+          {showCare && (
+            <Button asChild variant="outline" size="pill">
+              <Link to="/professional/apply">Add a care listing</Link>
+            </Button>
+          )}
+          {showCourses && (
+            <Button asChild size="pill">
+              <Link to="/teach/create-course">Create new course</Link>
+            </Button>
+          )}
         </div>
       </PageHeader>
 
@@ -275,12 +288,15 @@ export default function InstructorDashboard() {
         <>
           <StatGrid
             stats={[
-              [courses.length, "Total courses"],
-              [listings.length + pendingRequests.length, "Total listings"],
-              [ratingValue, ratingLabel],
+              ...(showCourses ? [[courses.length, "Total courses"] as [number | string, string]] : []),
+              ...(showCare
+                ? [[listings.length + pendingRequests.length, "Total listings"] as [number | string, string]]
+                : []),
+              ...(showCourses ? [[ratingValue, ratingLabel] as [number | string, string]] : []),
             ]}
           />
 
+          {showCare && (
           <div className="mb-12">
             <h2 className="mb-4 text-2xl font-bold">My listings</h2>
             {listings.length === 0 && requests.length === 0 ? (
@@ -395,6 +411,9 @@ export default function InstructorDashboard() {
             )}
           </div>
 
+          )}
+
+          {showCourses && (
           <DashboardSection>
             {courses.length === 0 ? (
               <DashboardEmpty
@@ -464,6 +483,7 @@ export default function InstructorDashboard() {
               </div>
             )}
           </DashboardSection>
+          )}
         </>
       )}
 
