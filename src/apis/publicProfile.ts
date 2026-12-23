@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { supabase } from "@/lib/supabase";
+import { getPublishedInstructorIds } from "@/services/profileService";
 
 type Who = {
   is_verified_professional?: boolean | null;
@@ -13,8 +13,7 @@ type Who = {
 export const hasPublicProfile = (who: Who, teaches: boolean) =>
   !!who && (who.identity_mode === "public" || !!who.is_verified_professional || teaches);
 
-// A thread can show dozens of authors. Their "do they teach?" checks are collected for one tick
-// and sent as a single query, instead of one query per author.
+// Collect concurrent "do they teach?" checks for one tick and send a single query.
 let waiting = new Map<string, ((teaches: boolean) => void)[]>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -22,13 +21,8 @@ async function flush() {
   const batch = waiting;
   waiting = new Map();
   timer = undefined;
-  const { data, error } = await supabase
-    .from("courses")
-    .select("instructor_id")
-    .eq("is_published", true)
-    .in("instructor_id", [...batch.keys()]);
-  const teachers = new Set((data ?? []).map((r) => r.instructor_id as string));
-  for (const [id, done] of batch) done.forEach((resolve) => resolve(!error && teachers.has(id)));
+  const teachers = await getPublishedInstructorIds([...batch.keys()]);
+  for (const [id, done] of batch) done.forEach((resolve) => resolve(teachers.has(id)));
 }
 
 function teaches(id: string) {

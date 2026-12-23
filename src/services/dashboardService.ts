@@ -51,3 +51,25 @@ export async function getCommunityCounts(userId: string) {
   ]);
   return { questions, answers, best };
 }
+
+export async function getMyQuestions(userId: string, limit = 50) {
+  const { data, error } = await supabase
+    .from("questions")
+    .select("id, title, answer_count, created_at, topics (slug)")
+    .eq("public_author_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getMyAnswers(userId: string, limit = 50) {
+  const { data, error } = await supabase
+    .from("answers")
+    .select("id, content, created_at, question_id, questions:question_id (id, title, topics (slug))")
+    .eq("public_author_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data ?? [];
+}

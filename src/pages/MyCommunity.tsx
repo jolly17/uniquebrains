@@ -1,13 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
-import { useAnswersBy, useQuestionsBy } from "@/apis/professional";
+import { useCommunityCounts, useMyAnswers, useMyQuestions } from "@/apis/dashboard";
 import { DashboardEmpty, StatGrid } from "@/components/Dashboard";
 import { PageContainer, PageHeader, PageTitle } from "@/components/page";
 import { useAuth } from "@/context/AuthContext";
 import { TAP } from "@/lib/styles";
 import { Extra, TwoParts } from "@/pages/dashboard/parts";
-import { getCommunityCounts } from "@/services/dashboardService";
 
 const LINK = `font-bold text-primary underline underline-offset-4 ${TAP}`;
 const NOTE = "Questions and answers you posted anonymously aren't listed here or on your profile.";
@@ -15,13 +13,9 @@ const NOTE = "Questions and answers you posted anonymously aren't listed here or
 // the dashboard's community page: a score card, then your questions and your answers
 export default function MyCommunity() {
   const { user } = useAuth();
-  const questions = useQuestionsBy(user?.id ?? "").data ?? [];
-  const answers = useAnswersBy(user?.id ?? "").data ?? [];
-  const { data: counts } = useQuery({
-    queryKey: ["dashboard", "community-counts", user?.id],
-    queryFn: () => getCommunityCounts(user!.id),
-    enabled: !!user,
-  });
+  const questions = useMyQuestions(user?.id).data ?? [];
+  const answers = useMyAnswers(user?.id).data ?? [];
+  const { data: counts } = useCommunityCounts(user?.id);
 
   return (
     <>
@@ -73,6 +67,11 @@ export default function MyCommunity() {
                     })}
                   </ul>
                 )}
+                {counts && counts.questions > questions.length && (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    Showing your latest {questions.length} of {counts.questions} questions.
+                  </p>
+                )}
                 <p className="mt-8 text-sm text-muted-foreground">{NOTE}</p>
               </div>
             </Extra>
@@ -115,6 +114,11 @@ export default function MyCommunity() {
                       );
                     })}
                   </ul>
+                )}
+                {counts && counts.answers > answers.length && (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    Showing your latest {answers.length} of {counts.answers} answers.
+                  </p>
                 )}
                 <p className="mt-8 text-sm text-muted-foreground">{NOTE}</p>
               </div>

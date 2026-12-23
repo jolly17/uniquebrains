@@ -23,7 +23,7 @@ import { UniqueMindCard } from "./components/unique-mind-card";
 import { TRACKED } from "./constants";
 import { swapOther } from "./utils";
 
-export default function StudentProfile() {
+export default function StudentProfile({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, profile } = useAuth();
   const [searchParams] = useSearchParams();
   const update = useUpdateProfile();
@@ -88,32 +88,34 @@ export default function StudentProfile() {
   const initials = (original.firstName[0] || original.email[0] || "?").toUpperCase();
 
   return (
-    <PageContainer narrow>
-      <PageHeader>
-        <div className="flex min-w-0 items-center gap-4">
-          {profile?.identity_mode === "public" && profile.public_photo_url ? (
-            <Avatar className="size-16 border-2 border-edge text-xl">
-              <AvatarImage src={profile.public_photo_url} alt={profile.public_name || fullName} />
-              <AvatarFallback className="bg-primary font-bold text-primary-foreground">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-          ) : (
-            <BrainAvatar avatarKey={profile?.avatar_key} size="md" />
-          )}
-          <div className="min-w-0">
-            <PageTitle>{fullName || "My profile"}</PageTitle>
-            <PageDescription className="mt-1">
-              {isInstructor
-                ? "Manage your personal information and teaching profile"
-                : "Manage your personal information and learning preferences"}
-            </PageDescription>
+    <PageContainer narrow className={embedded ? "pt-6 md:pt-6" : undefined}>
+      {!embedded && (
+        <PageHeader>
+          <div className="flex min-w-0 items-center gap-4">
+            {profile?.identity_mode === "public" && profile.public_photo_url ? (
+              <Avatar className="size-16 border-2 border-edge text-xl">
+                <AvatarImage src={profile.public_photo_url} alt={profile.public_name || fullName} />
+                <AvatarFallback className="bg-primary font-bold text-primary-foreground">
+                  {initials}
+                </AvatarFallback>
+              </Avatar>
+            ) : (
+              <BrainAvatar avatarKey={profile?.avatar_key} size="md" />
+            )}
+            <div className="min-w-0">
+              <PageTitle>{fullName || "My profile"}</PageTitle>
+              <PageDescription className="mt-1">
+                {isInstructor
+                  ? "Manage your personal information and teaching profile"
+                  : "Manage your personal information and learning preferences"}
+              </PageDescription>
+            </div>
           </div>
-        </div>
-        <Button asChild variant="outline" className="self-start">
-          <Link to="/courses/my-courses">My courses</Link>
-        </Button>
-      </PageHeader>
+          <Button asChild variant="outline" className="self-start">
+            <Link to="/dashboard/courses">My courses</Link>
+          </Button>
+        </PageHeader>
+      )}
 
       <Tabs defaultValue={defaultTab}>
         <TabsList className="h-auto w-full justify-start sm:w-fit">

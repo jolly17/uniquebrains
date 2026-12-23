@@ -18,3 +18,14 @@ export async function getProfileById(profileId: string) {
 // the whole row, only works for yourself
 export const getOwnProfile = (userId: string) =>
   supabase.rpc("profile_details", { ids: [userId] }).single<Profile>();
+
+export async function getPublishedInstructorIds(ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const { data, error } = await supabase
+    .from("courses")
+    .select("instructor_id")
+    .eq("is_published", true)
+    .in("instructor_id", ids);
+  if (error) return new Set();
+  return new Set((data ?? []).map((r) => r.instructor_id as string));
+}

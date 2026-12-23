@@ -7,7 +7,6 @@ import { useAuth } from "@/context/AuthContext";
 import DashboardProfileCard from "@/pages/DashboardProfileCard";
 import InstructorDashboard from "@/pages/InstructorDashboard";
 import MyCourses from "@/pages/MyCourses";
-import NotificationSettings from "@/pages/NotificationSettings";
 import SavedItems from "@/pages/SavedItems";
 import StudentProfile from "@/pages/student-profile";
 import { CareReviewsGiven, CareReviewsReceived, CourseReviewsGiven, Extra, TwoParts } from "./parts";
@@ -89,19 +88,15 @@ export function DashboardCare() {
 export function DashboardProfile() {
   return (
     <>
-      <div className="px-4 pt-6 sm:px-6 md:px-12 md:pt-8">
+      <div className="mx-auto w-full max-w-3xl px-4 pt-6 sm:px-6 md:px-12 md:pt-8">
         <DashboardProfileCard />
       </div>
-      <StudentProfile />
-      <div className="px-4 pb-8 sm:px-6 md:px-12">
+      <StudentProfile embedded />
+      <div className="mx-auto w-full max-w-3xl px-4 pb-8 sm:px-6 md:px-12">
         <p className="m-0 text-base text-muted-foreground">
           Delete account is under the <strong>Account</strong> tab above.
         </p>
       </div>
     </>
   );
-}
-
-export function DashboardNotifications() {
-  return <NotificationSettings />;
 }

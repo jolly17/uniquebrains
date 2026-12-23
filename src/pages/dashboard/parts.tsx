@@ -1,14 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { useCareReviewsBy, useCareReviewsFor, useCourseReviewsBy } from "@/apis/dashboard";
 import { DashboardEmpty } from "@/components/Dashboard";
 import { PageContainer } from "@/components/page";
 import StarRating from "@/components/StarRating";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
 import { TAP } from "@/lib/styles";
-import { getCareReviewsBy, getCareReviewsFor, getCourseReviewsBy } from "@/services/dashboardService";
 
 // two halves of one dashboard page, e.g. "As a learner" and "As a teacher". ?as= picks the second
 export function TwoParts({
@@ -99,11 +98,7 @@ type PlaceRef = { id: string; name: string; milestone: string } | null;
 
 export function CourseReviewsGiven() {
   const { user } = useAuth();
-  const { data = [] } = useQuery({
-    queryKey: ["dashboard", "course-reviews-by", user?.id],
-    queryFn: () => getCourseReviewsBy(user!.id),
-    enabled: !!user,
-  });
+  const { data = [] } = useCourseReviewsBy(user?.id);
   const rows: Row[] = data.map((r) => {
     const c = r.courses as unknown as CourseRef;
     return {
@@ -126,11 +121,7 @@ export function CourseReviewsGiven() {
 
 export function CareReviewsGiven() {
   const { user } = useAuth();
-  const { data = [] } = useQuery({
-    queryKey: ["dashboard", "care-reviews-by", user?.id],
-    queryFn: () => getCareReviewsBy(user!.id),
-    enabled: !!user,
-  });
+  const { data = [] } = useCareReviewsBy(user?.id);
   const rows: Row[] = data.map((r) => {
     const p = r.care_resources as unknown as PlaceRef;
     return {
@@ -153,11 +144,7 @@ export function CareReviewsGiven() {
 }
 
 export function CareReviewsReceived({ resourceIds }: { resourceIds: string[] }) {
-  const { data = [] } = useQuery({
-    queryKey: ["dashboard", "care-reviews-for", resourceIds],
-    queryFn: () => getCareReviewsFor(resourceIds),
-    enabled: resourceIds.length > 0,
-  });
+  const { data = [] } = useCareReviewsFor(resourceIds);
   const rows: Row[] = data.map((r) => {
     const p = r.care_resources as unknown as PlaceRef;
     return {

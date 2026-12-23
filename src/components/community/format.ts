@@ -31,7 +31,7 @@ export const authorName = (anonymous: boolean | undefined, p?: AuthorProfile) =>
   if (anonymous) return "Anonymous";
   if (!p) return "Deleted member";
   const fullName = `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim();
-  if (p.is_verified_professional && p.identity_mode === "public") {
+  if (p.identity_mode === "public") {
     return p.public_name?.trim() || fullName || p.community_handle?.trim() || "Deleted member";
   }
   return p.community_handle?.trim() || fullName || "Deleted member";

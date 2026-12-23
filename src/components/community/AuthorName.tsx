@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
 
-import { useHasPublicProfile } from "@/apis/publicProfile";
 import { TAP } from "@/lib/styles";
 import { cn } from "cn";
 import { authorName, type AuthorProfile } from "./format";
 
-// an author's name, as a link to their profile when that profile is public. Anonymous posts never link
+// Link to the author's profile only when they explicitly chose "Public name and photo",
+// so members using a community avatar stay separate from their real name.
 export function AuthorName({
   id,
   anonymous,
@@ -17,7 +17,7 @@ export function AuthorName({
   profile?: AuthorProfile;
   className?: string;
 }) {
-  const linked = useHasPublicProfile(anonymous ? null : id, profile);
+  const linked = !anonymous && !!id && profile?.identity_mode === "public";
   const name = authorName(anonymous, profile);
   if (!linked) return <strong className={className}>{name}</strong>;
   return (

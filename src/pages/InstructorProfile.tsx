@@ -96,8 +96,9 @@ function InstructorProfileContent() {
   // public only for teachers, verified professionals and people who chose "Public name and photo"
   const isPublic = !!data && hasPublicProfile(data.instructor, data.courses.length > 0);
   const publicMode = data?.instructor.identity_mode === "public";
-  const answers = useAnswersBy(instructorId, isPublic).data ?? [];
-  const questions = useQuestionsBy(instructorId, isPublic).data ?? [];
+  // community posts only show on a public profile when the member opted into public identity
+  const answers = useAnswersBy(instructorId, isPublic && publicMode).data ?? [];
+  const questions = useQuestionsBy(instructorId, isPublic && publicMode).data ?? [];
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
 
   if (isPending) {
@@ -171,12 +172,11 @@ function InstructorProfileContent() {
   const realName = `${first} ${last}`.trim();
   const name = publicMode
     ? instructor.public_name?.trim() || realName || "Professional"
-    : realName || instructor.community_handle?.trim() || "Professional";
+    : realName || "Professional";
   const photo = publicMode
     ? instructor.public_photo_url || instructor.avatar_url
     : instructor.avatar_url;
   const shortName = publicMode ? name : first || name;
-  const handle = instructor.community_handle?.trim();
   const initials = `${first[0] ?? ""}${last[0] ?? ""}`.toUpperCase() || "?";
   const hasMinReviews = reviews.length >= 3;
   const rating = reviews.length
@@ -212,9 +212,6 @@ function InstructorProfileContent() {
           </div>
           <div className="min-w-0 flex-1">
             <h1 className="mb-4 text-3xl font-bold break-words md:text-4xl">{name}</h1>
-            {!publicMode && handle && (
-              <p className="-mt-2 mb-4 text-lg opacity-90">Known as {handle} in the community</p>
-            )}
             <div className="mb-6 flex flex-wrap items-center gap-4 max-lg:justify-center">
               {verified && (
                 <>
