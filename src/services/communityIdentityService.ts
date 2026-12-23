@@ -10,6 +10,17 @@ import type { Profile } from "@/types/profile";
 const BUCKET = "public-identity-photos";
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const PUBLIC_IDENTITY_NOT_ALLOWED_MSG =
+  "Public identity is only available to verified professionals and published instructors.";
+
+function isRlsStorageError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const err = error as { message?: string; statusCode?: string | number; status?: number };
+  if (typeof err.message === "string" && /row-level security/i.test(err.message)) {
+    return true;
+  }
+  return err.statusCode === "403" || err.statusCode === 403 || err.status === 403;
+}
 
 export async function checkHandleAvailable(handle: string): Promise<boolean> {
   const { data, error } = await supabase.rpc("is_community_handle_available", {
@@ -122,6 +133,11 @@ async function cropSquareAndStripExif(file: File): Promise<File> {
 }
 
 export async function uploadPublicIdentityPhoto(userId: string, file: File): Promise<string> {
+  const allowed = await canUsePublicIdentity();
+  if (!allowed) {
+    throw new Error(PUBLIC_IDENTITY_NOT_ALLOWED_MSG);
+  }
+
   const cleanFile = await cropSquareAndStripExif(file);
   const path = `${userId}/avatar.webp`;
 
@@ -129,7 +145,12 @@ export async function uploadPublicIdentityPhoto(userId: string, file: File): Pro
     upsert: true,
     contentType: "image/webp",
   });
-  if (error) throw error;
+  if (error) {
+    if (isRlsStorageError(error)) {
+      throw new Error(PUBLIC_IDENTITY_NOT_ALLOWED_MSG);
+    }
+    throw error;
+  }
 
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
   return `${data.publicUrl}?v=${Date.now()}`;

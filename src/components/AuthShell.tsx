@@ -40,16 +40,20 @@ export function AuthShell({
 }: Props) {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3 md:px-12">
-        <BrandLink />
-        <div className="ml-auto flex flex-wrap items-center gap-4">
-          <ModeToggle />
-          <SensoryToggle />
-          {switchTo && (
-            <span className="hidden sm:inline">
-              <SwitchLink {...switchTo} />
-            </span>
-          )}
+      <header className="sticky top-0 z-50 border-b border-border/60 bg-background">
+        <div className="flex items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6 md:px-12">
+          <BrandLink />
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
+            <ModeToggle />
+            <div className="hidden sm:block">
+              <SensoryToggle />
+            </div>
+            {switchTo && (
+              <span className="hidden whitespace-nowrap lg:inline">
+                <SwitchLink {...switchTo} />
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
@@ -99,7 +103,7 @@ export function AuthShell({
             {!subtitle && <div className="mb-6" />}
             {children}
             {switchTo && (
-              <p className="mt-6 sm:hidden">
+              <p className="mt-6 lg:hidden">
                 <SwitchLink {...switchTo} />
               </p>
             )}
