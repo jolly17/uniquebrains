@@ -3,9 +3,9 @@
 // Usage: node scripts/update-meta-tags.js [outDir]  (default: docs)
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
+import { withMeta } from './meta.js';
 import { milestones } from './milestones.js';
 
-const BASE_URL = 'https://uniquebrains.org';
 const outDir = process.argv[2] || process.env.OUT_DIR || 'docs';
 
 const routes = {
@@ -84,28 +84,10 @@ for (const m of milestones) {
   };
 }
 
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-
-// swap the content="" of a <meta name|property="key"> tag
-function setMeta(html, attr, key, value) {
-  const re = new RegExp(`(<meta ${attr}="${key}" content=")[^"]*(")`);
-  return html.replace(re, `$1${esc(value)}$2`);
-}
-
 const template = readFileSync(join(outDir, 'index.html'), 'utf-8');
 
 for (const [route, meta] of Object.entries(routes)) {
-  const url = route === '/' ? `${BASE_URL}/` : `${BASE_URL}${route}`;
-  let html = template.replace(/<title>[^<]*<\/title>/, `<title>${esc(meta.title)}</title>`);
-  html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`);
-  html = setMeta(html, 'name', 'description', meta.description);
-  if (meta.keywords) html = setMeta(html, 'name', 'keywords', meta.keywords);
-  for (const p of ['og', 'twitter']) {
-    html = setMeta(html, 'property', `${p}:title`, meta.title);
-    html = setMeta(html, 'property', `${p}:description`, meta.description);
-    html = setMeta(html, 'property', `${p}:url`, url);
-  }
-  html = setMeta(html, 'property', 'og:image:alt', meta.title);
+  const html = withMeta(template, route, meta);
 
   const dir = join(outDir, route);
   mkdirSync(dir, { recursive: true });
