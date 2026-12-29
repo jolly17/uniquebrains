@@ -181,7 +181,7 @@ export async function getEnrollmentStats(instructorId: string) {
   const { data, error } = await supabase
     .from("enrollments")
     .select(
-      "id, status, progress, enrolled_at, completed_at, course_id, courses!inner(instructor_id, title)",
+      "id, status, progress, enrolled_at, completed_at, course_id, courses!inner(instructor_id)",
     )
     .eq("courses.instructor_id", instructorId);
   if (error) throw new Error(`Failed to fetch enrollment stats: ${error.message}`);
@@ -190,7 +190,7 @@ export async function getEnrollmentStats(instructorId: string) {
     status: string;
     progress: number | null;
     enrolled_at: string;
-    courses: { title: string };
+    course_id: string;
   }[];
   const now = new Date();
   const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -199,7 +199,7 @@ export async function getEnrollmentStats(instructorId: string) {
 
   const enrollmentsByCourse: Record<string, CourseCounts & Record<string, number>> = {};
   for (const e of rows) {
-    const c = (enrollmentsByCourse[e.courses.title] ??= {
+    const c = (enrollmentsByCourse[e.course_id] ??= {
       total: 0,
       active: 0,
       completed: 0,

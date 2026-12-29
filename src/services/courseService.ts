@@ -9,7 +9,13 @@ import {
   requireOwnCourse,
   WITH_LINK,
 } from "@/services/shared";
-import { convertTo24HourFormat, convertTo24HourParts } from "@/utils/timezoneUtils";
+import {
+  convertTo24HourFormat,
+  convertTo24HourParts,
+  inZone,
+  parseDay,
+  zonedTime,
+} from "@/utils/timezoneUtils";
 
 type Row = Record<string, unknown>;
 type NameParts = { first_name: string; last_name: string };
@@ -194,6 +200,7 @@ type Schedule = {
   sessionTime?: string | null;
   sessionDuration?: string | number | null;
   frequency?: string | null;
+  timezone?: string | null;
 };
 
 const weekday = (d: Date) => d.toLocaleDateString("en-US", { weekday: "long" });
@@ -212,8 +219,7 @@ async function createCourseSessions(courseId: string, schedule: Schedule) {
   const { hours, minutes } = convertTo24HourParts(schedule.sessionTime);
   const duration = parseInt(String(schedule.sessionDuration));
   const sessionOn = (day: Date, title: string) => {
-    const at = new Date(day);
-    at.setHours(hours, minutes, 0, 0);
+    const at = zonedTime(day, hours, minutes, schedule.timezone);
     return {
       course_id: courseId,
       title,
@@ -224,7 +230,7 @@ async function createCourseSessions(courseId: string, schedule: Schedule) {
     };
   };
 
-  const start = new Date(schedule.startDate);
+  const start = parseDay(schedule.startDate);
   const frequency = schedule.frequency || "weekly";
   const days = schedule.selectedDays || [];
   const sessions: ReturnType<typeof sessionOn>[] = [];
@@ -240,7 +246,7 @@ async function createCourseSessions(courseId: string, schedule: Schedule) {
     }
   } else {
     // weekly or biweekly. open ended courses only get their first 5 sessions up front
-    const endDate = schedule.hasEndDate && schedule.endDate ? new Date(schedule.endDate) : null;
+    const endDate = schedule.hasEndDate && schedule.endDate ? parseDay(schedule.endDate) : null;
     const max = endDate ? 1000 : 5;
     const firstWeek = new Date(start);
     firstWeek.setDate(firstWeek.getDate() - firstWeek.getDay());
@@ -251,7 +257,7 @@ async function createCourseSessions(courseId: string, schedule: Schedule) {
       week.setDate(week.getDate() - week.getDay());
       const onWeek =
         frequency === "weekly" ||
-        (frequency === "biweekly" && Math.floor((+week - +firstWeek) / WEEK_MS) % 2 === 0);
+        (frequency === "biweekly" && Math.round((+week - +firstWeek) / WEEK_MS) % 2 === 0);
       if (onWeek && days.includes(weekday(day)))
         sessions.push(sessionOn(day, `Session ${sessions.length + 1} Topics`));
       day.setDate(day.getDate() + 1);
@@ -271,9 +277,8 @@ export async function getInstructorCourses(instructorId: string) {
   if (!instructorId) throw new Error("Instructor ID is required");
   const { data, error } = await supabase
     .from("courses")
-    .select(`*, enrollments!inner(count), sessions(count), ${WITH_LINK}`)
+    .select(`*, sessions(count), ${WITH_LINK}`)
     .eq("instructor_id", instructorId)
-    .neq("enrollments.status", "dropped")
     .order("created_at", { ascending: false });
   if (error) throw new Error(`Failed to fetch courses: ${error.message}`);
   return (data || []).map((c) => ({ ...c, meeting_link: meetingLink(c) }));
@@ -417,9 +422,9 @@ export async function getCourseById(courseId: string) {
 
 type CourseUpdates = Row & {
   title?: string;
-  session_time?: string;
-  session_duration?: number | string;
-  start_date?: string;
+  session_time?: string | null;
+  session_duration?: number | string | null;
+  start_date?: string | null;
   end_date?: string | null;
   selected_days?: string[];
   frequency?: string;
@@ -458,15 +463,17 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
   const timeChanged = !!updates.session_time && updates.session_time !== course.session_time;
   const durationChanged =
     !!updates.session_duration && updates.session_duration !== course.session_duration;
+  const zoneChanged =
+    !!updates.timezone && !!course.timezone && updates.timezone !== course.timezone;
   // start, end, days or frequency changing means rebuilding every future session.
   // time or duration alone just shifts the ones already there
   const regenerate =
     (!!updates.start_date && updates.start_date !== course.start_date) ||
     ("end_date" in updates && updates.end_date !== course.end_date) ||
     (!!updates.selected_days &&
-      JSON.stringify(updates.selected_days) !== JSON.stringify(course.selected_days)) ||
-    (!!updates.frequency && updates.frequency !== course.frequency);
-  const shift = !regenerate && (timeChanged || durationChanged);
+      JSON.stringify(updates.selected_days) !== JSON.stringify(course.selected_days ?? [])) ||
+    (!!updates.frequency && updates.frequency !== (course.frequency || "weekly"));
+  const shift = !regenerate && (timeChanged || durationChanged || zoneChanged);
   const scheduleChanged = regenerate || shift;
 
   const oldNextSessionDate = scheduleChanged
@@ -502,6 +509,7 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
         sessionTime: updates.session_time || course.session_time,
         sessionDuration: updates.session_duration || course.session_duration,
         frequency: updates.frequency || course.frequency,
+        timezone: updates.timezone || course.timezone,
       };
       if (schedule.startDate && schedule.selectedDays?.length) {
         await createCourseSessions(courseId, schedule);
@@ -517,10 +525,12 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
     else if (future?.length) {
       const results = await Promise.all(
         future.map((s) => {
-          const date = new Date(s.session_date);
-          if (timeChanged) {
-            const [h, m] = updates.session_time!.split(":");
-            date.setHours(parseInt(h), parseInt(m), 0, 0);
+          let date = new Date(s.session_date);
+          const time = updates.session_time || course.session_time;
+          if ((timeChanged || zoneChanged) && time) {
+            const [h, m] = time.split(":");
+            const day = inZone(date, course.timezone);
+            date = zonedTime(day, parseInt(h), parseInt(m), updates.timezone || course.timezone);
           }
           return supabase
             .from("sessions")

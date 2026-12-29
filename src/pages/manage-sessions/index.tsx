@@ -26,6 +26,7 @@ import {
   type NewSessionValues,
   type SessionEditValues,
 } from "@/schema/session";
+import { inZone, parseDay, zonedTime } from "@/utils/timezoneUtils";
 import { CreateSessionDialog } from "./components/create-session-dialog";
 import { SessionCard } from "./components/session-card";
 import { SessionsSkeleton } from "./components/sessions-skeleton";
@@ -112,11 +113,16 @@ export default function ManageSessions() {
     // prefill with the next course day after the last session
     const last = [...sessions].sort(byDate).at(-1);
     const from = last ? new Date(+new Date(last.session_date) + 86_400_000) : new Date();
-    newForm.reset({
-      date: nextCourseDay(course.selected_days ?? [], from),
-      time: course.session_time || "",
-      topic: "",
-    });
+    // course days and time are in the course's timezone, the form is in the browser's
+    let date = nextCourseDay(course.selected_days ?? [], inZone(from, course.timezone));
+    let time = course.session_time || "";
+    if (date && time) {
+      const [h, m] = time.split(":").map(Number);
+      const at = zonedTime(parseDay(date), h, m, course.timezone);
+      date = isoDay(at);
+      time = at.toTimeString().slice(0, 5);
+    }
+    newForm.reset({ date, time, topic: "" });
     setCreating(true);
   };
 
