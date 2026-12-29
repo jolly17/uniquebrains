@@ -8,6 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import puppeteer from 'puppeteer';
 import { milestones } from './milestones.js';
+import { writeStubs } from './stub-pages.js';
 
 dotenv.config();
 
@@ -158,5 +159,6 @@ await Promise.all(workers);
 await browser.close();
 server.close();
 console.log(`prerender: ${done} pages, ${failed} skipped`);
+await writeStubs(outDir, home);
 // a few misses are fine, a total miss means the setup is broken
 if (done === 0) process.exit(1);

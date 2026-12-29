@@ -98,10 +98,10 @@ export function ReviewsSection({
                 </span>
               </div>
               <p className={BODY_P}>{r.review_text}</p>
-              {r.provider_reply ? (
+              {r.reply ? (
                 <div className="mt-3 rounded-xl border border-border bg-muted p-3 text-sm">
                   <p className="mb-1 font-semibold text-foreground">Reply from the practice</p>
-                  <p className="text-muted-foreground">{r.provider_reply}</p>
+                  <p className="text-muted-foreground">{r.reply}</p>
                 </div>
               ) : canReply ? (
                 replyingTo === r.id ? (
