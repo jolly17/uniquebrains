@@ -71,6 +71,12 @@ async function dynamicRoutes() {
 
 const home = readFileSync(join(outDir, 'index.html'), 'utf-8');
 const root = normalize(join(process.cwd(), outDir));
+// for functions/ on Cloudflare: the page before prerendering, and the public Supabase settings
+writeFileSync(join(outDir, 'app-shell.html'), home);
+writeFileSync(
+  join(outDir, 'public-env.json'),
+  JSON.stringify({ url: process.env.VITE_SUPABASE_URL, anonKey: process.env.VITE_SUPABASE_ANON_KEY }),
+);
 
 // serves outDir like GitHub Pages, with the untouched index.html for routes that have no file
 const server = createServer((req, res) => {
