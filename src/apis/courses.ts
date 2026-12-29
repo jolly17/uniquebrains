@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { supabase } from "@/lib/supabase";
+import { SHOWN_NAME } from "@/services/shared";
 import { deleteCourse, getAllPublishedCourses, getCourseById } from "@/services/courseService";
 import { checkEnrollment, enrollStudent, withdrawStudent } from "@/services/enrollmentService";
 import { isWaiting, setWaiting } from "@/services/waitlistService";
@@ -95,7 +96,7 @@ export const useCourseReviews = (courseId: string) =>
       const { data, error } = await supabase
         .from("reviews")
         .select(
-          "*, profiles:student_id (id, first_name, last_name, avatar_url, is_verified_professional, community_handle, avatar_key, identity_mode, public_name, public_photo_url)",
+          `*, profiles:student_id (id, ${SHOWN_NAME}, is_verified_professional, community_handle, avatar_key, identity_mode, public_name, public_photo_url)`,
         )
         .eq("course_id", courseId)
         .eq("is_published", true)

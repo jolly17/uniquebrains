@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { SHOWN_NAME, withNames } from "@/services/shared";
 import type {
   CardValues,
   ClaimValues,
@@ -69,12 +70,10 @@ export async function submitClaim(resourceId: string, userId: string, v: ClaimVa
 export async function getClaims() {
   const { data, error } = await supabase
     .from("care_claims")
-    .select(
-      "*, profiles:user_id (first_name, last_name, email), care_resources:resource_id (id, name, milestone)",
-    )
+    .select("*, care_resources:resource_id (id, name, milestone)")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []) as Claim[];
+  return (await withNames(data ?? [], "user_id", "profiles", "profile_details")) as Claim[];
 }
 
 // proof files are private, admins open them through a short link
@@ -199,12 +198,10 @@ export async function submitDispute(resourceId: string, userId: string, v: Dispu
 export async function getDisputes() {
   const { data, error } = await supabase
     .from("care_claim_disputes")
-    .select(
-      "*, profiles:user_id (first_name, last_name, email), care_resources:resource_id (id, name, milestone)",
-    )
+    .select("*, care_resources:resource_id (id, name, milestone)")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []) as Dispute[];
+  return (await withNames(data ?? [], "user_id", "profiles", "profile_details")) as Dispute[];
 }
 
 export async function resolveDispute(input: string | { id: string; resolution?: string }) {
@@ -223,13 +220,12 @@ export async function resolveDispute(input: string | { id: string; resolution?: 
 export async function getCardEdits() {
   const { data, error } = await supabase
     .from("care_resource_edits")
-    .select(
-      "id, changes, created_at, profiles:user_id (first_name, last_name), care_resources:resource_id (id, name, milestone)",
-    )
+    .select("id, user_id, changes, created_at, care_resources:resource_id (id, name, milestone)")
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw error;
-  return (data ?? []) as unknown as CardEdit[];
+  const rows = await withNames(data ?? [], "user_id", "profiles", "profile_details");
+  return rows as unknown as CardEdit[];
 }
 
 export type SimilarResource = {
@@ -495,7 +491,7 @@ export async function getCareMembers(resourceId: string) {
   const { data, error } = await supabase
     .from("care_members")
     .select(
-      "resource_id, user_id, role, created_at, profiles:user_id (id, first_name, last_name, avatar_url, professional_title)",
+      `resource_id, user_id, role, created_at, profiles:user_id (id, ${SHOWN_NAME}, professional_title)`,
     )
     .eq("resource_id", resourceId)
     .eq("status", "active")
@@ -534,12 +530,13 @@ export async function getAdminRequests() {
   const { data, error } = await supabase
     .from("care_claims")
     .select(
-      "id, user_id, resource_id, type, work_email, status, reason, reviewed_at, created_at, profiles:user_id (first_name, last_name, email), care_resources:resource_id (id, name, milestone)",
+      "id, user_id, resource_id, type, work_email, status, reason, reviewed_at, created_at, care_resources:resource_id (id, name, milestone)",
     )
     .in("status", ["pending", "approved", "rejected"])
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return ((data ?? []) as unknown as CareClaimRequestRow[]).map(toCareRequest);
+  const rows = await withNames(data ?? [], "user_id", "profiles", "profile_details");
+  return (rows as CareClaimRequestRow[]).map(toCareRequest);
 }
 
 export async function approveRequest(id: string) {
@@ -756,8 +753,9 @@ export type AdminCredential = Credential & {
 export async function getAdminCredentials() {
   const { data, error } = await supabase
     .from("professional_credentials")
-    .select("*, profiles:user_id (first_name, last_name, email)")
+    .select("*")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []) as AdminCredential[];
+  const rows = await withNames(data ?? [], "user_id", "profiles", "profile_details");
+  return rows as AdminCredential[];
 }

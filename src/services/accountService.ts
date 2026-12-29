@@ -1,14 +1,9 @@
 import { callbackUrl } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
+import { namesById } from "@/services/shared";
 
 export async function getFullName(userId: string) {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("full_name")
-    .eq("id", userId)
-    .single();
-  if (error) throw error;
-  return (data?.full_name ?? "") as string;
+  return ((await namesById([userId])).get(userId)?.full_name ?? "") as string;
 }
 
 export async function updateProfile(userId: string, updates: Record<string, unknown>) {
