@@ -125,10 +125,7 @@ export default function LandingPage() {
                     </Link>
                   </Button>
                 )}
-                <HeroMascot
-                  activePillar={hovered}
-                  className="w-28 shrink-0 md:hidden"
-                />
+                <HeroMascot activePillar={hovered} className="w-28 shrink-0 md:hidden" />
               </div>
             </div>
             <HeroMascot
@@ -153,8 +150,7 @@ export default function LandingPage() {
         cta={{
           label: "I'm a professional",
           to: "/professionals",
-          onClick: () =>
-            trackEvent("cta_click", { location: "band", label: "I'm a professional" }),
+          onClick: () => trackEvent("cta_click", { location: "band", label: "I'm a professional" }),
         }}
       >
         Teach sessions, answer questions as a verified professional, and manage your own care
@@ -230,8 +226,8 @@ export default function LandingPage() {
                       key={c.id}
                       course={c}
                       className={cn(
-                        n % 2 ? "sm:translate-y-6 sm:rotate-2" : "sm:-rotate-2",
-                        "calm:translate-y-0 calm:rotate-0 focus-mode:translate-y-0 focus-mode:rotate-0",
+                        n % 2 ? "sm:translate-y-6" : "",
+                        "calm:translate-y-0 focus-mode:translate-y-0",
                       )}
                     />
                   ))}

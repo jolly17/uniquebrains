@@ -191,7 +191,6 @@ export default function MilestonePage() {
             resources={resources}
             loading={list.isLoading && !inBounds.data}
             partial={partial}
-            icon={info.icon}
             onResourceClick={openResource}
             filtering={filtering}
             hoveredResourceId={hoveredId}
