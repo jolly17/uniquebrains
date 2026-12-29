@@ -7,6 +7,7 @@ import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { resetPassword } from "@/lib/auth";
+import { clearRecovery, startRecovery } from "@/lib/passwordRecovery";
 import { forgotPasswordSchema, type ForgotPasswordValues } from "@/schema/auth";
 
 export default function ForgotPassword() {
@@ -21,10 +22,10 @@ export default function ForgotPassword() {
     setError("");
     try {
       // App's PasswordRecoveryDetector looks for this when the email link lands on /
-      localStorage.setItem("password_recovery_pending", "true");
+      startRecovery();
       const { error: resetError } = await resetPassword(email);
       if (resetError) {
-        localStorage.removeItem("password_recovery_pending");
+        clearRecovery();
         setError(resetError.message || "Failed to send reset email. Please try again.");
       } else {
         setSentTo(email);

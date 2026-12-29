@@ -225,7 +225,9 @@ export default function AdminClaims() {
             {
               key: "status",
               label: "Status",
-              options: ["pending", "approved", "rejected"].map((v) => ({ value: v, label: v })),
+              options: ["awaiting_email", "awaiting_owner", "pending", "approved", "rejected"].map(
+                (v) => ({ value: v, label: v.replace("_", " ") }),
+              ),
             },
           ]}
         />

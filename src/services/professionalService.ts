@@ -29,7 +29,7 @@ export type Claim = {
   proof_url: string | null;
   verified_until: string | null;
   license_expires_at: string | null;
-  status: "pending" | "approved" | "rejected";
+  status: "awaiting_email" | "awaiting_owner" | "pending" | "approved" | "rejected";
   reason: string | null;
   reviewed_at: string | null;
   created_at: string;
@@ -321,7 +321,7 @@ export type CareRequest = {
   kind: "claim" | "join" | "create";
   payload: Record<string, unknown> | null;
   message: string | null;
-  status: "pending" | "approved" | "rejected";
+  status: "awaiting_email" | "awaiting_owner" | "pending" | "approved" | "rejected";
   reason: string | null;
   reviewed_at: string | null;
   created_at: string;
@@ -536,7 +536,7 @@ export async function getAdminRequests() {
     .select(
       "id, user_id, resource_id, type, work_email, status, reason, reviewed_at, created_at, profiles:user_id (first_name, last_name, email), care_resources:resource_id (id, name, milestone)",
     )
-    .in("status", ["pending", "approved", "rejected"])
+    .in("status", ["pending", "awaiting_email", "awaiting_owner", "approved", "rejected"])
     .order("created_at", { ascending: false });
   if (error) throw error;
   return ((data ?? []) as unknown as CareClaimRequestRow[]).map(toCareRequest);
@@ -727,27 +727,20 @@ export async function getCareListingsForProfile(userId: string): Promise<Profile
   return Array.from(byId.values());
 }
 
-// Boolean only so listing owners never see who disputed or what they wrote.
-export async function hasOpenDispute(resourceId: string) {
-  const { count, error } = await supabase
-    .from("care_claim_disputes")
-    .select("id", { count: "exact", head: true })
-    .eq("resource_id", resourceId)
-    .eq("status", "open");
-  if (error) return false;
-  return (count ?? 0) > 0;
+// numbers only, owners never see who asked or disputed
+async function getOwnerFlags(resourceId: string) {
+  const { data, error } = await supabase
+    .rpc("get_owner_flags", { p_resource: resourceId })
+    .single();
+  if (error) throw error;
+  return data as { pending_joins: number; open_dispute: boolean };
 }
 
-export async function getPendingJoinCount(resourceId: string) {
-  const { count, error } = await supabase
-    .from("care_claims")
-    .select("id", { count: "exact", head: true })
-    .eq("resource_id", resourceId)
-    .eq("type", "join")
-    .in("status", ["awaiting_owner", "pending"]);
-  if (error) return 0;
-  return count ?? 0;
-}
+export const hasOpenDispute = async (resourceId: string) =>
+  (await getOwnerFlags(resourceId)).open_dispute;
+
+export const getPendingJoinCount = async (resourceId: string) =>
+  (await getOwnerFlags(resourceId)).pending_joins;
 
 export type AdminCredential = Credential & {
   profiles?: { first_name: string; last_name: string; email: string } | null;

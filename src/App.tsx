@@ -16,6 +16,7 @@ import ScrollToTop from "@/components/ScrollToTop";
 import { useTheme } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { clearRecovery, isRecoveryPending } from "@/lib/passwordRecovery";
 import { supabase } from "@/lib/supabase";
 import LandingPage from "@/pages/LandingPage";
 import { cleanPath, trackPageView } from "@/utils/analytics";
@@ -116,14 +117,14 @@ function PasswordRecoveryDetector() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const pending = localStorage.getItem("password_recovery_pending") === "true";
-    if (!pending) return;
+    if (!isRecoveryPending()) return;
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event: string) => {
-      if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") {
-        localStorage.removeItem("password_recovery_pending");
+      // checked again, a normal sign-in clears the flag
+      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && isRecoveryPending())) {
+        clearRecovery();
         subscription.unsubscribe();
         navigate("/auth/reset-password", { replace: true });
       }
