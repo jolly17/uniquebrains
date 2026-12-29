@@ -1,6 +1,7 @@
 import { handleSupabaseError } from "@/lib/errorHandler";
 import { geocodeAddress } from "@/lib/geocoding";
 import { supabase } from "@/lib/supabase";
+import { allRows } from "@/services/shared";
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
@@ -10,21 +11,6 @@ function distanceMiles(lat1: number, lon1: number, lat2: number, lon2: number) {
     Math.sin(rad(lat2 - lat1) / 2) ** 2 +
     Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
   return 3959 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-const PAGE = 1000;
-
-// the api caps a response at 1000 rows, so read in pages
-async function allRows<T, E>(query: {
-  range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: E }>;
-}) {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await query.range(from, from + PAGE - 1);
-    if (error) return { data: rows, error };
-    rows.push(...(data ?? []));
-    if ((data?.length ?? 0) < PAGE) return { data: rows, error: null };
-  }
 }
 
 type ResourceQuery = {

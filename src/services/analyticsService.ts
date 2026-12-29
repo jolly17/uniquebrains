@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { allRows } from "@/services/shared";
 
 type Point = { date: string; value: number };
 
@@ -46,12 +47,16 @@ async function timeline(
   select = "id, created_at",
   activeOnly = false,
 ) {
-  let query = supabase.from(table).select(select).order("created_at", { ascending: true });
+  let query = supabase
+    .from(table)
+    .select(select)
+    .order("created_at", { ascending: true })
+    .order("id");
   if (activeOnly) query = query.eq("status", "active");
   const start = getStartDate(range);
   if (start) query = query.gte("created_at", start.toISOString());
 
-  const { data, error } = await query;
+  const { data, error } = await allRows(query);
   if (error) {
     console.error(`Error fetching ${what}:`, error);
     throw new Error(`Failed to fetch ${what}: ${error.message}`);
