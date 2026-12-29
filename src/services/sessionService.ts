@@ -7,6 +7,7 @@ import {
   requireOwnCourse,
   WITH_LINK,
 } from "@/services/shared";
+import { parseDay, zonedTime } from "@/utils/timezoneUtils";
 
 export async function getCourseSessions(courseId: string, userId: string) {
   if (!courseId || !userId) throw new Error("Course ID and user ID are required");
@@ -90,6 +91,7 @@ type CourseSchedule = {
   end_date?: string | null;
   has_end_date?: boolean | null;
   meeting_link?: string | null;
+  timezone?: string | null;
 };
 
 // sessions from the course schedule, open ended courses get the first 5
@@ -99,15 +101,13 @@ export async function createScheduledSessions(
   instructorId: string,
 ) {
   const [h, m] = (c.session_time ?? "").split(":");
-  const end = c.has_end_date && c.end_date ? new Date(c.end_date) : null;
+  const end = c.has_end_date && c.end_date ? parseDay(c.end_date) : null;
   const max = end ? 1000 : 5;
   const dates: Date[] = [];
-  const day = new Date(c.start_date ?? "");
+  const day = parseDay(c.start_date ?? "");
   for (let scanned = 0; dates.length < max && scanned < 730 && (!end || day <= end); scanned++) {
     if (c.selected_days?.includes(DAY_NAMES[day.getDay()])) {
-      const at = new Date(day);
-      at.setHours(parseInt(h), parseInt(m), 0, 0);
-      dates.push(at);
+      dates.push(zonedTime(day, parseInt(h), parseInt(m), c.timezone));
     }
     day.setDate(day.getDate() + 1);
   }

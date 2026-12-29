@@ -69,6 +69,8 @@ export default function ReviewModal({ isOpen, onClose, resourceId, resourceName 
   const error =
     review.error && (review.error.message || "Failed to submit review. Please try again.");
 
+  const name = profile ? authorName(false, profile) : reviewerName.trim();
+
   if (!isOpen) return null;
 
   if (!user) {
@@ -97,11 +99,7 @@ export default function ReviewModal({ isOpen, onClose, resourceId, resourceName 
       {
         resource_id: resourceId,
         user_id: user.id,
-        reviewer_name: values.isAnonymous
-          ? "Anonymous"
-          : profile
-            ? authorName(false, profile)
-            : reviewerName.trim(),
+        reviewer_name: values.isAnonymous ? "Anonymous" : name,
         rating: values.rating,
         review_text: values.reviewText.trim(),
       },
@@ -217,7 +215,7 @@ export default function ReviewModal({ isOpen, onClose, resourceId, resourceName 
             <Button
               type="submit"
               isLoading={submitting}
-              disabled={(!isAnonymous && !reviewerName.trim()) || !reviewText.trim()}
+              disabled={(!isAnonymous && !name) || !reviewText.trim()}
             >
               {submitting ? "Submitting..." : "Submit review"}
             </Button>

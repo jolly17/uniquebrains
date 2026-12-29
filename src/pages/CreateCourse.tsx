@@ -91,6 +91,7 @@ export default function CreateCourse() {
       // random room so nobody can guess it
       meetingLink: `https://meet.jit.si/UB-${crypto.randomUUID()}`,
       endDate: values.endDate || null,
+      hasEndDate: !!values.endDate,
     };
     create.mutate(
       { input, user },

@@ -166,7 +166,7 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/auth/reset-password" element={<ResetPassword />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/onboarding" element={guard(<Onboarding />)} />
           <Route path="/role-selection" element={<Navigate to="/" replace />} />
 
           <Route element={<Layout />}>
@@ -208,7 +208,7 @@ export default function App() {
             <Route path="verification" element={<Verification />} />
             <Route path="unsubscribe" element={<Unsubscribe />} />
             <Route path="neurodiversity" element={to("/content")} />
-            <Route path="community/create-topic" element={<CreateTopic />} />
+            <Route path="community/create-topic" element={guard(<CreateTopic />)} />
             <Route path="community/:slug/ask" element={<AskQuestion />} />
 
             <Route

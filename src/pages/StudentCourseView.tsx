@@ -14,7 +14,7 @@ import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
-import { convertToLocalTime, formatTimeWithTimezone } from "@/utils/timezoneUtils";
+import { convertToLocalTime, formatTimeWithTimezone, parseDay } from "@/utils/timezoneUtils";
 
 type Course = {
   title: string;
@@ -149,13 +149,13 @@ export default function StudentCourseView() {
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-4">
                       <span className={LABEL}>Start date:</span>
                       <span className="font-semibold">
-                        {new Date(course.start_date).toLocaleDateString("en-US")}
+                        {parseDay(course.start_date).toLocaleDateString("en-US")}
                       </span>
                       {course.has_end_date && course.end_date && (
                         <>
                           <span className={`${LABEL} sm:ml-6`}>End date:</span>
                           <span className="font-semibold">
-                            {new Date(course.end_date).toLocaleDateString("en-US")}
+                            {parseDay(course.end_date).toLocaleDateString("en-US")}
                           </span>
                         </>
                       )}
