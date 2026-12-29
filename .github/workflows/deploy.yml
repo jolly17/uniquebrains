@@ -62,6 +62,15 @@ jobs:
         with:
           path: './docs'
 
+      # second copy while we move hosts, must not block the GitHub Pages deploy
+      - name: Deploy to Cloudflare Pages
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy docs --project-name=uniquebrains --branch=main
+
   deploy:
     environment:
       name: github-pages
