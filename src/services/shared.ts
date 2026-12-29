@@ -116,3 +116,7 @@ export async function callFunction(name: string, body: unknown) {
   if (!res.ok) throw new Error(`Email function error: ${JSON.stringify(await res.json())}`);
   return res.json().catch(() => null);
 }
+
+// some people typed "none" into the other box
+export const realExpertise = (list?: string[] | null) =>
+  (list ?? []).filter((e) => e.trim().toLowerCase() !== "none");

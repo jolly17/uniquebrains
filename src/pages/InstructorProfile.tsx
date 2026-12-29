@@ -10,6 +10,7 @@ import {
   useReplyToCourseReview,
 } from "@/apis/professional";
 import { useInstructorProfile } from "@/apis/teaching";
+import { realExpertise } from "@/services/shared";
 import { authorName } from "@/components/community/format";
 import { hasPublicProfile } from "@/apis/publicProfile";
 import { type CourseSummary } from "@/components/CourseCard";
@@ -161,6 +162,7 @@ function InstructorProfileContent() {
   }
 
   const { instructor, reviews } = data;
+  const expertise = realExpertise(instructor.expertise);
   const courses: CourseSummary[] = data.courses;
   const first = instructor.first_name ?? "";
   const last = instructor.last_name ?? "";
@@ -182,7 +184,7 @@ function InstructorProfileContent() {
     <PageContainer>
       <SEO
         title={`${name}, Professional | UniqueBrains`}
-        description={`Courses and care listings by ${name} on UniqueBrains${instructor.expertise?.length ? `, covering ${instructor.expertise.join(", ")}` : ""}.`}
+        description={`Courses and care listings by ${name} on UniqueBrains${expertise.length ? `, covering ${expertise.join(", ")}` : ""}.`}
       />
       {isOwnProfile && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-edge bg-muted p-4">
@@ -225,9 +227,9 @@ function InstructorProfileContent() {
                   Professional
                 </Badge>
               )}
-              {!!instructor.expertise?.length && (
+              {!!expertise.length && (
                 <span className="flex items-center gap-2 opacity-95">
-                  🎯 {instructor.expertise.join(", ")}
+                  🎯 {expertise.join(", ")}
                 </span>
               )}
             </div>

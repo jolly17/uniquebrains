@@ -11,7 +11,7 @@ export default function FeedbackButton() {
       asChild
       data-slot="feedback"
       variant="outline"
-      className="fixed right-8 bottom-8 z-40 rounded-full bg-background shadow-lg max-md:static max-md:mx-4 max-md:mb-6 max-md:w-fit max-md:shadow-none"
+      className="fixed right-8 bottom-8 z-40 rounded-full bg-background shadow-lg max-lg:static max-lg:mx-4 max-lg:mb-6 max-lg:w-fit max-lg:shadow-none"
     >
       <a
         href={FORM_URL}
