@@ -431,12 +431,12 @@ function InstructorProfileContent() {
                     <StarRating rating={r.rating} />
                   </div>
                   <p className="m-0 leading-[1.6] text-muted-foreground">{r.comment}</p>
-                  {r.instructor_reply ? (
+                  {r.reply ? (
                     <div className="mt-3 rounded-xl border border-border bg-muted p-3 text-sm">
                       <p className="mb-1 font-semibold text-foreground">
                         Reply from {instructor.first_name}
                       </p>
-                      <p className="text-muted-foreground">{r.instructor_reply}</p>
+                      <p className="text-muted-foreground">{r.reply}</p>
                     </div>
                   ) : isOwnProfile ? (
                     replyingTo === r.id ? (
