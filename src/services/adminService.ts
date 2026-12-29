@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { callFunction } from "@/services/shared";
+import { allRows, callFunction, profilesById } from "@/services/shared";
 
 type Row = Record<string, unknown>;
 type NameParts = { first_name: string; last_name: string } | null | undefined;
@@ -8,21 +8,24 @@ const nameOf = (p: NameParts, fallback = "Unknown") =>
 const now = () => new Date().toISOString();
 
 async function list(table: string, select: string, what: string, filter?: [string, string]) {
-  // private columns only come through the rpc
-  let query =
+  // private columns only come through the rpc. select is a plain string, so no row types
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let query: any =
     table === "profiles"
       ? supabase.rpc("profile_details").select(select)
       : supabase.from(table).select(select);
   if (filter) query = query.eq(...filter);
-  const { data, error } = await query.order(table === "sessions" ? "session_date" : "created_at", {
-    ascending: false,
-  });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await allRows<any, { message: string }>(
+    query
+      .order(table === "sessions" ? "session_date" : "created_at", { ascending: false })
+      .order("id"),
+  );
   if (error) {
     console.error(`Error fetching ${what}:`, error);
     throw new Error(`Failed to fetch ${what}: ${error.message}`);
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data || []) as any[];
+  return data;
 }
 
 async function patch(table: string, id: string, updates: Row, what: string) {
@@ -37,13 +40,6 @@ async function patch(table: string, id: string, updates: Row, what: string) {
     throw new Error(`Failed to update ${what}: ${error.message}`);
   }
   return data;
-}
-
-async function profilesById(ids: string[]) {
-  const { data, error } = await supabase.rpc("profile_details", { ids: [...new Set(ids)] });
-  if (error) throw new Error(`Failed to fetch profiles: ${error.message}`);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return new Map((data as any[]).map((p) => [p.id, p]));
 }
 
 export async function fetchAllCourses() {
@@ -70,9 +66,9 @@ export async function fetchAllCourses() {
 }
 
 export async function fetchAllInstructors() {
-  const { data: courses, error: coursesError } = await supabase
-    .from("courses")
-    .select("instructor_id, id, is_published");
+  const { data: courses, error: coursesError } = await allRows(
+    supabase.from("courses").select("instructor_id, id, is_published").order("id"),
+  );
   if (coursesError) {
     console.error("Error fetching instructors:", coursesError);
     throw new Error(`Failed to fetch instructors: ${coursesError.message}`);
@@ -85,13 +81,16 @@ export async function fetchAllInstructors() {
   const instructorCourses = (courses ?? []).filter((c) => instructorIds.includes(c.instructor_id));
   const [profiles, enrollmentsRes] = await Promise.all([
     profilesById(instructorIds),
-    supabase
-      .from("enrollments")
-      .select("course_id, student_id")
-      .in(
-        "course_id",
-        instructorCourses.map((c) => c.id),
-      ),
+    allRows(
+      supabase
+        .from("enrollments")
+        .select("course_id, student_id")
+        .in(
+          "course_id",
+          instructorCourses.map((c) => c.id),
+        )
+        .order("id"),
+    ),
   ]);
   if (enrollmentsRes.error) console.error("Error fetching enrollments:", enrollmentsRes.error);
   const enrollments = enrollmentsRes.data ?? [];
@@ -113,12 +112,15 @@ export async function fetchAllInstructors() {
 
 export async function fetchAllStudents() {
   const [profilesRes, publishedRes] = await Promise.all([
-    supabase
-      .rpc("profile_details")
-      .select("*, enrollments(count)")
-      .neq("role", "admin")
-      .order("created_at", { ascending: false }),
-    supabase.from("courses").select("instructor_id").eq("is_published", true),
+    allRows(
+      supabase
+        .rpc("profile_details")
+        .select("*, enrollments(count)")
+        .neq("role", "admin")
+        .order("created_at", { ascending: false })
+        .order("id"),
+    ),
+    allRows(supabase.from("courses").select("instructor_id").eq("is_published", true).order("id")),
   ]);
   if (profilesRes.error) {
     console.error("Error fetching students:", profilesRes.error);
@@ -172,19 +174,10 @@ export async function deleteCourse(courseId: string) {
   return true;
 }
 
-export async function suspendInstructor(instructorId: string) {
-  const { error: coursesError } = await supabase
-    .from("courses")
-    .update({ is_published: false, status: "suspended" })
-    .eq("instructor_id", instructorId);
-  if (coursesError) throw new Error(`Failed to unpublish courses: ${coursesError.message}`);
-
-  const { error } = await supabase
-    .from("profiles")
-    .update({ is_suspended: true, updated_at: now() })
-    .eq("id", instructorId);
-  if (error) throw new Error(`Failed to suspend instructor: ${error.message}`);
-  return true;
+// their courses stay as they are, the database hides them while this is on
+export async function setSuspended({ id, suspended }: { id: string; suspended: boolean }) {
+  const { error } = await supabase.rpc("set_suspended", { p_user: id, p_suspended: suspended });
+  if (error) throw new Error(`Failed to update suspension: ${error.message}`);
 }
 
 export async function deleteSession(sessionId: string) {

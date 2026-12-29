@@ -16,6 +16,41 @@ export function meetingLink(course: { meeting_link?: unknown; course_links?: unk
   return (course.meeting_link as string | null) || hidden?.meeting_link || null;
 }
 
+const PAGE = 1000;
+
+// the api caps a response at 1000 rows, so read in pages
+export async function allRows<T, E>(query: {
+  range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: E }>;
+}) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await query.range(from, from + PAGE - 1);
+    if (error) return { data: rows, error };
+    rows.push(...(data ?? []));
+    if ((data?.length ?? 0) < PAGE) return { data: rows, error: null };
+  }
+}
+
+// private profile columns only come through this rpc, which lets admins read anyone
+export async function profilesById(ids: string[]) {
+  const { data, error } = await allRows(
+    supabase.rpc("profile_details", { ids: [...new Set(ids)] }).order("id"),
+  );
+  if (error) throw new Error(`Failed to fetch profiles: ${error.message}`);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return new Map((data as any[]).map((p) => [p.id, p]));
+}
+
+// profiles.email isn't granted, so admin lists add it after the query
+export async function withEmails<T>(rows: T[], idKey: string, embed: string) {
+  const list = rows as Record<string, unknown>[];
+  const profiles = await profilesById(list.map((r) => r[idKey] as string));
+  return list.map((r) => ({
+    ...r,
+    [embed]: r[embed] && { ...(r[embed] as object), email: profiles.get(r[idKey])?.email ?? "" },
+  })) as T[];
+}
+
 // instructor of the course, or a directly enrolled student
 export async function checkCourseAccess(courseId: string, userId: string) {
   try {

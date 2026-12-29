@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { withEmails } from "@/services/shared";
 import type {
   CardValues,
   ClaimValues,
@@ -70,11 +71,11 @@ export async function getClaims() {
   const { data, error } = await supabase
     .from("care_claims")
     .select(
-      "*, profiles:user_id (first_name, last_name, email), care_resources:resource_id (id, name, milestone)",
+      "*, profiles:user_id (first_name, last_name), care_resources:resource_id (id, name, milestone)",
     )
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []) as Claim[];
+  return (await withEmails(data ?? [], "user_id", "profiles")) as Claim[];
 }
 
 // proof files are private, admins open them through a short link
@@ -88,18 +89,6 @@ export async function getProofLink(proof: string) {
 // the functions hand back the proof path, the file goes once the claim is reviewed
 async function dropProof(path: string | null) {
   if (path && !/^https?:\/\//i.test(path)) await supabase.storage.from(BUCKET).remove([path]);
-}
-
-export async function approveClaim(id: string) {
-  const { data, error } = await supabase.rpc("approve_claim", { claim: id });
-  if (error) throw error;
-  await dropProof(data);
-}
-
-export async function rejectClaim(id: string, why: string) {
-  const { data, error } = await supabase.rpc("reject_claim", { claim: id, why });
-  if (error) throw error;
-  await dropProof(data);
 }
 
 export async function revokeClaim(id: string, why: string) {
@@ -200,11 +189,11 @@ export async function getDisputes() {
   const { data, error } = await supabase
     .from("care_claim_disputes")
     .select(
-      "*, profiles:user_id (first_name, last_name, email), care_resources:resource_id (id, name, milestone)",
+      "*, profiles:user_id (first_name, last_name), care_resources:resource_id (id, name, milestone)",
     )
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []) as Dispute[];
+  return (await withEmails(data ?? [], "user_id", "profiles")) as Dispute[];
 }
 
 export async function resolveDispute(input: string | { id: string; resolution?: string }) {
@@ -534,12 +523,13 @@ export async function getAdminRequests() {
   const { data, error } = await supabase
     .from("care_claims")
     .select(
-      "id, user_id, resource_id, type, work_email, status, reason, reviewed_at, created_at, profiles:user_id (first_name, last_name, email), care_resources:resource_id (id, name, milestone)",
+      "id, user_id, resource_id, type, work_email, status, reason, reviewed_at, created_at, profiles:user_id (first_name, last_name), care_resources:resource_id (id, name, milestone)",
     )
     .in("status", ["pending", "awaiting_email", "awaiting_owner", "approved", "rejected"])
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return ((data ?? []) as unknown as CareClaimRequestRow[]).map(toCareRequest);
+  const rows = await withEmails(data ?? [], "user_id", "profiles");
+  return (rows as unknown as CareClaimRequestRow[]).map(toCareRequest);
 }
 
 export async function approveRequest(id: string) {
@@ -749,8 +739,8 @@ export type AdminCredential = Credential & {
 export async function getAdminCredentials() {
   const { data, error } = await supabase
     .from("professional_credentials")
-    .select("*, profiles:user_id (first_name, last_name, email)")
+    .select("*, profiles:user_id (first_name, last_name)")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []) as AdminCredential[];
+  return (await withEmails(data ?? [], "user_id", "profiles")) as AdminCredential[];
 }
