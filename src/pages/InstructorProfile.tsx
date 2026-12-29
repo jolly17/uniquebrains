@@ -10,6 +10,7 @@ import {
   useReplyToCourseReview,
 } from "@/apis/professional";
 import { useInstructorProfile } from "@/apis/teaching";
+import { authorName } from "@/components/community/format";
 import { hasPublicProfile } from "@/apis/publicProfile";
 import { type CourseSummary } from "@/components/CourseCard";
 import CourseCarousel from "@/components/CourseCarousel";
@@ -22,13 +23,7 @@ import VerifiedBadge, { ADVICE_DISCLAIMER, VerificationLink } from "@/components
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
@@ -199,7 +194,10 @@ function InstructorProfileContent() {
           </div>
         </div>
       )}
-      <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] md:p-10">
+      <Card
+        variant="panel"
+        className="mb-12 bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] md:p-10"
+      >
         <div className="flex items-center gap-8 max-lg:flex-col max-lg:text-center">
           <div className="size-32 shrink-0 overflow-hidden rounded-full border-4 border-primary-foreground/30 md:size-36">
             {photo ? (
@@ -366,7 +364,6 @@ function InstructorProfileContent() {
         </Card>
       )}
 
-
       {(courses.length > 0 || reviews.length > 0) && (
         <Card variant="panel" className="p-6 md:p-8">
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -403,10 +400,7 @@ function InstructorProfileContent() {
                   <div className="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
                     <div className="min-w-0">
                       <div className="mb-1 flex flex-wrap items-center gap-2 text-base font-semibold text-foreground">
-                        <span>
-                          {`${r.profiles?.first_name ?? ""} ${r.profiles?.last_name ?? ""}`.trim() ||
-                            "Deleted member"}
-                        </span>
+                        <span>{authorName(false, r.profiles)}</span>
                         <Badge variant="secondary" className="text-xs font-normal">
                           Enrolled student
                         </Badge>
@@ -440,10 +434,7 @@ function InstructorProfileContent() {
                     </div>
                   ) : isOwnProfile ? (
                     replyingTo === r.id ? (
-                      <CourseReviewReplyForm
-                        reviewId={r.id}
-                        onDone={() => setReplyingTo(null)}
-                      />
+                      <CourseReviewReplyForm reviewId={r.id} onDone={() => setReplyingTo(null)} />
                     ) : (
                       <Button
                         type="button"

@@ -8,6 +8,37 @@ export function isValidUrl(url: string) {
   }
 }
 
+// the only name columns anyone can read, filled in for teachers, professionals and public members
+export const SHOWN_NAME =
+  "first_name:shown_first_name, last_name:shown_last_name, avatar_url:shown_avatar_url";
+
+// real names you're allowed to see (students, classmates). admins pass profile_details
+export async function namesById(ids: (string | null | undefined)[], rpc = "member_names") {
+  const wanted = [...new Set(ids.filter(Boolean))];
+  if (!wanted.length) return new Map();
+  const { data, error } = await allRows(supabase.rpc(rpc, { ids: wanted }).order("id"));
+  if (error) throw new Error(`Failed to fetch names: ${error.message}`);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return new Map((data as any[]).map((p) => [p.id as string, p]));
+}
+
+// puts row[as] = person named by row[idKey], keeping whatever the query embedded there
+export async function withNames<T extends object>(
+  rows: T[],
+  idKey: string,
+  as = "profiles",
+  rpc?: string,
+) {
+  const id = (row: T) => (row as Record<string, unknown>)[idKey] as string | null;
+  const people = await namesById(rows.map(id), rpc);
+  return rows.map((row) => {
+    const embedded = (row as Record<string, unknown>)[as] as object | null | undefined;
+    const person = people.get(id(row));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { ...row, [as]: person ? { ...embedded, ...person } : (embedded ?? null) } as any;
+  });
+}
+
 // paid courses keep the link here, only the teacher and students get it back
 export const WITH_LINK = "course_links(meeting_link)";
 
@@ -29,26 +60,6 @@ export async function allRows<T, E>(query: {
     rows.push(...(data ?? []));
     if ((data?.length ?? 0) < PAGE) return { data: rows, error: null };
   }
-}
-
-// private profile columns only come through this rpc, which lets admins read anyone
-export async function profilesById(ids: string[]) {
-  const { data, error } = await allRows(
-    supabase.rpc("profile_details", { ids: [...new Set(ids)] }).order("id"),
-  );
-  if (error) throw new Error(`Failed to fetch profiles: ${error.message}`);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return new Map((data as any[]).map((p) => [p.id, p]));
-}
-
-// profiles.email isn't granted, so admin lists add it after the query
-export async function withEmails<T>(rows: T[], idKey: string, embed: string) {
-  const list = rows as Record<string, unknown>[];
-  const profiles = await profilesById(list.map((r) => r[idKey] as string));
-  return list.map((r) => ({
-    ...r,
-    [embed]: r[embed] && { ...(r[embed] as object), email: profiles.get(r[idKey])?.email ?? "" },
-  })) as T[];
 }
 
 // instructor of the course, or a directly enrolled student
