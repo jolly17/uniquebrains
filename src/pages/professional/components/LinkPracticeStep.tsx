@@ -60,9 +60,6 @@ export function LinkPracticeStep({
   const practiceName = selectedResource?.name ?? newPractice?.name ?? "your practice";
   const trimmedEmail = workEmail.trim();
   const freeEmail = trimmedEmail.length > 0 && isFreeEmail(trimmedEmail);
-  const canSendDomainLink = Boolean(
-    selectedResource?.id && trimmedEmail && !freeEmail && workEmailSchema.safeParse({ email: trimmedEmail }).success,
-  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,12 +82,13 @@ export function LinkPracticeStep({
       .filter(Boolean)
       .join(" | ");
 
+    let createdRequest: Awaited<ReturnType<typeof submitRequest.mutateAsync>>;
     try {
-      await submitRequest.mutateAsync({
+      createdRequest = await submitRequest.mutateAsync({
         userId,
         resourceId: selectedResource?.id ?? null,
         kind: mode,
-        practice: mode === "create" ? newPractice ?? undefined : undefined,
+        practice: mode === "create" ? (newPractice ?? undefined) : undefined,
         message: fullMessage || undefined,
       });
     } catch {
@@ -98,12 +96,10 @@ export function LinkPracticeStep({
     }
 
     let emailSent = false;
-    if (canSendDomainLink && selectedResource?.id) {
+    // the database decides who needs a confirmation link
+    if (createdRequest.status === "awaiting_email") {
       try {
-        await sendWorkEmail.mutateAsync({
-          resourceId: selectedResource.id,
-          email: trimmedEmail,
-        });
+        await sendWorkEmail.mutateAsync({ requestId: createdRequest.id });
         emailSent = true;
       } catch {
         // Request is already saved for manual admin review if email delivery fails
@@ -175,9 +171,8 @@ export function LinkPracticeStep({
           <Alert className="border-border bg-muted/40">
             <MailCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <p className="text-sm">
-              {selectedResource?.id
-                ? "Using an email on your practice domain sends a 24-hour confirmation link for faster verification."
-                : "If you use a practice domain email, we can match it against your website during review. No domain email? An admin will verify manually."}
+              Using an email on your practice domain sends a 24-hour confirmation link for faster
+              verification.
             </p>
           </Alert>
         )}

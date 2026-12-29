@@ -106,12 +106,21 @@ export async function getResourceById(resourceId: string) {
 export async function getResourceReviews(resourceId: string) {
   const { data, error } = await supabase
     .from("care_reviews")
-    .select("*")
+    // user_id isn't readable, so no "*"
+    .select("id, reviewer_name, rating, review_text, reply, reply_at, created_at")
     .eq("resource_id", resourceId)
     .eq("is_approved", true)
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data ?? [];
+}
+
+export async function hasReviewed(resourceId: string) {
+  const { count, error } = await supabase
+    .rpc("my_care_reviews", {}, { count: "exact", head: true })
+    .eq("resource_id", resourceId);
+  if (error) throw error;
+  return !!count;
 }
 
 type NewReview = {

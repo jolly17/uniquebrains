@@ -7,6 +7,7 @@ import {
   createResourceReview,
   getResourceById,
   getResourceReviews,
+  hasReviewed,
   getResourcesByMilestoneAndLocation,
   getResourcesInBounds,
   updateResourceAddress,
@@ -52,6 +53,13 @@ export const useCareReviews = (resourceId: string) =>
     queryKey: ["care", "reviews", resourceId],
     queryFn: () => getResourceReviews(resourceId),
     enabled: !!resourceId,
+  });
+
+export const useHasReviewed = (resourceId: string, userId?: string) =>
+  useQuery({
+    queryKey: ["care", "reviews", resourceId, "mine", userId],
+    queryFn: () => hasReviewed(resourceId),
+    enabled: !!resourceId && !!userId,
   });
 
 // errors show inline on the page
