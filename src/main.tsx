@@ -16,6 +16,14 @@ import { ThemeProvider } from "./components/theme-provider";
 import { queryClient } from "./configs/query-client";
 import { initAnalytics } from "./utils/analytics";
 
+// a deploy removes the old page files, so a tab left open has to reload once
+window.addEventListener("vite:preloadError", (e) => {
+  if (Date.now() - Number(sessionStorage.getItem("reloadedAt")) < 10_000) return;
+  e.preventDefault();
+  sessionStorage.setItem("reloadedAt", String(Date.now()));
+  window.location.reload();
+});
+
 // the prerender build runs this in headless Chrome, so no reports, analytics or banner there
 const snapshotting = navigator.userAgent.includes("ReactSnap");
 if (!snapshotting) {
