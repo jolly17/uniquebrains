@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { callbackUrl } from "@/lib/auth";
+import { clearRecovery } from "@/lib/passwordRecovery";
 import { supabase } from "@/lib/supabase";
 import { cn } from "cn";
 import { trackEvent } from "@/utils/analytics";
@@ -23,6 +24,7 @@ export function OAuthButton({
   const signIn = async () => {
     if (window.location.pathname === "/register") trackEvent("sign_up_start", { method: "google" });
     // the callback reads this to tell a google sign in from an email confirm link
+    clearRecovery();
     sessionStorage.setItem("oauthPending", "true");
     try {
       const { error } = await supabase.auth.signInWithOAuth({

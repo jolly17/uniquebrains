@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { Card } from "@/components/ui/card";
 import { safeNext } from "@/lib/auth";
+import { clearRecovery, isRecoveryPending } from "@/lib/passwordRecovery";
 import { randomBrainAvatar } from "@/lib/brainAvatar";
 import { generateCommunityHandle } from "@/lib/communityHandle";
 import { supabase } from "@/lib/supabase";
@@ -68,11 +69,9 @@ export function AuthCallback() {
 
     const run = async () => {
       try {
-        const recovery =
-          searchParams.get("type") === "recovery" ||
-          localStorage.getItem("password_recovery_pending") === "true";
+        const recovery = searchParams.get("type") === "recovery" || isRecoveryPending();
         if (recovery) {
-          localStorage.removeItem("password_recovery_pending");
+          clearRecovery();
           try {
             await waitForSession();
             navigate("/auth/reset-password", { replace: true });
