@@ -25,7 +25,6 @@ export type Resource = {
 
 export type Review = {
   id: string;
-  user_id: string;
   reviewer_name: string;
   rating: number;
   review_text: string;

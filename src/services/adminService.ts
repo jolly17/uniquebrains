@@ -34,7 +34,7 @@ async function patch(table: string, id: string, updates: Row, what: string) {
     .from(table)
     .update({ ...updates, updated_at: now() })
     .eq("id", id)
-    .select(table === "profiles" ? "id" : "*")
+    .select()
     .single();
   if (error) {
     console.error(`Error updating ${what}:`, error);
@@ -142,10 +142,24 @@ export async function fetchAllSessions() {
 }
 
 export const updateCourse = (id: string, updates: Row) => patch("courses", id, updates, "course");
-export const updateInstructor = (id: string, updates: Row) =>
-  patch("profiles", id, updates, "instructor");
-export const updateStudent = (id: string, updates: Row) =>
-  patch("profiles", id, updates, "student");
+export type ProfileEdit = {
+  first_name: string;
+  last_name: string;
+  bio?: string | null;
+  expertise?: string[] | null;
+};
+
+// rls only lets people edit their own profile, admins go through this
+export async function updateProfile(id: string, edit: ProfileEdit) {
+  const { error } = await supabase.rpc("admin_update_profile", {
+    p_user: id,
+    p_first_name: edit.first_name,
+    p_last_name: edit.last_name,
+    p_bio: edit.bio ?? null,
+    p_expertise: edit.expertise ?? null,
+  });
+  if (error) throw new Error(`Failed to update profile: ${error.message}`);
+}
 export const updateSession = (id: string, updates: Row) =>
   patch("sessions", id, updates, "session");
 export const updateEnrollmentStatus = (id: string, status: string) =>

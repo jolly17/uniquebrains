@@ -17,9 +17,9 @@ import {
   updateCourse,
   updateCourseOrder,
   updateEnrollmentStatus,
-  updateInstructor,
   updateSession,
-  updateStudent,
+  updateProfile,
+  type ProfileEdit,
 } from "@/services/adminService";
 import { deleteTopic, fetchAdminTopics, updateTopic } from "@/services/adminTopicService";
 import {
@@ -117,15 +117,14 @@ export const useReorderCourses = () => useAdminWrite(updateCourseOrder, "courses
 
 export const useAdminInstructors = () => useAdminRead("instructors", fetchAllInstructors);
 
-export const useUpdateInstructor = () =>
-  useAdminWrite(({ id, updates }: Update) => updateInstructor(id, updates));
+export const useUpdateProfile = () =>
+  useAdminWrite(({ id, updates }: { id: string; updates: ProfileEdit }) =>
+    updateProfile(id, updates),
+  );
 
 export const useSetSuspended = () => useAdminWrite(setSuspended, "courses");
 
 export const useAdminStudents = () => useAdminRead("students", fetchAllStudents);
-
-export const useUpdateStudent = () =>
-  useAdminWrite(({ id, updates }: Update) => updateStudent(id, updates));
 
 export const useAdminSessions = () => useAdminRead("sessions", fetchAllSessions);
 

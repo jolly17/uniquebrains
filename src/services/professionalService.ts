@@ -344,13 +344,8 @@ function toCareRequest(row: CareClaimRequestRow): CareRequest {
   };
 }
 
-function extractWorkEmail(input: {
-  workEmail?: string;
-  practice?: CreatePracticeValues;
-  message?: string;
-}): string | null {
+function extractWorkEmail(input: { workEmail?: string; message?: string }): string | null {
   if (input.workEmail?.trim()) return input.workEmail.trim();
-  if (input.practice?.email?.trim()) return input.practice.email.trim();
   const match = input.message?.match(/Work email:\s*([^\s|]+)/i);
   return match?.[1]?.trim() || null;
 }
@@ -429,24 +424,7 @@ export async function submitRequest(input: {
   return toCareRequest(data as unknown as CareClaimRequestRow);
 }
 
-export async function sendWorkEmailConfirmation(
-  input: { requestId: string } | { resourceId: string; email: string },
-) {
-  let requestId = "requestId" in input ? input.requestId : "";
-  if (!requestId && "resourceId" in input) {
-    const { data: claim, error: lookupError } = await supabase
-      .from("care_claims")
-      .select("id")
-      .eq("resource_id", input.resourceId)
-      .eq("status", "awaiting_email")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (lookupError) throw lookupError;
-    if (!claim) throw new Error("No pending email confirmation found for this listing.");
-    requestId = claim.id;
-  }
-
+export async function sendWorkEmailConfirmation({ requestId }: { requestId: string }) {
   const { data, error } = await supabase.functions.invoke("send-work-email-confirmation", {
     body: { requestId },
   });

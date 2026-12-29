@@ -4,7 +4,7 @@ import {
   useAdminBanner,
   useAdminInstructors,
   useSetSuspended,
-  useUpdateInstructor,
+  useUpdateProfile,
 } from "@/apis/admin";
 import { ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -17,7 +17,7 @@ import type { Instructor } from "./types";
 
 export default function AdminInstructors() {
   const { data, isPending, error: loadError } = useAdminInstructors();
-  const update = useUpdateInstructor();
+  const update = useUpdateProfile();
   const suspend = useSetSuspended();
   const { error, success, setError, flash, dismiss } = useAdminBanner(
     loadError,
@@ -36,7 +36,14 @@ export default function AdminInstructors() {
           first_name: form.first_name,
           last_name: form.last_name,
           bio: form.bio,
-          expertise: form.expertise,
+          // a string once typed in, the column is a list
+          expertise:
+            typeof form.expertise === "string"
+              ? form.expertise
+                  .split(",")
+                  .map((s: string) => s.trim())
+                  .filter(Boolean)
+              : form.expertise,
         },
       });
       setEditing(null);
