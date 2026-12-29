@@ -103,19 +103,17 @@ async function fetchInstructors() {
 }
 
 const CARE_PAGE_SIZE = 1000
-const MAX_CARE_RESOURCES = 5000
 
 async function fetchCareResources() {
   const rows = []
-  for (let from = 0; from < MAX_CARE_RESOURCES; from += CARE_PAGE_SIZE) {
-    const to = Math.min(from + CARE_PAGE_SIZE, MAX_CARE_RESOURCES) - 1
+  for (let from = 0; ; from += CARE_PAGE_SIZE) {
     const { data, error } = await supabase
       .from('care_resources')
       .select('id, milestone, updated_at')
       .eq('status', 'published')
       .order('updated_at', { ascending: false })
       .order('id', { ascending: true })
-      .range(from, to)
+      .range(from, from + CARE_PAGE_SIZE - 1)
     if (error) throw error
     rows.push(...(data || []))
     if ((data?.length || 0) < CARE_PAGE_SIZE) break
