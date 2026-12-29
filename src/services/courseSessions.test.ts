@@ -18,7 +18,10 @@ vi.mock("@/lib/supabase", () => ({
     }),
   },
 }));
-vi.mock("@/services/shared", () => ({ requireOwnCourse: vi.fn() }));
+vi.mock("@/services/shared", async (original) => ({
+  ...(await original<typeof import("@/services/shared")>()),
+  requireOwnCourse: vi.fn(),
+}));
 
 const before = process.env.TZ;
 beforeAll(() => {

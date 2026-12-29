@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
-import * as Sentry from "@sentry/react";
+import { captureException } from "@/lib/sentry";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,7 +31,7 @@ export default class PageErrorBoundary extends Component<Props, { error: Error |
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(`PageErrorBoundary (${this.props.pageName}) caught an error:`, error, info);
-    Sentry.captureException(error, {
+    captureException(error, {
       tags: { errorBoundary: "page", page: this.props.pageName },
       contexts: { react: { componentStack: info.componentStack } },
     });

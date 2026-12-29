@@ -1,7 +1,6 @@
 import { handleSupabaseError } from "@/lib/errorHandler";
 import { geocodeAddress } from "@/lib/geocoding";
 import { supabase } from "@/lib/supabase";
-import { allRows } from "@/services/shared";
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
@@ -12,6 +11,34 @@ function distanceMiles(lat1: number, lon1: number, lat2: number, lon2: number) {
     Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
   return 3959 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
+
+const PAGE = 1000;
+
+// the api caps a response at 1000 rows. the first page says how many there are, the rest go in parallel
+async function allRows<T, E>(
+  query: () => {
+    range: (
+      from: number,
+      to: number,
+    ) => PromiseLike<{ data: T[] | null; error: E; count: number | null }>;
+  },
+) {
+  const page = (n: number) => query().range(n * PAGE, (n + 1) * PAGE - 1);
+  const first = await page(0);
+  const more = Math.max(0, Math.ceil((first.count ?? 0) / PAGE) - 1);
+  const results = [
+    first,
+    ...(await Promise.all(Array.from({ length: more }, (_, i) => page(i + 1)))),
+  ];
+  return {
+    data: results.flatMap((r) => r.data ?? []),
+    error: results.find((r) => r.error)?.error ?? null,
+  };
+}
+
+// only what the list and map read, select * made thousands of rows very heavy
+const LIST_COLUMNS =
+  "id, name, description, address, country, condition, tags, rating, review_count, verified, website, lat, lng, radius_m";
 
 type ResourceQuery = {
   milestone: string;
@@ -33,11 +60,15 @@ export async function getResourcesByMilestoneAndLocation({
 }: ResourceQuery) {
   if (!milestone) throw new Error("Milestone is required");
 
-  let query = supabase.from("care_resources").select("*").eq("milestone", milestone);
-  if (tags.length) query = query.contains("tags", tags);
-  if (verifiedOnly) query = query.eq("verified", true);
-
-  const { data, error } = await allRows(query.order("name", { ascending: true }).order("id"));
+  const { data, error } = await allRows(() => {
+    let query = supabase
+      .from("care_resources")
+      .select(LIST_COLUMNS, { count: "exact" })
+      .eq("milestone", milestone);
+    if (tags.length) query = query.contains("tags", tags);
+    if (verifiedOnly) query = query.eq("verified", true);
+    return query.order("name", { ascending: true }).order("id");
+  });
   if (error) {
     throw handleSupabaseError(error, {
       operation: "getResourcesByMilestoneAndLocation",
@@ -99,17 +130,18 @@ export async function createResourceReview(review: NewReview) {
 type Bounds = { north: number; south: number; east: number; west: number };
 
 export async function getResourcesInBounds(milestone: string, b: Bounds) {
-  const query = supabase
-    .from("care_resources")
-    .select("*")
-    .eq("milestone", milestone)
-    .gte("lat", b.south)
-    .lte("lat", b.north)
-    .gte("lng", b.west)
-    .lte("lng", b.east)
-    .order("name")
-    .order("id");
-  const { data, error } = await allRows(query);
+  const { data, error } = await allRows(() =>
+    supabase
+      .from("care_resources")
+      .select(LIST_COLUMNS, { count: "exact" })
+      .eq("milestone", milestone)
+      .gte("lat", b.south)
+      .lte("lat", b.north)
+      .gte("lng", b.west)
+      .lte("lng", b.east)
+      .order("name")
+      .order("id"),
+  );
   if (error) {
     throw handleSupabaseError(error, {
       operation: "getResourcesInBounds",
