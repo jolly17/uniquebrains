@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
-import * as Sentry from "@sentry/react";
+import { captureException } from "@/lib/sentry";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +17,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, St
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("ErrorBoundary caught an error:", error, info);
-    Sentry.captureException(error, {
+    captureException(error, {
       contexts: { react: { componentStack: info.componentStack } },
       tags: { errorBoundary: "global" },
     });

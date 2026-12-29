@@ -50,7 +50,7 @@ const COPY = {
     title: "Approve this claim?",
     label: "Approve",
     busy: "Approving...",
-    note: "They become the owner of the listing and get the verified professional badge. The proof file is deleted.",
+    note: "They join the listing in the role they asked for. The proof file is deleted.",
   },
   reject: {
     title: "Reject this claim?",
@@ -75,10 +75,13 @@ const COPY = {
 export default function AdminClaims() {
   const qc = useQueryClient();
   const { data: claimsData, isPending: claimsPending, error: claimsError } = useAdminClaims();
-  const { data: requestsData, isPending: requestsPending, error: requestsError } =
-    useAdminRequests();
-  const { data: credentialsData = [] } = useAdminCredentials();
-  const { data: disputesData = [] } = useAdminDisputes();
+  const {
+    data: requestsData,
+    isPending: requestsPending,
+    error: requestsError,
+  } = useAdminRequests();
+  const { data: credentialsData = [], error: credentialsError } = useAdminCredentials();
+  const { data: disputesData = [], error: disputesError } = useAdminDisputes();
 
   const approveClaim = useApproveClaim();
   const rejectClaim = useRejectClaim();
@@ -88,7 +91,7 @@ export default function AdminClaims() {
   const rejectRequest = useRejectRequest();
 
   const { error, success, setError, flash, dismiss } = useAdminBanner(
-    requestsError || claimsError,
+    requestsError || claimsError || credentialsError || disputesError,
     "Failed to load admin queue",
   );
   const [claimAction, setClaimAction] = useState<ClaimAction | null>(null);
@@ -225,7 +228,9 @@ export default function AdminClaims() {
             {
               key: "status",
               label: "Status",
-              options: ["pending", "approved", "rejected"].map((v) => ({ value: v, label: v })),
+              options: ["awaiting_email", "awaiting_owner", "pending", "approved", "rejected"].map(
+                (v) => ({ value: v, label: v.replace("_", " ") }),
+              ),
             },
           ]}
         />

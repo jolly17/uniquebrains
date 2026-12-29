@@ -44,8 +44,13 @@ const app = (
 );
 
 // prerendered pages carry their query cache, so the first render has data and does not flash a skeleton
-const saved = (window as unknown as { __RQ__?: { key: unknown[]; data: unknown }[] }).__RQ__;
-saved?.forEach((q) => queryClient.setQueryData(q.key, q.data));
+type Saved = { key: unknown[]; data: unknown; partial?: boolean };
+const saved = (window as unknown as { __RQ__?: Saved[] }).__RQ__;
+saved?.forEach((q) => {
+  // partial data is only the rows on screen. show it, then fetch the rest
+  if (q.partial && window.location.search) return;
+  queryClient.setQueryData(q.key, q.data, q.partial ? { updatedAt: 0 } : undefined);
+});
 
 // a plain render swaps the html in place. hydrating threw a text mismatch (#418) on every page
 document.querySelectorAll("script[data-seo]").forEach((el) => el.remove());

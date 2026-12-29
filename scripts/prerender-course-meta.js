@@ -332,7 +332,7 @@ async function fetchPublishedCourses() {
       .select(`
         id, title, description, category, price,
         course_type, is_self_paced, age_group,
-        profiles!instructor_id(first_name, last_name)
+        profiles!instructor_id(first_name:shown_first_name, last_name:shown_last_name)
       `)
       .eq('status', 'published')
       .eq('is_published', true)

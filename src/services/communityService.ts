@@ -1,20 +1,17 @@
-import imageCompression from "browser-image-compression";
-
 import { supabase } from "@/lib/supabase";
 import { imageSchema } from "@/schema/community";
-import { callFunction } from "@/services/shared";
+import { callFunction, SHOWN_NAME } from "@/services/shared";
 
 type Row = Record<string, unknown>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IDENTITY =
   "is_verified_professional, community_handle, avatar_key, identity_mode, public_name, public_photo_url";
-const CREATOR = "profiles:created_by (id, first_name, last_name)";
-const AUTHOR = `profiles:public_author_id (id, first_name, last_name, avatar_url, ${IDENTITY})`;
+const CREATOR = `profiles:created_by (id, ${SHOWN_NAME})`;
+const AUTHOR = `profiles:public_author_id (id, ${SHOWN_NAME}, ${IDENTITY})`;
 // spelled out because author_id is private, so select * is refused.
 // typed as "*" so supabase-js keeps the rows loose like before
-const PRO_AUTHOR =
-  `profiles:public_author_id (id, first_name, last_name, avatar_url, professional_title, ${IDENTITY})`;
+const PRO_AUTHOR = `profiles:public_author_id (id, ${SHOWN_NAME}, professional_title, ${IDENTITY})`;
 const QUESTION =
   "id, topic_id, public_author_id, title, image_url, answer_count, vote_count, view_count, is_answered, best_answer_id, created_at, updated_at, is_anonymous, is_imported" as "*";
 const ANSWER =
@@ -62,7 +59,8 @@ export async function createTopic(topic: Row & { created_by: string }) {
 // photos
 
 // small webp, redrawing also drops location data
-function compress(file: File) {
+async function compress(file: File) {
+  const { default: imageCompression } = await import("browser-image-compression");
   // safari can't write webp, so it keeps the original type
   const webp = document.createElement("canvas").toDataURL("image/webp").includes("image/webp");
   return imageCompression(file, {

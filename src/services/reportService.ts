@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { withNames } from "@/services/shared";
 import type { ReportKind, ReportValues } from "@/schema/report";
 
 export type Report = {
@@ -33,10 +34,11 @@ export async function submitReport(
 export async function getReports() {
   const { data, error } = await supabase
     .from("reports")
-    .select("*, reporter:reporter_id (first_name, last_name, email)")
+    .select("*")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []) as Report[];
+  const rows = await withNames(data ?? [], "reporter_id", "reporter", "profile_details");
+  return rows as Report[];
 }
 
 export async function setReportStatus(id: string, status: "resolved" | "dismissed") {

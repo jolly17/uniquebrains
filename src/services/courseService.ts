@@ -1,13 +1,16 @@
-import * as Sentry from "@sentry/react";
-
 import { handleSupabaseError } from "@/lib/errorHandler";
+import type { AuthorProfile } from "@/components/community/format";
+import { addBreadcrumb } from "@/lib/sentry";
 import { supabase } from "@/lib/supabase";
+import { getFullName } from "@/services/accountService";
 import {
   callFunction,
   isValidUrl,
   meetingLink,
   requireOwnCourse,
   WITH_LINK,
+  SHOWN_NAME,
+  withNames,
 } from "@/services/shared";
 import {
   convertTo24HourFormat,
@@ -20,7 +23,7 @@ import {
 type Row = Record<string, unknown>;
 type NameParts = { first_name: string; last_name: string };
 const instructorName = (p?: NameParts | null) =>
-  p ? `${p.first_name} ${p.last_name}`.trim() : "Unknown Instructor";
+  [p?.first_name, p?.last_name].filter(Boolean).join(" ") || "Unknown Instructor";
 
 async function nextSession(courseId: string, columns: string) {
   const { data, error } = await supabase
@@ -298,12 +301,12 @@ async function enrollmentCounts(ids: string[]) {
 
 // pass an instructor to get just their courses
 export async function getAllPublishedCourses(instructorId?: string) {
-  Sentry.addBreadcrumb({ category: "api", message: "Fetching published courses", level: "info" });
+  addBreadcrumb({ category: "api", message: "Fetching published courses", level: "info" });
 
   let query = supabase
     .from("courses")
     .select(
-      "*, profiles!instructor_id(id, first_name, last_name, avatar_url, is_verified_professional, professional_title), sessions(count)",
+      `*, profiles!instructor_id(id, ${SHOWN_NAME}, is_verified_professional, professional_title), sessions(count)`,
     )
     .eq("status", "published")
     .eq("is_published", true);
@@ -346,7 +349,7 @@ export type CourseReview = {
   created_at: string;
   reply?: string | null;
   reply_at?: string | null;
-  profiles: { first_name: string | null; last_name: string | null } | null;
+  profiles: AuthorProfile;
   courses: { title: string } | null;
 };
 
@@ -366,7 +369,7 @@ export async function getReviewsForCourses(courseIds: string[]) {
   const { data, error } = await supabase
     .from("reviews")
     .select(
-      "*, profiles:student_id (id, first_name, last_name, avatar_url), courses:course_id (id, title)",
+      `*, profiles:student_id (id, ${SHOWN_NAME}, community_handle, identity_mode, public_name), courses:course_id (id, title)`,
     )
     .in("course_id", courseIds)
     .eq("is_published", true)
@@ -383,7 +386,7 @@ export async function getCourseById(courseId: string) {
     data: { session },
   } = await supabase.auth.getSession();
   const hidden = session ? `, ${WITH_LINK}, course_payment(instructions)` : "";
-  const columns = `*, profiles!instructor_id(id, first_name, last_name, avatar_url, bio, expertise, is_verified_professional, professional_title), sessions(*)${hidden}`;
+  const columns = `*, profiles!instructor_id(id, ${SHOWN_NAME}, bio, expertise, is_verified_professional, professional_title), sessions(*)${hidden}`;
 
   const [{ data: course, error }, counts, ratings] = await Promise.all([
     supabase
@@ -396,6 +399,12 @@ export async function getCourseById(courseId: string) {
     ratingsFor([courseId]),
   ]);
   if (error) throw new Error(`Failed to fetch course: ${error.message}`);
+
+  // an unpublished course's teacher has no shown name, its own people can still ask
+  if (course.profiles && !course.profiles.first_name) {
+    const [named] = await withNames([course], "instructor_id");
+    course.profiles = named.profiles;
+  }
 
   return {
     ...course,
@@ -445,7 +454,6 @@ type CurrentCourse = {
   meeting_link: string;
   course_links?: unknown;
   timezone: string;
-  profiles: { full_name?: string } | null;
 };
 
 export async function updateCourse(courseId: string, updates: CourseUpdates, instructorId: string) {
@@ -457,7 +465,7 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
     courseId,
     instructorId,
     "You can only update your own courses",
-    `instructor_id, title, session_time, session_duration, start_date, end_date, selected_days, frequency, meeting_link, timezone, profiles!instructor_id(full_name), ${WITH_LINK}`,
+    `instructor_id, title, session_time, session_duration, start_date, end_date, selected_days, frequency, meeting_link, timezone, ${WITH_LINK}`,
   )) as unknown as CurrentCourse;
 
   const timeChanged = !!updates.session_time && updates.session_time !== course.session_time;
@@ -551,7 +559,7 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
     sendCourseScheduleChangeEmails({
       courseId,
       courseTitle: updates.title || course.title,
-      instructorName: course.profiles?.full_name || "Instructor",
+      instructorName: (await getFullName(instructorId).catch(() => "")) || "Instructor",
       meetingLink: updates.meeting_link || meetingLink(course) || undefined,
       timezone: updates.timezone || course.timezone || "UTC",
       oldNextSessionDate,

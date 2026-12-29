@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { SHOWN_NAME } from "@/services/shared";
 
 export const CONTENT_PAGES = {
   NEURODIVERSITY: "neurodiversity",
@@ -9,8 +10,7 @@ export const CONTENT_PAGES = {
 import type { AuthorProfile } from "@/components/community/format";
 
 type Author = NonNullable<AuthorProfile> & { id: string };
-const AUTHOR =
-  "id, first_name, last_name, is_verified_professional, community_handle, avatar_key, identity_mode, public_name, public_photo_url";
+const AUTHOR = `id, ${SHOWN_NAME}, is_verified_professional, community_handle, avatar_key, identity_mode, public_name, public_photo_url`;
 const COMMENT =
   "id, content_page, public_user_id, comment_text, is_anonymous, is_approved, created_at, updated_at";
 
