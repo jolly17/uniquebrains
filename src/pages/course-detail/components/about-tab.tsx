@@ -31,7 +31,9 @@ export function AboutTab({ course }: { course: Course }) {
         <Link to={`/instructor/${course.instructor_id}`} className="no-underline">
           <Avatar className="size-12 border-2 border-edge">
             <AvatarImage src={course.instructorAvatar ?? undefined} alt="" />
-            <AvatarFallback className="bg-courses font-bold">{initials}</AvatarFallback>
+            <AvatarFallback className="bg-courses font-bold text-foreground">
+              {initials}
+            </AvatarFallback>
           </Avatar>
           <span className="flex flex-col">
             <span className="text-sm font-semibold text-muted-foreground">Instructor</span>

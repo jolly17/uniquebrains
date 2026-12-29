@@ -199,7 +199,7 @@ function InstructorProfileContent() {
           </div>
         </div>
       )}
-      <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground md:p-10">
+      <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] md:p-10">
         <div className="flex items-center gap-8 max-lg:flex-col max-lg:text-center">
           <div className="size-32 shrink-0 overflow-hidden rounded-full border-4 border-primary-foreground/30 md:size-36">
             {photo ? (

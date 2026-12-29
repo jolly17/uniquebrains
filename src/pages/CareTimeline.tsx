@@ -161,7 +161,6 @@ export default function CareTimeline() {
                   >
                     <Link
                       to={`${m.path}?country=${country}`}
-                      aria-label={`Find ${m.noun} services: ${m.title}, stage ${m.order} of ${MILESTONES.length}`}
                       onFocus={() => setHere(i)}
                       className="flex w-full flex-col items-start gap-3 no-underline after:absolute after:inset-0 after:content-[''] sm:flex-row sm:gap-4"
                     >

@@ -69,7 +69,7 @@ export default function TopicDetail() {
       </PageField>
 
       <div className="mx-auto grid max-w-page gap-12 px-6 py-12 md:px-12 lg:grid-cols-[1fr_20rem]">
-        <main className="min-w-0 space-y-10">
+        <div className="min-w-0 space-y-10">
           {others.length > 0 && (
             <nav aria-label="Other topics" className="-mx-6 overflow-x-auto px-6 lg:hidden">
               <ul className="m-0 flex list-none gap-2 p-0">
@@ -101,7 +101,7 @@ export default function TopicDetail() {
               </>
             }
           />
-        </main>
+        </div>
 
         <aside className="space-y-6">
           <Side title="About this topic">

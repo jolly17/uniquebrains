@@ -32,7 +32,7 @@ export function ContactInfo({ resource }: { resource: Resource }) {
           <strong>Email:</strong>{" "}
           <a
             href={`mailto:${resource.email}`}
-            className={cn("font-medium text-primary underline underline-offset-4", TAP)}
+            className={cn("font-medium break-all text-primary underline underline-offset-4", TAP)}
           >
             {resource.email}
           </a>

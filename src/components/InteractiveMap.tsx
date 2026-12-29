@@ -206,6 +206,7 @@ export default function InteractiveMap({
                   return (
                     <Marker
                       key={r.id}
+                      title={r.name}
                       position={[r.coordinates.lat, r.coordinates.lng]}
                       icon={r.radius_m ? areaIcon(active) : markerIcon(active)}
                       eventHandlers={{

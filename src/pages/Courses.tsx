@@ -176,6 +176,7 @@ export default function Courses() {
         </div>
 
         <div className="mt-8">
+          <h2 className="sr-only">Course list</h2>
           {isLoading ? (
             <>
               <p role="status" className="sr-only">

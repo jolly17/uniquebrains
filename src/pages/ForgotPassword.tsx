@@ -39,7 +39,7 @@ export default function ForgotPassword() {
   if (sentTo) {
     return (
       <>
-        <SEO noindex />
+        <SEO title="Forgot password | UniqueBrains" noindex />
         <AuthShell title="Check your email" switchTo={back}>
         <AuthNote>
           We've sent a password reset link to <strong>{sentTo}</strong>. Click the link in the email
@@ -64,7 +64,7 @@ export default function ForgotPassword() {
 
   return (
     <>
-      <SEO noindex />
+      <SEO title="Forgot password | UniqueBrains" noindex />
       <AuthShell
         title="Forgot password?"
       subtitle="No worries! Enter your email address and we'll send you a link to reset your password."
