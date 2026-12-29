@@ -344,8 +344,8 @@ export type CourseReview = {
   rating: number;
   comment: string;
   created_at: string;
-  instructor_reply?: string | null;
-  replied_at?: string | null;
+  reply?: string | null;
+  reply_at?: string | null;
   profiles: { first_name: string | null; last_name: string | null } | null;
   courses: { title: string } | null;
 };

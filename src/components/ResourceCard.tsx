@@ -73,7 +73,7 @@ export default function ResourceCard({
               {resource.name}
             </Button>
             {resource.verified && (
-              <Badge aria-label="Verified resource" className="shrink-0">
+              <Badge className="shrink-0">
                 ✓ Verified
               </Badge>
             )}
@@ -87,23 +87,19 @@ export default function ResourceCard({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base empty:hidden">
             {reviews > 0 && (
               <>
-                <span
-                  aria-label={`Rating: ${resource.rating} out of 5 stars`}
-                  className="font-bold"
-                >
+                <span className="font-bold">
                   <Star className="inline size-4 fill-current text-primary" aria-hidden="true" />{" "}
+                  <span className="sr-only">Rated </span>
                   {resource.rating}
+                  <span className="sr-only"> out of 5</span>
                 </span>
-                <span aria-label={`${reviews} reviews`} className="text-muted-foreground">
+                <span className="text-muted-foreground">
                   ({reviews} reviews)
                 </span>
               </>
             )}
             {!!resource.experienceYears && (
-              <span
-                aria-label={`${resource.experienceYears} years of experience`}
-                className="text-muted-foreground"
-              >
+              <span className="text-muted-foreground">
                 <CalendarDays className="mr-1 inline size-4" aria-hidden="true" />
                 {resource.experienceYears} years experience
               </span>
@@ -140,17 +136,14 @@ export default function ResourceCard({
           )}
 
           {tags.length > 0 && (
-            <div aria-label="Resource tags" className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
               {tags.slice(0, 3).map((tag) => (
                 <Badge key={tag} variant="secondary" className="text-sm">
                   {tag}
                 </Badge>
               ))}
               {tags.length > 3 && (
-                <span
-                  aria-label={`${tags.length - 3} more tags`}
-                  className="text-sm text-muted-foreground"
-                >
+                <span className="text-sm text-muted-foreground">
                   +{tags.length - 3} more
                 </span>
               )}

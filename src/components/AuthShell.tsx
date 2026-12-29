@@ -40,14 +40,12 @@ export function AuthShell({
 }: Props) {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-50 border-b border-border/60 bg-background">
-        <div className="flex items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6 md:px-12">
+      <header className="top-0 z-50 border-b border-border/60 bg-background sm:sticky">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6 md:px-12">
           <BrandLink />
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
             <ModeToggle />
-            <div className="hidden sm:block">
-              <SensoryToggle />
-            </div>
+            <SensoryToggle />
             {switchTo && (
               <span className="hidden whitespace-nowrap lg:inline">
                 <SwitchLink {...switchTo} />

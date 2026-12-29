@@ -71,6 +71,7 @@ const DashboardProfile = lazy(() =>
 );
 const MyCommunity = lazy(() => import("@/pages/MyCommunity"));
 const Neurodiversity = lazy(() => import("@/pages/Neurodiversity"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
 const Onboarding = lazy(() => import("@/pages/Onboarding"));
 const PrivacyPolicy = lazy(() => import("@/pages/Privacy"));
 const ProfessionalApply = lazy(() => import("@/pages/professional"));
@@ -245,6 +246,7 @@ export default function App() {
             <Route path="profile" element={<MoveTo path="/dashboard/profile" />} />
             <Route path="notifications" element={guard(<Notifications />)} />
             <Route path="settings/notifications" element={<MoveTo path="/dashboard/notifications" />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
 
           <Route

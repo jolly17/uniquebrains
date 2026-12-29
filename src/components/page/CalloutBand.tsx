@@ -27,7 +27,7 @@ export function CalloutBand({
     <section
       aria-labelledby={titleId}
       className={cn(
-        "bg-primary text-primary-foreground transition-colors duration-500 dark:bg-muted dark:text-foreground calm:bg-muted calm:text-foreground",
+        "[--ring:#ffc65c] calm:[--ring:var(--foreground)] focus-mode:[--ring:var(--foreground)] bg-primary text-primary-foreground transition-colors duration-500 dark:bg-muted dark:text-foreground calm:bg-muted calm:text-foreground",
         className,
       )}
     >

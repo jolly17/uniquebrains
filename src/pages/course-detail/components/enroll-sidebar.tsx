@@ -61,7 +61,11 @@ export function EnrollSidebar({
 
         {!!limit && (
           <div className="flex flex-col gap-2">
-            <Progress value={(current / limit) * 100} className="h-2.5 bg-muted" />
+            <Progress
+              aria-label="Places filled"
+              value={(current / limit) * 100}
+              className="h-2.5 bg-muted"
+            />
             <p className="text-base text-muted-foreground">
               {current} / {limit} students enrolled{" "}
               {!isFull && spotsLeft !== null && spotsLeft <= 5 && (

@@ -44,7 +44,7 @@ const LINK =
 
 export function SiteFooter() {
   return (
-    <footer className="bg-[#12332b] text-[#f7faf9] dark:border-t dark:border-border dark:bg-[#090e0d] dark:text-[#edf3f0] calm:border-t-2 calm:border-border calm:bg-card calm:text-foreground focus-mode:border-t-2 focus-mode:border-border focus-mode:bg-card focus-mode:text-foreground">
+    <footer className="[--ring:#ffc65c] calm:[--ring:var(--foreground)] focus-mode:[--ring:var(--foreground)] bg-[#12332b] text-[#f7faf9] dark:border-t dark:border-border dark:bg-[#090e0d] dark:text-[#edf3f0] calm:border-t-2 calm:border-border calm:bg-card calm:text-foreground focus-mode:border-t-2 focus-mode:border-border focus-mode:bg-card focus-mode:text-foreground">
       <div className="mx-auto max-w-page px-6 py-14 md:px-12 md:py-16">
         <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr]">
           <div className="flex flex-col items-start gap-5">

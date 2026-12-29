@@ -22,6 +22,7 @@ export default function SensoryDifferences() {
           <TopicPicker
             key={g.title}
             title={g.title}
+            heading="h2"
             topics={g.topics}
             value={sense}
             onChange={setSense}

@@ -98,7 +98,7 @@ export default function Community() {
       </PageField>
 
       <div className="mx-auto grid max-w-page gap-8 px-6 py-6 sm:py-10 md:px-12 lg:grid-cols-[1fr_20rem] lg:gap-12 lg:py-12">
-        <main className="min-w-0">
+        <div className="min-w-0">
           <DiscussionList
             showTopic
             heading={search ? `Results for "${search}"` : "Latest discussions"}
@@ -121,7 +121,7 @@ export default function Community() {
               </>
             }
           />
-        </main>
+        </div>
 
         <aside className="space-y-6" id="topics">
           <Card variant="panel" asChild className="p-5 max-lg:hidden">
