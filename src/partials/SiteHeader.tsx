@@ -117,7 +117,7 @@ export function SiteHeader() {
           <div className="ml-auto flex items-center gap-2 xl:hidden">
             <NotificationBell />
             {!user && (
-              <Button asChild size="pill" className="h-9 px-4 text-sm">
+              <Button asChild size="pill" className="h-9 px-4 text-sm max-[381px]:hidden">
                 <Link to="/register">Join free</Link>
               </Button>
             )}

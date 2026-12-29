@@ -199,11 +199,13 @@ export function Toolbar({ children }: { children: ReactNode }) {
 // a row of single-select chips. with a title it's one labelled group, several groups can share one value
 export function TopicPicker<T extends string>({
   title,
+  heading: Heading = "h3",
   topics,
   value,
   onChange,
 }: {
   title?: string;
+  heading?: "h2" | "h3";
   topics: Topic<T>[];
   value: T;
   onChange: (value: T) => void;
@@ -211,7 +213,7 @@ export function TopicPicker<T extends string>({
   const mine = topics.some((t) => t.value === value) ? value : "";
   return (
     <div role="group" aria-label={title}>
-      {title && <h3 className="mb-2.5 text-xl font-bold">{title}</h3>}
+      {title && <Heading className="mb-2.5 text-xl font-bold">{title}</Heading>}
       <ToggleGroup
         type="single"
         value={mine}

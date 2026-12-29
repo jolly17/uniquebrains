@@ -4,13 +4,14 @@ import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 
 import { AuthError, AuthField, AuthNote, AuthShell } from "@/components/AuthShell";
+import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { updatePassword } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { newPasswordSchema, type NewPasswordValues } from "@/schema/auth";
 
-export default function ResetPassword() {
+function ResetPassword() {
   const form = useForm<NewPasswordValues>({
     resolver: zodResolver(newPasswordSchema),
     defaultValues: { newPassword: "", confirmPassword: "" },
@@ -136,5 +137,14 @@ export default function ResetPassword() {
         </form>
       </Form>
     </AuthShell>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <>
+      <SEO title="Reset password | UniqueBrains" noindex />
+      <ResetPassword />
+    </>
   );
 }
