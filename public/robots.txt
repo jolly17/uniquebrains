@@ -2,6 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /profile
+# public profiles are in the sitemap
+Allow: /profile/
 Disallow: /onboarding
 Disallow: /login
 Disallow: /register

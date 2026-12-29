@@ -71,11 +71,6 @@ function ManageTeamDialog({
         `${m.profiles?.first_name ?? ""} ${m.profiles?.last_name ?? ""}`.trim() || "Member",
     },
     {
-      id: "email",
-      header: "Email",
-      cell: ({ row: { original: m } }) => m.profiles?.email ?? "-",
-    },
-    {
       id: "role",
       header: "Role",
       cell: ({ row: { original: m } }) => (

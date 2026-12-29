@@ -486,7 +486,6 @@ export type CareMember = {
     id: string;
     first_name: string;
     last_name: string;
-    email: string;
     avatar_url?: string | null;
     professional_title?: string | null;
   } | null;
@@ -496,7 +495,7 @@ export async function getCareMembers(resourceId: string) {
   const { data, error } = await supabase
     .from("care_members")
     .select(
-      "resource_id, user_id, role, created_at, profiles:user_id (id, first_name, last_name, email, avatar_url, professional_title)",
+      "resource_id, user_id, role, created_at, profiles:user_id (id, first_name, last_name, avatar_url, professional_title)",
     )
     .eq("resource_id", resourceId)
     .eq("status", "active")
