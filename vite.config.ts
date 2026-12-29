@@ -24,7 +24,7 @@ export default defineConfig({
   },
   base: "/", // Root path for custom domain
   build: {
-    outDir: "docs", // GitHub Pages deploys from docs/
+    outDir: "docs", // CI deploys docs/ to Cloudflare Pages
     sourcemap: true, // Source maps for Sentry
     rollupOptions: {
       output: {

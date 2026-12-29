@@ -44,7 +44,7 @@ Open [http://localhost:5173](http://localhost:5173)
 |-------|------------|
 | Frontend | React 18, React Router v6, Vite |
 | Backend | Supabase (PostgreSQL, Auth, Storage) |
-| Hosting | GitHub Pages |
+| Hosting | Cloudflare Pages |
 | Monitoring | Sentry |
 
 ---
@@ -84,7 +84,7 @@ For developers, see **[TECHNICAL_DOCS.md](./TECHNICAL_DOCS.md)** which covers:
 # Build for production
 npm run build
 
-# Commit and push (auto-deploys to GitHub Pages)
+# Commit and push (auto-deploys to Cloudflare Pages)
 git add docs
 git commit -m "Deploy"
 git push

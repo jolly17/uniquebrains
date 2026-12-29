@@ -204,122 +204,59 @@ function getCourseOgImage(course) {
 }
 
 /**
- * Generate an HTML page with proper OG meta tags for a course
- * This page serves two purposes:
- * 1. Social media crawlers see the OG tags (they don't execute JS)
- * 2. Real users get redirected to the SPA which takes over rendering
+ * The built index.html with this course's meta tags, plus plain content for crawlers.
+ * The app renders over #root.
  */
-function generateCourseHtml(course) {
+function generateCourseHtml(course, template) {
   const title = escapeHtml(`${course.title} - UniqueBrains`)
   const description = escapeHtml(truncateDescription(course.description))
   const url = `${BASE_URL}/courses/${course.id}`
-  const image = getCourseOgImage(course)
+  const image = escapeHtml(getCourseOgImage(course))
   const instructorName = course.profiles
     ? `${course.profiles.first_name || ''} ${course.profiles.last_name || ''}`.trim()
     : 'UniqueBrains Instructor'
-  const categoryInfo = CATEGORY_MAP[course.category] || DEFAULT_CATEGORY
-  const category = escapeHtml(categoryInfo.label)
+  const category = (CATEGORY_MAP[course.category] || DEFAULT_CATEGORY).label
   const price = course.price === 0 ? 'Free' : `$${course.price}`
 
-  return `<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/Uniquebrains-mascot.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    <!-- Primary Meta Tags -->
-    <title>${title}</title>
-    <meta name="description" content="${description}" />
-    <meta name="keywords" content="neurodiversity, ${category}, online course, neurodivergent learning, ${escapeHtml(course.title)}" />
-    <meta name="author" content="${escapeHtml(instructorName)}" />
-    <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="${url}" />
-    
-    <!-- Open Graph / Facebook / WhatsApp -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="${url}" />
-    <meta property="og:title" content="${title}" />
-    <meta property="og:description" content="${description}" />
-    <meta property="og:image" content="${escapeHtml(image)}" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="${title}" />
-    <meta property="og:site_name" content="UniqueBrains" />
-    
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="${url}" />
-    <meta property="twitter:title" content="${title}" />
-    <meta property="twitter:description" content="${description}" />
-    <meta property="twitter:image" content="${escapeHtml(image)}" />
-    
-    <!-- Structured Data (JSON-LD) for Course -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Course",
-      "name": "${title}",
-      "description": "${description}",
-      "url": "${url}",
-      "provider": {
-        "@type": "Organization",
-        "name": "UniqueBrains",
-        "url": "${BASE_URL}"
-      },
-      "instructor": {
-        "@type": "Person",
-        "name": "${escapeHtml(instructorName)}"
-      },
-      "isAccessibleForFree": ${course.price === 0 ? 'true' : 'false'},
-      "offers": {
-        "@type": "Offer",
-        "price": "${course.price || 0}",
-        "priceCurrency": "USD",
-        "availability": "https://schema.org/InStock"
-      }
-    }
-    </script>
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Course',
+    name: course.title,
+    description: truncateDescription(course.description),
+    url,
+    provider: { '@type': 'Organization', name: 'UniqueBrains', url: BASE_URL },
+    instructor: { '@type': 'Person', name: instructorName },
+    isAccessibleForFree: course.price === 0,
+    offers: { '@type': 'Offer', price: String(course.price || 0), priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
+  }).replace(/</g, '\\u003c')
 
-    <!-- SPA Redirect: Send real users to the app -->
-    <script type="text/javascript">
-      // Social media crawlers won't execute this JS, so they see the meta tags above.
-      // Real users get redirected to the SPA root which handles client-side routing.
-      (function() {
-        // Check if this is a real browser (not a crawler)
-        var isBot = /bot|crawl|spider|slurp|facebookexternalhit|Twitterbot|WhatsApp|LinkedInBot|Discordbot|TelegramBot/i.test(navigator.userAgent);
-        if (!isBot) {
-          // Let the SPA handle routing - redirect to root with path info
-          var l = window.location;
-          l.replace(
-            l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
-            '/?/' + l.pathname.slice(1).replace(/&/g, '~and~') +
-            (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
-            l.hash
-          );
-        }
-      })();
-    </script>
-  </head>
-  <body>
-    <div id="root">
-      <!-- Fallback content for crawlers and no-JS users -->
-      <div style="max-width: 800px; margin: 0 auto; padding: 2rem; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-        <a href="${BASE_URL}" style="text-decoration: none;">
-          <img src="/uniquebrains-logo.png.png" alt="UniqueBrains" style="height: 60px; width: auto;" />
-        </a>
-        <h1 style="color: #1a1a2e; margin-top: 1.5rem;">${title}</h1>
-        <p style="color: #666; font-size: 1.1rem;">${description}</p>
-        <p style="color: #7c3aed; font-weight: 600;">👨‍🏫 Instructor: ${escapeHtml(instructorName)}</p>
-        <p style="color: #7c3aed; font-weight: 600;">💰 Price: ${price}</p>
-        <p style="color: #7c3aed; font-weight: 600;">📂 Category: ${category}</p>
-        <a href="${url}" style="display: inline-block; margin-top: 1rem; padding: 0.75rem 2rem; background: linear-gradient(135deg, #7c3aed, #6978e1); color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">
-          View Course on UniqueBrains
-        </a>
-      </div>
-    </div>
-  </body>
-</html>`
+  const body = `<main style="max-width: 800px; margin: 0 auto; padding: 2rem;">
+        <h1>${title}</h1>
+        <p>${description}</p>
+        <p>Instructor: ${escapeHtml(instructorName)}</p>
+        <p>Price: ${price}</p>
+        <p>Category: ${escapeHtml(category)}</p>
+      </main>`
+
+  // functions as replacements so a $ in a title stays a $
+  const meta = (html, key, value) =>
+    html.replace(new RegExp(`(<meta (?:name|property)="${key}" content=")[^"]*(")`), (_, a, b) => a + value + b)
+
+  let html = template
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`)
+    .replace(/(<link rel="canonical" href=")[^"]*(")/, (_, a, b) => a + url + b)
+  html = meta(html, 'description', description)
+  html = meta(html, 'author', escapeHtml(instructorName))
+  for (const p of ['og', 'twitter']) {
+    html = meta(html, `${p}:title`, title)
+    html = meta(html, `${p}:description`, description)
+    html = meta(html, `${p}:url`, url)
+    html = meta(html, `${p}:image`, image)
+  }
+  html = meta(html, 'og:image:alt', title)
+  return html
+    .replace('</head>', () => `<script type="application/ld+json">${jsonLd}</script>\n  </head>`)
+    .replace('<div id="root"></div>', () => `<div id="root">${body}</div>`)
 }
 
 /**
@@ -369,6 +306,9 @@ async function prerenderCoursePages() {
     return
   }
 
+  // read before any course file is written
+  const template = fs.readFileSync(path.join(DOCS_DIR, 'index.html'), 'utf-8')
+
   let successCount = 0
   let errorCount = 0
 
@@ -400,7 +340,7 @@ async function prerenderCoursePages() {
 
       // 4. Generate and write the HTML file with OG meta tags
       // (must be after PNG generation so getCourseOgImage can find the PNG)
-      const html = generateCourseHtml(course)
+      const html = generateCourseHtml(course, template)
       const filePath = path.join(courseDir, 'index.html')
       fs.writeFileSync(filePath, html, 'utf-8')
 
