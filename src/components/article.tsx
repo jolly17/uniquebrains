@@ -237,7 +237,7 @@ export function TopicPicker<T extends string>({
 }
 
 export function Comparison({ children }: { children: ReactNode }) {
-  return <div className="mb-12 grid gap-8 lg:grid-cols-2">{children}</div>;
+  return <div className="mb-12 grid grid-cols-1 gap-8 lg:grid-cols-2">{children}</div>;
 }
 
 // the card's colour, read by the pills inside it
