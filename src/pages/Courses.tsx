@@ -118,7 +118,7 @@ export default function Courses() {
                     setParam("q", e.target.value);
                     trackSearch(e.target.value);
                   }}
-                  className="h-12 w-full rounded-full border border-border bg-card pl-11 text-base shadow-xs md:text-base"
+                  className="h-12 w-full rounded-full border-2 border-edge bg-card pl-11 text-base shadow-xs md:text-base"
                 />
               </div>
               <Select
@@ -135,7 +135,7 @@ export default function Courses() {
               >
                 <SelectTrigger
                   aria-label="Category"
-                  className="h-12 w-full rounded-full border border-border bg-card px-4 text-base shadow-xs sm:w-56"
+                  className="h-12 w-full rounded-full border-2 border-edge bg-card px-4 text-base shadow-xs sm:w-56"
                 >
                   <SelectValue />
                 </SelectTrigger>

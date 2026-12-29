@@ -11,7 +11,7 @@ export default function FeedbackButton() {
       asChild
       data-slot="feedback"
       variant="outline"
-      className="fixed right-8 bottom-8 z-40 rounded-full bg-background shadow-lg max-lg:static max-lg:mx-4 max-lg:mb-6 max-lg:w-fit max-lg:shadow-none"
+      className="fixed right-8 bottom-8 z-40 lg:max-2xl:right-4 lg:max-2xl:size-11 lg:max-2xl:p-0 rounded-full bg-background shadow-lg max-lg:static max-lg:mx-4 max-lg:mb-6 max-lg:w-fit max-lg:shadow-none"
     >
       <a
         href={FORM_URL}
@@ -22,7 +22,7 @@ export default function FeedbackButton() {
         title="We'd love to hear from you!"
       >
         <MessageCircle aria-hidden="true" />
-        <span>Feedback</span>
+        <span className="lg:max-2xl:sr-only">Feedback</span>
       </a>
     </Button>
   );
