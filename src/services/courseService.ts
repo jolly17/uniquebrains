@@ -1,6 +1,6 @@
-import * as Sentry from "@sentry/react";
 
 import { handleSupabaseError } from "@/lib/errorHandler";
+import { addBreadcrumb } from "@/lib/sentry";
 import { supabase } from "@/lib/supabase";
 import {
   callFunction,
@@ -293,7 +293,7 @@ async function enrollmentCounts(ids: string[]) {
 
 // pass an instructor to get just their courses
 export async function getAllPublishedCourses(instructorId?: string) {
-  Sentry.addBreadcrumb({ category: "api", message: "Fetching published courses", level: "info" });
+  addBreadcrumb({ category: "api", message: "Fetching published courses", level: "info" });
 
   let query = supabase
     .from("courses")

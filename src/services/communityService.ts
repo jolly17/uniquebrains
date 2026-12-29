@@ -1,5 +1,3 @@
-import imageCompression from "browser-image-compression";
-
 import { supabase } from "@/lib/supabase";
 import { imageSchema } from "@/schema/community";
 import { callFunction } from "@/services/shared";
@@ -62,7 +60,8 @@ export async function createTopic(topic: Row & { created_by: string }) {
 // photos
 
 // small webp, redrawing also drops location data
-function compress(file: File) {
+async function compress(file: File) {
+  const { default: imageCompression } = await import("browser-image-compression");
   // safari can't write webp, so it keeps the original type
   const webp = document.createElement("canvas").toDataURL("image/webp").includes("image/webp");
   return imageCompression(file, {

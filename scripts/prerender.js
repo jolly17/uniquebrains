@@ -115,11 +115,22 @@ async function render(route) {
     // let state settle after the last fetch lands
     await new Promise((r) => setTimeout(r, 300));
     const { html, cache, text } = await page.evaluate(() => {
+      // care lists run to thousands of rows, so keep just the ones on screen
+      const label = 'View details for ';
+      const shown = new Set(
+        [...document.querySelectorAll(`article button[aria-label^="${label}"]`)].map((b) =>
+          b.getAttribute('aria-label').slice(label.length),
+        ),
+      );
       const queries = window.__queryClient
         .getQueryCache()
         .getAll()
         .filter((q) => q.state.status === 'success')
-        .map((q) => ({ key: q.queryKey, data: q.state.data }));
+        .map(({ queryKey: key, state: { data } }) =>
+          key[0] === 'care' && key[1] === 'resources'
+            ? { key, data: data.filter((r) => shown.has(r.name)), partial: true }
+            : { key, data },
+        );
       return {
         html: document.documentElement.outerHTML,
         cache: queries,
