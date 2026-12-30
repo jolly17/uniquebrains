@@ -2,6 +2,7 @@ import { Menu } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
+import { useHasPublicProfile } from "@/apis/publicProfile";
 import NotificationBell from "@/components/NotificationBell";
 import { ModeToggle } from "@/components/mode-toggle";
 import { SensoryToggle } from "@/components/sensory-toggle";
@@ -36,6 +37,8 @@ export function BrandLink() {
 
 export function SiteHeader() {
   const { user, profile, logout } = useAuth();
+  // same rule as the profile page, so the link never leads to "This profile is private"
+  const hasPublicProfile = useHasPublicProfile(user?.id, profile);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   // open only for the page it was opened on, so any navigation closes it
@@ -63,6 +66,11 @@ export function SiteHeader() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {/* everything else lives in the dashboard */}
+        {hasPublicProfile && (
+          <DropdownMenuItem asChild>
+            <Link to={`/profile/${user.id}`}>My profile</Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <Link to="/dashboard">Dashboard</Link>
         </DropdownMenuItem>
