@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import NumberFlow from "@number-flow/react";
 import { ArrowUpRight, type LucideIcon } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
@@ -31,7 +32,9 @@ export function StatCard({
           <Icon aria-hidden="true" className="size-6" />
         </div>
         <div className="min-w-0">
-          <div className="text-3xl font-bold tabular-nums">{value}</div>
+          <div className="text-3xl font-bold tabular-nums">
+            {typeof value === "number" ? <NumberFlow value={value} /> : value}
+          </div>
           <div className="font-medium break-words text-muted-foreground">{label}</div>
         </div>
       </div>

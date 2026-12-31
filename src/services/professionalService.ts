@@ -29,7 +29,7 @@ export type Claim = {
   proof_url: string | null;
   verified_until: string | null;
   license_expires_at: string | null;
-  status: "pending" | "approved" | "rejected";
+  status: "awaiting_email" | "awaiting_owner" | "pending" | "approved" | "rejected";
   reason: string | null;
   reviewed_at: string | null;
   created_at: string;
@@ -321,7 +321,7 @@ export type CareRequest = {
   kind: "claim" | "join" | "create";
   payload: Record<string, unknown> | null;
   message: string | null;
-  status: "pending" | "approved" | "rejected";
+  status: "awaiting_email" | "awaiting_owner" | "pending" | "approved" | "rejected";
   reason: string | null;
   reviewed_at: string | null;
   created_at: string;
@@ -537,7 +537,7 @@ export async function getAdminRequests() {
     .select(
       "id, user_id, resource_id, type, work_email, status, reason, reviewed_at, created_at, profiles:user_id (first_name, last_name, email), care_resources:resource_id (id, name, milestone)",
     )
-    .in("status", ["pending", "approved", "rejected"])
+    .in("status", ["pending", "awaiting_email", "awaiting_owner", "approved", "rejected"])
     .order("created_at", { ascending: false });
   if (error) throw error;
   return ((data ?? []) as unknown as CareClaimRequestRow[]).map(toCareRequest);
@@ -664,7 +664,7 @@ export async function getMyCareRequests(userId: string) {
       "id, user_id, resource_id, type, work_email, status, reason, reviewed_at, created_at, care_resources:resource_id (id, name, milestone)",
     )
     .eq("user_id", userId)
-    .in("status", ["pending", "approved", "rejected"])
+    .in("status", ["pending", "awaiting_email", "awaiting_owner", "approved", "rejected"])
     .order("created_at", { ascending: false });
   if (error) throw error;
   return ((data ?? []) as unknown as CareClaimRequestRow[]).map(toCareRequest);

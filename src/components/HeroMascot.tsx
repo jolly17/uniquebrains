@@ -106,23 +106,25 @@ export function HeroMascot({
           );
         }),
       )}
-      <img
-        src="/Uniquebrains-mascot.png"
-        alt=""
-        className={cn(
-          "w-56 rotate-3 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-1.5 group-hover:-rotate-3 group-hover:scale-105 lg:w-72 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:rotate-3 motion-reduce:group-hover:scale-100 calm:w-44 calm:rotate-0 calm:transition-none calm:group-hover:translate-y-0 calm:group-hover:rotate-0 calm:group-hover:scale-100",
-          reaction &&
-            cn(
-              reaction.tilt,
-              "calm:translate-y-0 calm:rotate-0 calm:scale-100 motion-reduce:translate-y-0 motion-reduce:rotate-3 motion-reduce:scale-100",
-            ),
-          popped &&
-            cn(
-              clickState.tilt,
-              "calm:translate-y-0 calm:rotate-0 calm:scale-100 motion-reduce:translate-y-0 motion-reduce:rotate-3 motion-reduce:scale-100",
-            ),
-        )}
-      />
+      <span className="inline-block animate-mascot-bob">
+        <img
+          src="/Uniquebrains-mascot.png"
+          alt=""
+          className={cn(
+            "w-56 rotate-3 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-1.5 group-hover:-rotate-3 group-hover:scale-105 lg:w-72 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:rotate-3 motion-reduce:group-hover:scale-100 calm:w-44 calm:rotate-0 calm:transition-none calm:group-hover:translate-y-0 calm:group-hover:rotate-0 calm:group-hover:scale-100",
+            reaction &&
+              cn(
+                reaction.tilt,
+                "calm:translate-y-0 calm:rotate-0 calm:scale-100 motion-reduce:translate-y-0 motion-reduce:rotate-3 motion-reduce:scale-100",
+              ),
+            popped &&
+              cn(
+                clickState.tilt,
+                "calm:translate-y-0 calm:rotate-0 calm:scale-100 motion-reduce:translate-y-0 motion-reduce:rotate-3 motion-reduce:scale-100",
+              ),
+          )}
+        />
+      </span>
       <span
         aria-hidden="true"
         className={cn(

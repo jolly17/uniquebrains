@@ -6,10 +6,20 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AdminCredential, CareRequest, Claim } from "@/services/professionalService";
 
-const TONE: Record<Claim["status"], Tone> = {
+const TONE: Record<CareRequest["status"], Tone> = {
+  awaiting_email: "neutral",
+  awaiting_owner: "neutral",
   pending: "info",
   approved: "good",
   rejected: "bad",
+};
+
+const STATUS_LABEL: Record<CareRequest["status"], string> = {
+  awaiting_email: "Awaiting email",
+  awaiting_owner: "Awaiting owner",
+  pending: "pending",
+  approved: "approved",
+  rejected: "rejected",
 };
 
 const KIND_LABEL: Record<CareRequest["kind"], string> = {
@@ -78,7 +88,9 @@ export function getColumns({
       header: "Status",
       cell: ({ row: { original: r } }) => (
         <div className="flex flex-col gap-1">
-          <StatusBadge tone={TONE[r.status]}>{r.status}</StatusBadge>
+          <StatusBadge tone={TONE[r.status as CareRequest["status"]] ?? "info"}>
+            {STATUS_LABEL[r.status as CareRequest["status"]] ?? r.status}
+          </StatusBadge>
           {r.reason && <span className="text-sm text-muted-foreground">{r.reason}</span>}
         </div>
       ),
@@ -232,7 +244,9 @@ export function getRequestColumns({
       header: "Status",
       cell: ({ row: { original: r } }) => (
         <div className="flex flex-col gap-1">
-          <StatusBadge tone={TONE[r.status]}>{r.status}</StatusBadge>
+          <StatusBadge tone={TONE[r.status as CareRequest["status"]] ?? "info"}>
+            {STATUS_LABEL[r.status as CareRequest["status"]] ?? r.status}
+          </StatusBadge>
           {r.reason && <span className="text-xs text-muted-foreground">{r.reason}</span>}
         </div>
       ),
@@ -247,7 +261,7 @@ export function getRequestColumns({
       header: "Actions",
       enableSorting: false,
       cell: ({ row: { original: r } }) =>
-        r.status === "pending" ? (
+        r.status === "pending" || r.status === "awaiting_owner" ? (
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" onClick={() => onApprove(r)}>
               Approve

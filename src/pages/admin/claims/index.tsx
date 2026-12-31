@@ -225,7 +225,13 @@ export default function AdminClaims() {
             {
               key: "status",
               label: "Status",
-              options: ["pending", "approved", "rejected"].map((v) => ({ value: v, label: v })),
+              options: [
+                { value: "pending", label: "Pending" },
+                { value: "awaiting_email", label: "Awaiting email" },
+                { value: "awaiting_owner", label: "Awaiting owner" },
+                { value: "approved", label: "Approved" },
+                { value: "rejected", label: "Rejected" },
+              ],
             },
           ]}
         />
@@ -254,7 +260,13 @@ export default function AdminClaims() {
             {
               key: "status",
               label: "Status",
-              options: ["pending", "approved", "rejected"].map((v) => ({ value: v, label: v })),
+              options: [
+                { value: "pending", label: "Pending" },
+                { value: "awaiting_email", label: "Awaiting email" },
+                { value: "awaiting_owner", label: "Awaiting owner" },
+                { value: "approved", label: "Approved" },
+                { value: "rejected", label: "Rejected" },
+              ],
             },
           ]}
         />
