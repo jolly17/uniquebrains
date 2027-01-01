@@ -11,7 +11,7 @@ export default function About() {
       <section>
         <h2>Why we started</h2>
         <p>
-          UniqueBrains was started by Anjali Goyal, the parent of a 12-year-old autistic boy. For
+          UniqueBrains was started by Anjali Goyal, the parent of an autistic son. For
           years she searched for ways to help him thrive, through parenting courses, therapies and
           research, and saw how much of that help sits behind high fees.
         </p>
@@ -25,10 +25,20 @@ export default function About() {
 
       <section>
         <h2>Who is behind it</h2>
-        <p>
-          UniqueBrains is a volunteer project. Right now it is built and run by{" "}
-          <strong>Anjali Goyal</strong>, founder, with help from volunteers.
-        </p>
+        <div className="not-prose mb-5 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          <img
+            src="/team/anjali-goyal.jpg"
+            alt="Anjali Goyal"
+            width={120}
+            height={160}
+            loading="lazy"
+            className="h-40 w-30 shrink-0 rounded-2xl border-2 border-edge object-cover"
+          />
+          <p className="m-0">
+            <strong>Anjali Goyal</strong>, founder. Anjali lives in the UK and builds and runs
+            UniqueBrains as a volunteer project, with help from other volunteers.
+          </p>
+        </div>
         <p>
           We would love more help, whether you teach, design, write, code, moderate or spread the
           word. <a href={VOLUNTEER}>Volunteer with us</a>.
@@ -110,8 +120,6 @@ export default function About() {
         <h2>Get in touch</h2>
         <p>
           Questions, ideas or concerns: <a href="mailto:hello@uniquebrains.org">hello@uniquebrains.org</a>.
-          To report something urgent, use the Report button on any post or write to{" "}
-          <a href="mailto:support@uniquebrains.org">support@uniquebrains.org</a>.
         </p>
       </section>
     </LegalPage>
