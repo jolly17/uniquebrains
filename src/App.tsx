@@ -88,6 +88,7 @@ const NotificationSettings = lazy(() => import("@/pages/NotificationSettings"));
 const Unsubscribe = lazy(() => import("@/pages/Unsubscribe"));
 const Professionals = lazy(() => import("@/pages/Professionals"));
 const Verification = lazy(() => import("@/pages/Verification"));
+const About = lazy(() => import("@/pages/About"));
 const TermsOfService = lazy(() => import("@/pages/TermsOfService"));
 const TopicDetail = lazy(() => import("@/pages/TopicDetail"));
 const ResourceDetailPage = lazy(() => import("@/pages/resource-detail-page"));
@@ -207,6 +208,7 @@ export default function App() {
             <Route path="terms-of-service" element={<TermsOfService />} />
             <Route path="professionals" element={<Professionals />} />
             <Route path="verification" element={<Verification />} />
+            <Route path="about" element={<About />} />
             <Route path="unsubscribe" element={<Unsubscribe />} />
             <Route path="neurodiversity" element={to("/content")} />
             <Route path="community/create-topic" element={guard(<CreateTopic />)} />

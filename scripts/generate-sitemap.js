@@ -40,7 +40,8 @@ const staticPages = [
   ...milestones.map(m => ({ url: `/care/${m.id}`, priority: '0.7', changefreq: 'weekly' })),
   { url: '/privacy-policy', priority: '0.3', changefreq: 'yearly' },
   { url: '/terms-of-service', priority: '0.3', changefreq: 'yearly' },
-  { url: '/verification', priority: '0.3', changefreq: 'yearly' }
+  { url: '/verification', priority: '0.3', changefreq: 'yearly' },
+  { url: '/about', priority: '0.5', changefreq: 'monthly' }
 ]
 
 function formatDate(date) {
