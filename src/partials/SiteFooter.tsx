@@ -31,7 +31,7 @@ const COLUMNS: { heading: string; links: FooterLink[] }[] = [
   {
     heading: "Trust",
     links: [
-      { to: "/about", label: "About us" },
+      { to: "/about", label: "Our story" },
       { to: "/verification", label: "How verification works" },
       { to: "/privacy-policy", label: "Privacy policy" },
       { to: "/terms-of-service", label: "Terms of service" },

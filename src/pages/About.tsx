@@ -7,7 +7,7 @@ const VOLUNTEER = "mailto:hello@uniquebrains.org?subject=I would like to volunte
 // who runs UniqueBrains, how it is funded, and what "verified" means
 export default function About() {
   return (
-    <LegalPage title="About UniqueBrains" updated="January 1, 2027">
+    <LegalPage title="Our story" updated="January 1, 2027">
       <section>
         <h2>Why we started</h2>
         <p>
