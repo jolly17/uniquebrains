@@ -35,8 +35,9 @@ export default function About() {
             className="h-40 w-30 shrink-0 rounded-2xl border-2 border-edge object-cover"
           />
           <p className="m-0">
-            <strong>Anjali Goyal</strong>, founder. Anjali lives in the UK and builds and runs
-            UniqueBrains as a volunteer project, with help from other volunteers.
+            <strong>Anjali Goyal</strong>, founder. Anjali is an IIT Delhi graduate who lives in the
+            UK. She uses her technical background to build and run UniqueBrains herself, as a
+            volunteer project, with help from other volunteers.
           </p>
         </div>
         <p>
