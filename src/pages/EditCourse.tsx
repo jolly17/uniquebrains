@@ -24,20 +24,12 @@ import {
   FormField,
   FormItem,
   FormLabel,
-  FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { COURSE_TYPES, TIMEZONES } from "@/lib/courseForm";
+import { COURSE_TYPES, FREQUENCIES, TIMEZONES } from "@/lib/courseForm";
 import { editCourseSchema, type EditCourseValues } from "@/schema/course";
 import type { getCourseById } from "@/services/courseService";
-
-const REPEAT_UNITS: [string, string][] = [
-  ["day", "Day(s)"],
-  ["week", "Week(s)"],
-  ["month", "Month(s)"],
-];
 
 type Course = Awaited<ReturnType<typeof getCourseById>>;
 
@@ -56,11 +48,10 @@ const toForm = (c: Course): EditCourseValues => ({
   paymentInstructions: c.paymentInstructions,
   meetingLink: c.meeting_link || "",
   startDate: c.start_date || "",
-  repeatEvery: 1,
-  repeatUnit: "week",
+  frequency: c.frequency || "weekly",
   selectedDays: c.selected_days || [],
   endDate: c.end_date || "",
-  hasEndDate: c.has_end_date || false,
+  hasEndDate: c.has_end_date || !!c.end_date,
 });
 
 export default function EditCourse() {
@@ -119,9 +110,9 @@ function EditForm({ course, userId }: { course: Course; userId: string }) {
     resolver: zodResolver(editCourseSchema),
     defaultValues: defaults,
   });
-  const [courseType, repeatUnit, startDate, hasEndDate] = useWatch({
+  const [courseType, startDate, hasEndDate] = useWatch({
     control: form.control,
-    name: ["courseType", "repeatUnit", "startDate", "hasEndDate"],
+    name: ["courseType", "startDate", "hasEndDate"],
   });
   const error =
     update.error && (update.error.message || "Failed to update course. Please try again.");
@@ -134,18 +125,20 @@ function EditForm({ course, userId }: { course: Course; userId: string }) {
       category: values.category,
       age_group: values.ageGroup,
       course_type: values.courseType,
-      session_duration: values.sessionDuration,
-      enrollment_limit: values.enrollmentLimit,
+      // empty number, date and time columns have to be null, "" is rejected
+      session_duration: values.sessionDuration || null,
+      enrollment_limit: values.enrollmentLimit || null,
       price: Number(values.price) || 0,
       currency: values.currency,
       payment_instructions: values.paymentInstructions,
       meeting_link: values.meetingLink,
       timezone: values.timezone,
-      start_date: values.startDate,
-      session_time: values.sessionTime,
+      start_date: values.startDate || null,
+      session_time: values.sessionTime || null,
+      frequency: values.frequency,
       selected_days: values.selectedDays,
       has_end_date: values.hasEndDate,
-      end_date: values.endDate,
+      end_date: (values.hasEndDate && values.endDate) || null,
     };
     update.mutate({ updates, userId }, { onSuccess: () => navigate(`/courses/${courseId}`) });
   });
@@ -201,39 +194,9 @@ function EditForm({ course, userId }: { course: Course; userId: string }) {
                 )}
               </div>
 
-              <FormField
-                control={form.control}
-                name="repeatEvery"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Repeat every *</FormLabel>
-                    <div className="flex gap-2">
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          min="1"
-                          max="52"
-                          required
-                          className="h-10 w-20 shrink-0"
-                        />
-                      </FormControl>
-                      <SelectField
-                        name="repeatUnit"
-                        label="Unit"
-                        options={REPEAT_UNITS}
-                        required
-                        className="flex-1 [&>label]:sr-only"
-                      />
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <RadioField name="frequency" label="Repeat every *" options={FREQUENCIES} />
 
-              {repeatUnit === "week" && (
-                <DaysField name="selectedDays" label="On these days *" short />
-              )}
+              <DaysField name="selectedDays" label="On these days *" short />
 
               <FormField
                 control={form.control}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
-import { useCareResource, useCareReviews } from "@/apis/care";
+import { useCareResource, useCareReviews, useHasReviewed } from "@/apis/care";
 import { useCareMembers } from "@/apis/professional";
 import BackButton from "@/components/BackButton";
 import { PageContainer } from "@/components/page";
@@ -75,10 +75,9 @@ export default function ResourceDetailPage() {
   const reviews: Review[] = useCareReviews(resourceId).data ?? [];
   const members = useCareMembers(resourceId).data ?? [];
   const [showModal, setShowModal] = useState(false);
-  const reviewed = !!user && reviews.some((r) => r.user_id === user.id);
+  const reviewed = !!useHasReviewed(resourceId, user?.id).data;
   const canReply =
-    !!user &&
-    (resource?.claimed_by === user.id || members.some((m) => m.user_id === user.id));
+    !!user && (resource?.claimed_by === user.id || members.some((m) => m.user_id === user.id));
 
   if (resourceQuery.isPending) {
     return <ResourceSkeleton />;

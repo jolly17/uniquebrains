@@ -1,5 +1,3 @@
-import imageCompression from "browser-image-compression";
-
 import {
   generateCommunityHandle,
   generateFallbackThreeWordHandle,
@@ -121,6 +119,7 @@ async function cropSquareAndStripExif(file: File): Promise<File> {
     const stripped = new File([blob], "avatar.webp", { type: "image/webp" });
     if (stripped.size <= MAX_PHOTO_BYTES) return stripped;
 
+    const { default: imageCompression } = await import("browser-image-compression");
     return await imageCompression(stripped, {
       maxSizeMB: 1.8,
       maxWidthOrHeight: 512,

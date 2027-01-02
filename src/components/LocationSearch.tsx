@@ -179,6 +179,7 @@ export default function LocationSearch({
           }}
           onKeyDown={onKeyDown}
           onFocus={() => suggestions.length > 0 && setOpen(true)}
+          role="combobox"
           aria-label="Search for a location"
           aria-autocomplete="list"
           aria-controls="location-suggestions"
@@ -209,7 +210,6 @@ export default function LocationSearch({
         type="button"
         onClick={useMyLocation}
         disabled={locating}
-        aria-label="Use my current location"
         size="pill"
         className={cn("shrink-0", !showGeolocation && "hidden")}
       >

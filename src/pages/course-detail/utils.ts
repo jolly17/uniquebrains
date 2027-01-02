@@ -5,11 +5,12 @@ import {
   formatTimeWithTimezone,
   getUserTimezone,
   isSameTimezone,
+  parseDay,
 } from "@/utils/timezoneUtils";
 
 import { type Course } from "./types";
 
-const showDate = (d: string) => new Date(d).toLocaleDateString("en-US");
+const showDate = (d: string) => parseDay(d).toLocaleDateString("en-US");
 
 // facts for the schedule card, empty for self-paced and unknown course types
 export function scheduleFacts(course: Course): [string, ReactNode][] {

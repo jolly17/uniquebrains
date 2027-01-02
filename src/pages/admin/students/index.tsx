@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { useAdminBanner, useAdminStudents, useUpdateStudent } from "@/apis/admin";
+import { useAdminBanner, useAdminStudents, useUpdateProfile } from "@/apis/admin";
 import { ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import { DataTable } from "@/components/ui/data-table";
 import EditModal, { type Row } from "@/components/admin/EditModal";
@@ -10,7 +10,7 @@ import { FIELDS } from "./constants";
 
 export default function AdminStudents() {
   const { data, isPending, error: loadError } = useAdminStudents();
-  const update = useUpdateStudent();
+  const update = useUpdateProfile();
   const { error, success, setError, flash, dismiss } = useAdminBanner(
     loadError,
     "Failed to load students",
@@ -23,7 +23,7 @@ export default function AdminStudents() {
     try {
       await update.mutateAsync({
         id: editing.id,
-        updates: { first_name: form.first_name, last_name: form.last_name, email: form.email },
+        updates: { first_name: form.first_name, last_name: form.last_name },
       });
       setEditing(null);
       flash("Student profile updated successfully!");

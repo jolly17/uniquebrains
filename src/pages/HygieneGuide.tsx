@@ -60,6 +60,7 @@ export default function HygieneGuide() {
           <TopicPicker
             key={g.value}
             title={g.title}
+            heading="h2"
             topics={g.topics}
             value={topic}
             onChange={setTopic}

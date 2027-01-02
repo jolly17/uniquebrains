@@ -5,5 +5,6 @@ export type Course = {
   start_date?: string | null;
   end_date?: string | null;
   has_end_date?: boolean | null;
+  timezone?: string | null;
   meeting_link?: string | null;
 };

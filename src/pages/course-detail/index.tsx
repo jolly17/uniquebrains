@@ -281,7 +281,7 @@ function CourseDetailContent() {
       </div>
 
       {!isInstructor && !enrolled && !pending && (
-        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t-2 border-edge bg-background px-5 py-3 lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t-2 border-edge bg-background px-5 py-3 lg:hidden max-lg:[html:has(&)]:scroll-pb-24">
           <span className="text-xl font-extrabold">
             {formatPrice(course.price, course.currency)}
           </span>

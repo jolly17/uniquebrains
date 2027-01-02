@@ -1,10 +1,11 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import { supabase } from "@/lib/supabase";
+import { withNames } from "@/services/shared";
 
 type Wrapper = { channel: RealtimeChannel; unsubscribe: () => Promise<void> };
 
-export const WITH_SENDER = "*, profiles!sender_id(id, full_name, avatar_url, role)";
+export const WITH_SENDER = "*, profiles!sender_id(id, role)";
 
 const activeChannels = new Map<string, Wrapper>();
 export const getActiveChannels = () => activeChannels;
@@ -35,7 +36,9 @@ export function setupCourseMessageChannel(
         .eq("id", id)
         .eq("course_id", courseId)
         .maybeSingle();
-      if (data) callbacks.onMessage?.(data as never);
+      if (!data) return;
+      const [message] = await withNames([data], "sender_id").catch(() => [data]);
+      callbacks.onMessage?.(message as never);
     })
     .subscribe((status, err) => {
       if (status === "CLOSED" || status === "CHANNEL_ERROR") {

@@ -2,9 +2,6 @@ import type { IconifyIcon } from "@iconify/react";
 import hands from "@iconify-icons/fluent-emoji-flat/raising-hands";
 import puzzle from "@iconify-icons/fluent-emoji-flat/puzzle-piece";
 import sparkles from "@iconify-icons/fluent-emoji-flat/sparkles";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -41,7 +38,8 @@ const HERO_ACCENT: Record<string, string> = {
   courses: "text-[#0284c7] dark:text-[#8ccfff]",
 };
 
-gsap.registerPlugin(ScrollTrigger, SplitText);
+// on a prerendered first load the title is already on screen, so it must not blink out later
+let prerendered = !!document.getElementById("root")?.firstChild;
 
 export default function LandingPage() {
   const { user } = useAuth();
@@ -57,34 +55,23 @@ export default function LandingPage() {
       root.classList.contains("focus-mode") ||
       (typeof window.matchMedia === "function" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    if (reduced || !titleRef.current) return;
+    if (reduced) return;
 
-    const ctx = gsap.context(() => {
-      const split = SplitText.create(titleRef.current!, { type: "words" });
-      gsap.from(split.words, {
-        y: 22,
-        rotation: 1.5,
-        opacity: 0,
-        duration: 0.55,
-        stagger: 0.04,
-        ease: "power3.out",
-        clearProps: "transform",
-        onComplete: () => split.revert(),
-      });
+    let gone = false;
+    let revert: (() => void) | undefined;
+    import("@/lib/landingAnimations")
+      .then(({ animateLanding }) => {
+        if (gone) return;
+        revert = animateLanding(pageRef.current!, prerendered ? null : titleRef.current);
+        prerendered = false;
+      })
+      // no animation if the chunk fails to load
+      .catch(() => {});
 
-      for (const el of gsap.utils.toArray<HTMLElement>("[data-reveal]")) {
-        gsap.from(el, {
-          y: 24,
-          opacity: 0,
-          duration: 0.5,
-          ease: "power2.out",
-          clearProps: "transform",
-          scrollTrigger: { trigger: el, start: "top 86%", once: true },
-        });
-      }
-    }, pageRef);
-
-    return () => ctx.revert();
+    return () => {
+      gone = true;
+      revert?.();
+    };
   }, []);
 
   // admin route leaves a message here when it bounces someone
@@ -138,10 +125,7 @@ export default function LandingPage() {
                     </Link>
                   </Button>
                 )}
-                <HeroMascot
-                  activePillar={hovered}
-                  className="w-28 shrink-0 md:hidden"
-                />
+                <HeroMascot activePillar={hovered} className="w-28 shrink-0 md:hidden" />
               </div>
             </div>
             <HeroMascot
@@ -166,8 +150,7 @@ export default function LandingPage() {
         cta={{
           label: "I'm a professional",
           to: "/professionals",
-          onClick: () =>
-            trackEvent("cta_click", { location: "band", label: "I'm a professional" }),
+          onClick: () => trackEvent("cta_click", { location: "band", label: "I'm a professional" }),
         }}
       >
         Teach sessions, answer questions as a verified professional, and manage your own care
@@ -243,8 +226,8 @@ export default function LandingPage() {
                       key={c.id}
                       course={c}
                       className={cn(
-                        n % 2 ? "sm:translate-y-6 sm:rotate-2" : "sm:-rotate-2",
-                        "calm:translate-y-0 calm:rotate-0 focus-mode:translate-y-0 focus-mode:rotate-0",
+                        n % 2 ? "sm:translate-y-6" : "",
+                        "calm:translate-y-0 focus-mode:translate-y-0",
                       )}
                     />
                   ))}

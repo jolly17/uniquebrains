@@ -159,6 +159,11 @@ export default function StudentProfile({ embedded = false }: { embedded?: boolea
               )}
             </form>
           </Form>
+          {embedded && (
+            <p className="m-0 text-base text-muted-foreground">
+              Delete account is under the <strong>Account</strong> tab above.
+            </p>
+          )}
         </TabsContent>
 
         <TabsContent value="account" className="mt-4 flex flex-col gap-6">

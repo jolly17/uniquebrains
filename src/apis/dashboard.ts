@@ -19,7 +19,7 @@ export const useCourseReviewsBy = (userId?: string) =>
 export const useCareReviewsBy = (userId?: string) =>
   useQuery({
     queryKey: ["dashboard", "care-reviews-by", userId],
-    queryFn: () => getCareReviewsBy(userId!),
+    queryFn: getCareReviewsBy,
     enabled: !!userId,
   });
 

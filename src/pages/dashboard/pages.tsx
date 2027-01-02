@@ -9,7 +9,13 @@ import InstructorDashboard from "@/pages/InstructorDashboard";
 import MyCourses from "@/pages/MyCourses";
 import SavedItems from "@/pages/SavedItems";
 import StudentProfile from "@/pages/student-profile";
-import { CareReviewsGiven, CareReviewsReceived, CourseReviewsGiven, Extra, TwoParts } from "./parts";
+import {
+  CareReviewsGiven,
+  CareReviewsReceived,
+  CourseReviewsGiven,
+  Extra,
+  TwoParts,
+} from "./parts";
 
 export function DashboardCourses() {
   const { user } = useAuth();
@@ -37,7 +43,10 @@ export function DashboardCourses() {
               <p className="text-base text-muted-foreground">
                 Waitlists, students and payments are under <strong>Manage course</strong> on each
                 course. Ratings and reviews of your courses are on{" "}
-                <Link to={`/profile/${user?.id}`} className="font-bold underline underline-offset-4">
+                <Link
+                  to={`/profile/${user?.id}`}
+                  className="font-bold underline underline-offset-4"
+                >
                   your profile
                 </Link>
                 , where you can reply to them.
@@ -92,11 +101,6 @@ export function DashboardProfile() {
         <DashboardProfileCard />
       </div>
       <StudentProfile embedded />
-      <div className="mx-auto w-full max-w-3xl px-4 pb-8 sm:px-6 md:px-12">
-        <p className="m-0 text-base text-muted-foreground">
-          Delete account is under the <strong>Account</strong> tab above.
-        </p>
-      </div>
     </>
   );
 }

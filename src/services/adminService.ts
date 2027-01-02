@@ -1,28 +1,32 @@
 import { supabase } from "@/lib/supabase";
-import { callFunction } from "@/services/shared";
+import { allRows, callFunction, namesById, withNames } from "@/services/shared";
 
 type Row = Record<string, unknown>;
 type NameParts = { first_name: string; last_name: string } | null | undefined;
 const nameOf = (p: NameParts, fallback = "Unknown") =>
   p ? `${p.first_name} ${p.last_name}`.trim() : fallback;
+const profilesById = (ids: string[]) => namesById(ids, "profile_details");
 const now = () => new Date().toISOString();
 
 async function list(table: string, select: string, what: string, filter?: [string, string]) {
-  // private columns only come through the rpc
-  let query =
+  // private columns only come through the rpc. select is a plain string, so no row types
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let query: any =
     table === "profiles"
       ? supabase.rpc("profile_details").select(select)
       : supabase.from(table).select(select);
   if (filter) query = query.eq(...filter);
-  const { data, error } = await query.order(table === "sessions" ? "session_date" : "created_at", {
-    ascending: false,
-  });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await allRows<any, { message: string }>(
+    query
+      .order(table === "sessions" ? "session_date" : "created_at", { ascending: false })
+      .order("id"),
+  );
   if (error) {
     console.error(`Error fetching ${what}:`, error);
     throw new Error(`Failed to fetch ${what}: ${error.message}`);
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data || []) as any[];
+  return data;
 }
 
 async function patch(table: string, id: string, updates: Row, what: string) {
@@ -30,7 +34,7 @@ async function patch(table: string, id: string, updates: Row, what: string) {
     .from(table)
     .update({ ...updates, updated_at: now() })
     .eq("id", id)
-    .select(table === "profiles" ? "id" : "*")
+    .select()
     .single();
   if (error) {
     console.error(`Error updating ${what}:`, error);
@@ -39,19 +43,9 @@ async function patch(table: string, id: string, updates: Row, what: string) {
   return data;
 }
 
-async function profilesById(ids: string[]) {
-  const { data, error } = await supabase.rpc("profile_details", { ids: [...new Set(ids)] });
-  if (error) throw new Error(`Failed to fetch profiles: ${error.message}`);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return new Map((data as any[]).map((p) => [p.id, p]));
-}
-
 export async function fetchAllCourses() {
-  const courses = await list(
-    "courses",
-    "*, profiles!instructor_id(id, first_name, last_name), enrollments(count)",
-    "courses",
-  );
+  const rows = await list("courses", "*, enrollments(count)", "courses");
+  const courses = await withNames(rows, "instructor_id", "profiles", "profile_details");
   // display_order wins when the column exists, newest first otherwise
   if (courses[0]?.display_order !== undefined) {
     courses.sort((a, b) => {
@@ -70,9 +64,9 @@ export async function fetchAllCourses() {
 }
 
 export async function fetchAllInstructors() {
-  const { data: courses, error: coursesError } = await supabase
-    .from("courses")
-    .select("instructor_id, id, is_published");
+  const { data: courses, error: coursesError } = await allRows(
+    supabase.from("courses").select("instructor_id, id, is_published").order("id"),
+  );
   if (coursesError) {
     console.error("Error fetching instructors:", coursesError);
     throw new Error(`Failed to fetch instructors: ${coursesError.message}`);
@@ -85,13 +79,16 @@ export async function fetchAllInstructors() {
   const instructorCourses = (courses ?? []).filter((c) => instructorIds.includes(c.instructor_id));
   const [profiles, enrollmentsRes] = await Promise.all([
     profilesById(instructorIds),
-    supabase
-      .from("enrollments")
-      .select("course_id, student_id")
-      .in(
-        "course_id",
-        instructorCourses.map((c) => c.id),
-      ),
+    allRows(
+      supabase
+        .from("enrollments")
+        .select("course_id, student_id")
+        .in(
+          "course_id",
+          instructorCourses.map((c) => c.id),
+        )
+        .order("id"),
+    ),
   ]);
   if (enrollmentsRes.error) console.error("Error fetching enrollments:", enrollmentsRes.error);
   const enrollments = enrollmentsRes.data ?? [];
@@ -113,12 +110,15 @@ export async function fetchAllInstructors() {
 
 export async function fetchAllStudents() {
   const [profilesRes, publishedRes] = await Promise.all([
-    supabase
-      .rpc("profile_details")
-      .select("*, enrollments(count)")
-      .neq("role", "admin")
-      .order("created_at", { ascending: false }),
-    supabase.from("courses").select("instructor_id").eq("is_published", true),
+    allRows(
+      supabase
+        .rpc("profile_details")
+        .select("*, enrollments(count)")
+        .neq("role", "admin")
+        .order("created_at", { ascending: false })
+        .order("id"),
+    ),
+    allRows(supabase.from("courses").select("instructor_id").eq("is_published", true).order("id")),
   ]);
   if (profilesRes.error) {
     console.error("Error fetching students:", profilesRes.error);
@@ -142,10 +142,24 @@ export async function fetchAllSessions() {
 }
 
 export const updateCourse = (id: string, updates: Row) => patch("courses", id, updates, "course");
-export const updateInstructor = (id: string, updates: Row) =>
-  patch("profiles", id, updates, "instructor");
-export const updateStudent = (id: string, updates: Row) =>
-  patch("profiles", id, updates, "student");
+export type ProfileEdit = {
+  first_name: string;
+  last_name: string;
+  bio?: string | null;
+  expertise?: string[] | null;
+};
+
+// rls only lets people edit their own profile, admins go through this
+export async function updateProfile(id: string, edit: ProfileEdit) {
+  const { error } = await supabase.rpc("admin_update_profile", {
+    p_user: id,
+    p_first_name: edit.first_name,
+    p_last_name: edit.last_name,
+    p_bio: edit.bio ?? null,
+    p_expertise: edit.expertise ?? null,
+  });
+  if (error) throw new Error(`Failed to update profile: ${error.message}`);
+}
 export const updateSession = (id: string, updates: Row) =>
   patch("sessions", id, updates, "session");
 export const updateEnrollmentStatus = (id: string, status: string) =>
@@ -172,19 +186,10 @@ export async function deleteCourse(courseId: string) {
   return true;
 }
 
-export async function suspendInstructor(instructorId: string) {
-  const { error: coursesError } = await supabase
-    .from("courses")
-    .update({ is_published: false, status: "suspended" })
-    .eq("instructor_id", instructorId);
-  if (coursesError) throw new Error(`Failed to unpublish courses: ${coursesError.message}`);
-
-  const { error } = await supabase
-    .from("profiles")
-    .update({ is_suspended: true, updated_at: now() })
-    .eq("id", instructorId);
-  if (error) throw new Error(`Failed to suspend instructor: ${error.message}`);
-  return true;
+// their courses stay as they are, the database hides them while this is on
+export async function setSuspended({ id, suspended }: { id: string; suspended: boolean }) {
+  const { error } = await supabase.rpc("set_suspended", { p_user: id, p_suspended: suspended });
+  if (error) throw new Error(`Failed to update suspension: ${error.message}`);
 }
 
 export async function deleteSession(sessionId: string) {
@@ -194,14 +199,10 @@ export async function deleteSession(sessionId: string) {
 }
 
 export async function fetchCourseEnrollments() {
-  const rows = await list(
-    "enrollments",
-    "*, courses(id, title, profiles!instructor_id(first_name, last_name))",
-    "enrollments",
-  );
-  const students = await profilesById(rows.map((e) => e.student_id));
+  const rows = await list("enrollments", "*, courses(id, title, instructor_id)", "enrollments");
+  const people = await profilesById(rows.flatMap((e) => [e.student_id, e.courses?.instructor_id]));
   return rows.map((e) => {
-    const p = students.get(e.student_id);
+    const p = people.get(e.student_id);
     return {
       id: e.id,
       course_id: e.course_id,
@@ -209,7 +210,7 @@ export async function fetchCourseEnrollments() {
       status: e.status,
       created_at: e.created_at,
       course_title: e.courses?.title || "Unknown Course",
-      instructor_name: nameOf(e.courses?.profiles),
+      instructor_name: nameOf(people.get(e.courses?.instructor_id)),
       student_name: nameOf(p),
       student_email: p?.email || "",
       age: p?.age,
@@ -290,30 +291,20 @@ const clip = (text: string, n: number) => `${text.substring(0, n)}${text.length 
 // the 20 newest things that happened anywhere on the site
 export async function fetchRecentActivities() {
   const [courses, enrollments, sessions, users, questions, answers, reviews] = await Promise.all([
-    recent(
-      "courses",
-      "id, title, created_at, profiles!instructor_id(first_name, last_name)",
-      "courses",
-    ),
-    recent(
-      "enrollments",
-      "id, created_at, profiles!student_id(first_name, last_name), courses(title)",
-      "enrollments",
-    ),
-    recent(
-      "sessions",
-      "id, title, created_at, courses(title, profiles!instructor_id(first_name, last_name))",
-      "sessions",
-    ),
-    recent("profiles", "id, first_name, last_name, role, created_at", "users"),
+    recent("courses", "id, title, created_at, instructor_id", "courses"),
+    recent("enrollments", "id, created_at, student_id, courses(title)", "enrollments"),
+    recent("sessions", "id, title, created_at, courses(title, instructor_id)", "sessions"),
+    list("profiles", "id, first_name, last_name, role, created_at", "users")
+      .then((rows) => rows.slice(0, 10))
+      .catch(() => []),
     recent(
       "questions",
-      "id, title, created_at, is_anonymous, profiles!public_author_id(first_name, last_name), topics(name)",
+      "id, title, created_at, is_anonymous, public_author_id, topics(name)",
       "questions",
     ),
     recent(
       "answers",
-      "id, created_at, is_anonymous, profiles!public_author_id(first_name, last_name), questions(title)",
+      "id, created_at, is_anonymous, public_author_id, questions(title)",
       "answers",
     ),
     recent(
@@ -323,26 +314,35 @@ export async function fetchRecentActivities() {
     ),
   ]);
 
+  const people = await profilesById([
+    ...courses.map((c) => c.instructor_id),
+    ...enrollments.map((e) => e.student_id),
+    ...sessions.map((s) => s.courses?.instructor_id),
+    ...questions.map((q) => q.public_author_id),
+    ...answers.map((a) => a.public_author_id),
+  ]);
+  const who = (id: string) => nameOf(people.get(id));
+
   const activities = [
     ...courses.map((c) => ({
       id: `course-${c.id}`,
       type: "course_created",
       description: `New course created: "${c.title}"`,
-      user_name: nameOf(c.profiles),
+      user_name: who(c.instructor_id),
       timestamp: c.created_at,
     })),
     ...enrollments.map((e) => ({
       id: `enrollment-${e.id}`,
       type: "enrollment",
       description: `Student enrolled in "${e.courses?.title || "Unknown Course"}"`,
-      user_name: nameOf(e.profiles),
+      user_name: who(e.student_id),
       timestamp: e.created_at,
     })),
     ...sessions.map((s) => ({
       id: `session-${s.id}`,
       type: "session_scheduled",
       description: `Session scheduled: "${s.title}" for ${s.courses?.title || "Unknown Course"}`,
-      user_name: nameOf(s.courses?.profiles),
+      user_name: who(s.courses?.instructor_id),
       timestamp: s.created_at,
     })),
     ...users.map((u) => ({
@@ -356,14 +356,14 @@ export async function fetchRecentActivities() {
       id: `question-${q.id}`,
       type: "question_posted",
       description: `New question in ${q.topics?.name || "Unknown Topic"}: "${clip(q.title, 50)}"`,
-      user_name: q.is_anonymous ? "Anonymous" : nameOf(q.profiles),
+      user_name: q.is_anonymous ? "Anonymous" : who(q.public_author_id),
       timestamp: q.created_at,
     })),
     ...answers.map((a) => ({
       id: `answer-${a.id}`,
       type: "answer_posted",
       description: `Answered question: "${clip(a.questions?.title || "Unknown Question", 40)}"`,
-      user_name: a.is_anonymous ? "Anonymous" : nameOf(a.profiles),
+      user_name: a.is_anonymous ? "Anonymous" : who(a.public_author_id),
       timestamp: a.created_at,
     })),
     ...reviews.map((r) => ({

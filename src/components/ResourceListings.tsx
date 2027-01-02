@@ -18,6 +18,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 type Props = {
   resources: Resource[];
   loading?: boolean;
+  // more rows are still on the way
+  partial?: boolean;
   icon?: IconifyIcon;
   onResourceClick?: (id: string) => void;
   filtering?: boolean;
@@ -41,6 +43,7 @@ type SortBy = keyof typeof SORTS;
 export default function ResourceListings({
   resources,
   loading = false,
+  partial = false,
   icon,
   onResourceClick,
   filtering = false,
@@ -74,7 +77,7 @@ export default function ResourceListings({
     <div ref={top} className="flex min-w-0 scroll-mt-[var(--site-header-clearance)] flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className="text-base text-muted-foreground">
-          {loading ? "Loading..." : `${sorted.length} resource${sorted.length === 1 ? "" : "s"}`}
+          {loading || partial ? "Loading..." : `${sorted.length} resource${sorted.length === 1 ? "" : "s"}`}
         </p>
         <div className="flex items-center gap-3">
           <span id="sort-label" className="text-base font-bold">
@@ -141,7 +144,7 @@ export default function ResourceListings({
         </ul>
       )}
 
-      {!loading && pages > 1 && (
+      {!loading && !partial && pages > 1 && (
         <Pager page={current} pages={pages} pageHref={pageHref} onPageChange={goTo} />
       )}
     </div>

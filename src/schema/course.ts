@@ -84,8 +84,7 @@ export const editCourseSchema = z
       if (message) ctx.addIssue({ code: "custom", message });
     }),
     startDate: z.string(),
-    repeatEvery: numeric,
-    repeatUnit: z.string(),
+    frequency: z.string(),
     selectedDays: z.array(z.string()),
     endDate: z.string(),
     hasEndDate: z.boolean(),
@@ -101,7 +100,6 @@ export const editCourseSchema = z
       fail(path, value === "" ? REQUIRED : numberError(value, ...range));
 
     check("sessionDuration", v.sessionDuration, 15, Infinity, 15);
-    check("repeatEvery", v.repeatEvery, 1, 52);
     fail("timezone", v.timezone ? "" : CHOOSE);
     fail("startDate", v.startDate ? "" : REQUIRED);
     if (!v.hasEndDate) return;

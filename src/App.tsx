@@ -16,6 +16,7 @@ import ScrollToTop from "@/components/ScrollToTop";
 import { useTheme } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { clearRecovery, isRecoveryPending } from "@/lib/passwordRecovery";
 import { supabase } from "@/lib/supabase";
 import LandingPage from "@/pages/LandingPage";
 import { cleanPath, trackPageView } from "@/utils/analytics";
@@ -71,6 +72,7 @@ const DashboardProfile = lazy(() =>
 );
 const MyCommunity = lazy(() => import("@/pages/MyCommunity"));
 const Neurodiversity = lazy(() => import("@/pages/Neurodiversity"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
 const Onboarding = lazy(() => import("@/pages/Onboarding"));
 const PrivacyPolicy = lazy(() => import("@/pages/Privacy"));
 const ProfessionalApply = lazy(() => import("@/pages/professional"));
@@ -86,6 +88,7 @@ const NotificationSettings = lazy(() => import("@/pages/NotificationSettings"));
 const Unsubscribe = lazy(() => import("@/pages/Unsubscribe"));
 const Professionals = lazy(() => import("@/pages/Professionals"));
 const Verification = lazy(() => import("@/pages/Verification"));
+const About = lazy(() => import("@/pages/About"));
 const TermsOfService = lazy(() => import("@/pages/TermsOfService"));
 const TopicDetail = lazy(() => import("@/pages/TopicDetail"));
 const ResourceDetailPage = lazy(() => import("@/pages/resource-detail-page"));
@@ -115,14 +118,14 @@ function PasswordRecoveryDetector() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const pending = localStorage.getItem("password_recovery_pending") === "true";
-    if (!pending) return;
+    if (!isRecoveryPending()) return;
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event: string) => {
-      if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") {
-        localStorage.removeItem("password_recovery_pending");
+      // checked again, a normal sign-in clears the flag
+      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && isRecoveryPending())) {
+        clearRecovery();
         subscription.unsubscribe();
         navigate("/auth/reset-password", { replace: true });
       }
@@ -165,7 +168,7 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/auth/reset-password" element={<ResetPassword />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/onboarding" element={guard(<Onboarding />)} />
           <Route path="/role-selection" element={<Navigate to="/" replace />} />
 
           <Route element={<Layout />}>
@@ -205,9 +208,10 @@ export default function App() {
             <Route path="terms-of-service" element={<TermsOfService />} />
             <Route path="professionals" element={<Professionals />} />
             <Route path="verification" element={<Verification />} />
+            <Route path="about" element={<About />} />
             <Route path="unsubscribe" element={<Unsubscribe />} />
             <Route path="neurodiversity" element={to("/content")} />
-            <Route path="community/create-topic" element={<CreateTopic />} />
+            <Route path="community/create-topic" element={guard(<CreateTopic />)} />
             <Route path="community/:slug/ask" element={<AskQuestion />} />
 
             <Route
@@ -245,6 +249,7 @@ export default function App() {
             <Route path="profile" element={<MoveTo path="/dashboard/profile" />} />
             <Route path="notifications" element={guard(<Notifications />)} />
             <Route path="settings/notifications" element={<MoveTo path="/dashboard/notifications" />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
 
           <Route

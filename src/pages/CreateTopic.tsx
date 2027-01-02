@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
@@ -40,10 +40,6 @@ export default function CreateTopic() {
     defaultValues: { name: "", description: "" },
   });
   const name = useWatch({ control: form.control, name: "name" });
-
-  useEffect(() => {
-    if (!user) navigate("/login", { state: { from: "/community/create-topic" } });
-  }, [user, navigate]);
 
   const submit = ({ name, description }: TopicValues) => {
     create.reset();
