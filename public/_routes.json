@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/community/*/question/*"],
+  "include": ["/community/*/question/*", "/care/*/*"],
   "exclude": []
 }
