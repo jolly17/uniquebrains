@@ -10,7 +10,7 @@ const joined = (v?: string) =>
     ? new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
     : "-";
 
-export function getColumns(onSuspend: (row: Instructor) => void): ColumnDef<Instructor>[] {
+export function getColumns(onToggle: (row: Instructor) => void): ColumnDef<Instructor>[] {
   return [
     {
       accessorKey: "first_name",
@@ -37,22 +37,18 @@ export function getColumns(onSuspend: (row: Instructor) => void): ColumnDef<Inst
       header: "Actions",
       cell: ({ row: { original: row } }) => (
         <div className="flex gap-2">
-          {row.is_suspended ? (
-            <span className="text-sm font-medium text-destructive italic">Suspended</span>
-          ) : (
-            <Button
-              type="button"
-              title="Suspend instructor and unpublish all courses"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSuspend(row);
-              }}
-              variant="destructive"
-              size="sm"
-            >
-              Suspend
-            </Button>
-          )}
+          <Button
+            type="button"
+            title={row.is_suspended ? "Show their courses again" : "Hide their courses"}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle(row);
+            }}
+            variant={row.is_suspended ? "outline" : "destructive"}
+            size="sm"
+          >
+            {row.is_suspended ? "Unsuspend" : "Suspend"}
+          </Button>
         </div>
       ),
     },

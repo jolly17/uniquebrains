@@ -27,6 +27,27 @@ export function convertTo12HourFormat(time24h?: string | null) {
   return `${hours % 12 || 12}:${pad(minutes)} ${hours >= 12 ? "PM" : "AM"}`;
 }
 
+// "YYYY-MM-DD" as local midnight, new Date() alone reads it as UTC
+export const parseDay = (day: string) => new Date(`${day}T00:00`);
+
+// a moment as a timezone's clock shows it, readable with getDate(), getHours() etc
+export function inZone(at: Date, timeZone?: string | null) {
+  if (!timeZone) return new Date(at);
+  return new Date(at.toLocaleString("sv-SE", { timeZone }).replace(" ", "T"));
+}
+
+// the moment a timezone's clock reads hours:minutes on that calendar day
+export function zonedTime(day: Date, hours: number, minutes: number, timeZone?: string | null) {
+  const local = new Date(day);
+  local.setHours(hours, minutes, 0, 0);
+  if (!timeZone) return local;
+  const wall = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes);
+  const offset = (t: number) =>
+    Date.parse(new Date(t).toLocaleString("sv-SE", { timeZone }).replace(" ", "T") + "Z") - t;
+  // second pass covers days where the clocks change
+  return new Date(wall - offset(wall - offset(wall)));
+}
+
 // "HH:MM" in the instructor's timezone -> "HH:MM" in the browser's, using today for DST
 export function convertToLocalTime(time: string, instructorTimezone?: string | null) {
   if (!time || !instructorTimezone) return time;

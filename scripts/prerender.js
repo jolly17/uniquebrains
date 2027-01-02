@@ -8,6 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import puppeteer from 'puppeteer';
 import { milestones } from './milestones.js';
+import { writeStubs } from './stub-pages.js';
 
 dotenv.config();
 
@@ -23,7 +24,7 @@ const TYPES = {
 
 const staticRoutes = [
   '/', '/courses', '/content', '/content/neurodiversity', '/content/sensory-differences',
-  '/content/hygiene-guide', '/community', '/care', '/privacy-policy', '/terms-of-service', '/professionals', '/verification', '/teach',
+  '/content/hygiene-guide', '/community', '/care', '/privacy-policy', '/terms-of-service', '/professionals', '/verification', '/about', '/teach',
   ...milestones.map((m) => `/care/${m.id}`),
 ];
 
@@ -70,6 +71,12 @@ async function dynamicRoutes() {
 
 const home = readFileSync(join(outDir, 'index.html'), 'utf-8');
 const root = normalize(join(process.cwd(), outDir));
+// for functions/ on Cloudflare: the page before prerendering, and the public Supabase settings
+writeFileSync(join(outDir, 'app-shell.html'), home);
+writeFileSync(
+  join(outDir, 'public-env.json'),
+  JSON.stringify({ url: process.env.VITE_SUPABASE_URL, anonKey: process.env.VITE_SUPABASE_ANON_KEY }),
+);
 
 // serves outDir like GitHub Pages, with the untouched index.html for routes that have no file
 const server = createServer((req, res) => {
@@ -114,11 +121,22 @@ async function render(route) {
     // let state settle after the last fetch lands
     await new Promise((r) => setTimeout(r, 300));
     const { html, cache, text } = await page.evaluate(() => {
+      // care lists run to thousands of rows, so keep just the ones on screen
+      const label = 'View details for ';
+      const shown = new Set(
+        [...document.querySelectorAll(`article button[aria-label^="${label}"]`)].map((b) =>
+          b.getAttribute('aria-label').slice(label.length),
+        ),
+      );
       const queries = window.__queryClient
         .getQueryCache()
         .getAll()
         .filter((q) => q.state.status === 'success')
-        .map((q) => ({ key: q.queryKey, data: q.state.data }));
+        .map(({ queryKey: key, state: { data } }) =>
+          key[0] === 'care' && key[1] === 'resources'
+            ? { key, data: data.filter((r) => shown.has(r.name)), partial: true }
+            : { key, data },
+        );
       return {
         html: document.documentElement.outerHTML,
         cache: queries,
@@ -158,5 +176,6 @@ await Promise.all(workers);
 await browser.close();
 server.close();
 console.log(`prerender: ${done} pages, ${failed} skipped`);
+await writeStubs(outDir, home);
 // a few misses are fine, a total miss means the setup is broken
 if (done === 0) process.exit(1);

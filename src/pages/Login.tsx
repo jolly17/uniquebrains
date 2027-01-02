@@ -49,7 +49,7 @@ export default function Login() {
 
   return (
     <>
-      <SEO noindex />
+      <SEO title="Sign in | UniqueBrains" noindex />
       <AuthShell
         title="Welcome back"
       subtitle="Sign in to continue your learning journey"

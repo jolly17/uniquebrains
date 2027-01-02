@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, LoaderCircle } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useConfirmWorkEmail } from "@/apis/professional";
+import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { HEADING } from "@/lib/styles";
@@ -22,6 +23,7 @@ export default function ConfirmWorkEmail() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
+      <SEO title="Confirm work email | UniqueBrains" noindex />
       <Card variant="panel">
         <CardContent className="space-y-5 p-6 sm:p-8">
           {!token ? (
@@ -36,7 +38,7 @@ export default function ConfirmWorkEmail() {
                   </p>
                 </div>
               </div>
-              <Button asChild size="pill">
+              <Button asChild size="pill" className="h-auto text-center whitespace-normal">
                 <Link to="/professional/apply">Go to professional application</Link>
               </Button>
             </>

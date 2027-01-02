@@ -25,13 +25,12 @@ export type Resource = {
 
 export type Review = {
   id: string;
-  user_id: string;
   reviewer_name: string;
   rating: number;
   review_text: string;
   created_at: string;
-  provider_reply?: string | null;
-  replied_at?: string | null;
+  reply?: string | null;
+  reply_at?: string | null;
 };
 
 export type AddressForm = Record<"address" | "city" | "state" | "zip_code" | "country", string>;

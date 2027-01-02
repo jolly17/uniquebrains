@@ -60,9 +60,6 @@ export function LinkPracticeStep({
   const practiceName = selectedResource?.name ?? newPractice?.name ?? "your practice";
   const trimmedEmail = workEmail.trim();
   const freeEmail = trimmedEmail.length > 0 && isFreeEmail(trimmedEmail);
-  const canSendDomainLink = Boolean(
-    trimmedEmail && !freeEmail && workEmailSchema.safeParse({ email: trimmedEmail }).success,
-  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,24 +82,24 @@ export function LinkPracticeStep({
       .filter(Boolean)
       .join(" | ");
 
-    let createdRequestId: string;
+    let createdRequest: Awaited<ReturnType<typeof submitRequest.mutateAsync>>;
     try {
-      const created = await submitRequest.mutateAsync({
+      createdRequest = await submitRequest.mutateAsync({
         userId,
         resourceId: selectedResource?.id ?? null,
         kind: mode,
-        practice: mode === "create" ? newPractice ?? undefined : undefined,
+        practice: mode === "create" ? (newPractice ?? undefined) : undefined,
         message: fullMessage || undefined,
       });
-      createdRequestId = created.id;
     } catch {
       return;
     }
 
     let emailSent = false;
-    if (canSendDomainLink) {
+    // the database decides who needs a confirmation link
+    if (createdRequest.status === "awaiting_email") {
       try {
-        await sendWorkEmail.mutateAsync({ requestId: createdRequestId });
+        await sendWorkEmail.mutateAsync({ requestId: createdRequest.id });
         emailSent = true;
       } catch {
         // Request is already saved for manual admin review if email delivery fails

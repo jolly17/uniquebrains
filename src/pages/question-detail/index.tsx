@@ -176,7 +176,7 @@ export default function QuestionDetail() {
       <QuestionHeader slug={slug} id={id} topic={q?.topics?.name} title={q?.title} />
 
       <div className="mx-auto grid max-w-page gap-8 px-6 py-6 sm:py-10 md:px-12 lg:grid-cols-[minmax(0,45rem)_20rem] lg:gap-12">
-        <main className="min-w-0">
+        <div className="min-w-0">
           {!q ? (
             <div className="space-y-4">
               <p role="status" className="sr-only">
@@ -228,7 +228,7 @@ export default function QuestionDetail() {
             onSubmit={postAnswer}
             requireLogin={requireLogin}
           />
-        </main>
+        </div>
 
         <QuestionSidebar
           slug={slug}

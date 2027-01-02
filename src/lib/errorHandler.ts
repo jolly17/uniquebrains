@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/react";
+import { captureException } from "@/lib/sentry";
 
 export class APIError extends Error {
   code: string;
@@ -25,7 +25,7 @@ export function handleSupabaseError(
     error.details || {},
   );
 
-  Sentry.captureException(apiError, {
+  captureException(apiError, {
     tags: {
       errorType: "supabase",
       errorCode: error.code || "UNKNOWN",

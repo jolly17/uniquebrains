@@ -2,6 +2,7 @@ import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
 import { randomBrainAvatar } from "@/lib/brainAvatar";
 import { generateCommunityHandle } from "@/lib/communityHandle";
+import { clearRecovery } from "@/lib/passwordRecovery";
 import { supabase } from "@/lib/supabase";
 import { getOwnProfile } from "@/services/profileService";
 
@@ -96,6 +97,7 @@ export async function signIn(email: string, password: string) {
   try {
     if (!email || !password) return { ...none, error: fail("Email and password are required") };
 
+    clearRecovery();
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { ...none, error };
 

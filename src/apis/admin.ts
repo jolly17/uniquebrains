@@ -13,13 +13,13 @@ import {
   fetchDashboardStats,
   fetchRecentActivities,
   sendBulkEmailToStudents,
-  suspendInstructor,
+  setSuspended,
   updateCourse,
   updateCourseOrder,
   updateEnrollmentStatus,
-  updateInstructor,
   updateSession,
-  updateStudent,
+  updateProfile,
+  type ProfileEdit,
 } from "@/services/adminService";
 import { deleteTopic, fetchAdminTopics, updateTopic } from "@/services/adminTopicService";
 import {
@@ -33,12 +33,12 @@ import {
 } from "@/services/analyticsService";
 import { bulkUploadResources } from "@/services/bulkUploadService";
 import {
-  approveClaim,
+  approveRequest,
   getAdminCredentials,
   getCardEdits,
   getClaims,
   getDisputes,
-  rejectClaim,
+  rejectRequest,
   resolveDispute,
   reverifyClaim,
   revokeClaim,
@@ -117,15 +117,14 @@ export const useReorderCourses = () => useAdminWrite(updateCourseOrder, "courses
 
 export const useAdminInstructors = () => useAdminRead("instructors", fetchAllInstructors);
 
-export const useUpdateInstructor = () =>
-  useAdminWrite(({ id, updates }: Update) => updateInstructor(id, updates));
+export const useUpdateProfile = () =>
+  useAdminWrite(({ id, updates }: { id: string; updates: ProfileEdit }) =>
+    updateProfile(id, updates),
+  );
 
-export const useSuspendInstructor = () => useAdminWrite(suspendInstructor, "courses");
+export const useSetSuspended = () => useAdminWrite(setSuspended, "courses");
 
 export const useAdminStudents = () => useAdminRead("students", fetchAllStudents);
-
-export const useUpdateStudent = () =>
-  useAdminWrite(({ id, updates }: Update) => updateStudent(id, updates));
 
 export const useAdminSessions = () => useAdminRead("sessions", fetchAllSessions);
 
@@ -199,7 +198,7 @@ export const useAdminClaims = () => useAdminRead("claims", getClaims);
 export const useApproveClaim = () =>
   useAdminWrite(
     async (id: string) => {
-      await approveClaim(id);
+      await approveRequest(id);
       trackEvent("claim_approved");
     },
     "care",
@@ -208,7 +207,7 @@ export const useApproveClaim = () =>
 
 type Review = { id: string; why: string };
 
-export const useRejectClaim = () => useAdminWrite(({ id, why }: Review) => rejectClaim(id, why));
+export const useRejectClaim = () => useAdminWrite(({ id, why }: Review) => rejectRequest(id, why));
 
 export const useRevokeClaim = () =>
   useAdminWrite(({ id, why }: Review) => revokeClaim(id, why), "care", "profile");

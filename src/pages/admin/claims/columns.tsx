@@ -261,7 +261,7 @@ export function getRequestColumns({
       header: "Actions",
       enableSorting: false,
       cell: ({ row: { original: r } }) =>
-        r.status === "pending" || r.status === "awaiting_owner" ? (
+        ["pending", "awaiting_email", "awaiting_owner"].includes(r.status) ? (
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" onClick={() => onApprove(r)}>
               Approve

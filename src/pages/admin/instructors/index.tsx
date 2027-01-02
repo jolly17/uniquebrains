@@ -3,8 +3,8 @@ import { useState } from "react";
 import {
   useAdminBanner,
   useAdminInstructors,
-  useSuspendInstructor,
-  useUpdateInstructor,
+  useSetSuspended,
+  useUpdateProfile,
 } from "@/apis/admin";
 import { ErrorBanner, PageHeader, SuccessBanner } from "@/components/admin/AdminUI";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -17,8 +17,8 @@ import type { Instructor } from "./types";
 
 export default function AdminInstructors() {
   const { data, isPending, error: loadError } = useAdminInstructors();
-  const update = useUpdateInstructor();
-  const suspend = useSuspendInstructor();
+  const update = useUpdateProfile();
+  const suspend = useSetSuspended();
   const { error, success, setError, flash, dismiss } = useAdminBanner(
     loadError,
     "Failed to load instructors",
@@ -36,7 +36,14 @@ export default function AdminInstructors() {
           first_name: form.first_name,
           last_name: form.last_name,
           bio: form.bio,
-          expertise: form.expertise,
+          // a string once typed in, the column is a list
+          expertise:
+            typeof form.expertise === "string"
+              ? form.expertise
+                  .split(",")
+                  .map((s: string) => s.trim())
+                  .filter(Boolean)
+              : form.expertise,
         },
       });
       setEditing(null);
@@ -49,13 +56,14 @@ export default function AdminInstructors() {
   const confirmSuspend = async () => {
     if (!toSuspend) return;
     setError("");
+    const suspended = !toSuspend.is_suspended;
     try {
-      await suspend.mutateAsync(toSuspend.id);
+      await suspend.mutateAsync({ id: toSuspend.id, suspended });
       flash(
-        `Instructor "${toSuspend.first_name} ${toSuspend.last_name}" has been suspended. All their courses have been unpublished.`,
+        `Instructor "${toSuspend.first_name} ${toSuspend.last_name}" has been ${suspended ? "suspended" : "unsuspended"}.`,
       );
     } catch {
-      setError("Failed to suspend instructor. Please try again.");
+      setError("Failed to update the suspension. Please try again.");
     } finally {
       setToSuspend(null);
     }
@@ -68,10 +76,7 @@ export default function AdminInstructors() {
 
   return (
     <div className="mx-auto w-full max-w-page">
-      <PageHeader
-        title="Teachers with courses"
-        subtitle="Members with a published course"
-      />
+      <PageHeader title="Teachers with courses" subtitle="Members with a published course" />
 
       {success && <SuccessBanner>{success}</SuccessBanner>}
       {error && <ErrorBanner message={error} onDismiss={dismiss} />}
@@ -97,28 +102,30 @@ export default function AdminInstructors() {
 
       {toSuspend && (
         <ConfirmDialog
-          title="Suspend instructor?"
+          title={toSuspend.is_suspended ? "Unsuspend instructor?" : "Suspend instructor?"}
           busy={suspend.isPending}
-          confirmLabel="Suspend instructor"
-          busyLabel="Suspending..."
+          confirmLabel={toSuspend.is_suspended ? "Unsuspend" : "Suspend instructor"}
+          busyLabel="Saving..."
           onCancel={() => setToSuspend(null)}
           onConfirm={confirmSuspend}
         >
           <p>
-            Are you sure you want to suspend{" "}
             <strong>
               {toSuspend.first_name} {toSuspend.last_name}
             </strong>
-            ?
           </p>
-          <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4">
-            <p className="mb-2 font-semibold text-foreground">This action will:</p>
-            <ul className="list-disc pl-5 text-sm text-destructive [&>li]:mb-1">
-              <li>Unpublish all of their courses ({toSuspend.courses_count || 0} courses)</li>
-              <li>Mark their account as suspended</li>
-              <li>Students will no longer see their courses</li>
-            </ul>
-          </div>
+          {toSuspend.is_suspended ? (
+            <p>Their published courses show again, and they can take new courses and students.</p>
+          ) : (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4">
+              <p className="mb-2 font-semibold text-foreground">Until you unsuspend them:</p>
+              <ul className="list-disc pl-5 text-sm text-destructive [&>li]:mb-1">
+                <li>Their courses are hidden from the public</li>
+                <li>They can't create courses, and nobody new can enrol</li>
+                <li>Students already enrolled keep access</li>
+              </ul>
+            </div>
+          )}
         </ConfirmDialog>
       )}
     </div>

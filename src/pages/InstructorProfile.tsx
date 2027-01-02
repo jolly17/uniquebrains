@@ -10,6 +10,8 @@ import {
   useReplyToCourseReview,
 } from "@/apis/professional";
 import { useInstructorProfile } from "@/apis/teaching";
+import { realExpertise } from "@/services/shared";
+import { authorName } from "@/components/community/format";
 import { hasPublicProfile } from "@/apis/publicProfile";
 import { type CourseSummary } from "@/components/CourseCard";
 import CourseCarousel from "@/components/CourseCarousel";
@@ -22,13 +24,7 @@ import VerifiedBadge, { ADVICE_DISCLAIMER, VerificationLink } from "@/components
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
@@ -166,6 +162,7 @@ function InstructorProfileContent() {
   }
 
   const { instructor, reviews } = data;
+  const expertise = realExpertise(instructor.expertise);
   const courses: CourseSummary[] = data.courses;
   const first = instructor.first_name ?? "";
   const last = instructor.last_name ?? "";
@@ -187,7 +184,7 @@ function InstructorProfileContent() {
     <PageContainer>
       <SEO
         title={`${name}, Professional | UniqueBrains`}
-        description={`Courses and care listings by ${name} on UniqueBrains${instructor.expertise?.length ? `, covering ${instructor.expertise.join(", ")}` : ""}.`}
+        description={`Courses and care listings by ${name} on UniqueBrains${expertise.length ? `, covering ${expertise.join(", ")}` : ""}.`}
       />
       {isOwnProfile && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-edge bg-muted p-4">
@@ -199,7 +196,10 @@ function InstructorProfileContent() {
           </div>
         </div>
       )}
-      <Card variant="panel" className="mb-12 bg-primary p-6 text-primary-foreground md:p-10">
+      <Card
+        variant="panel"
+        className="mb-12 bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] md:p-10"
+      >
         <div className="flex items-center gap-8 max-lg:flex-col max-lg:text-center">
           <div className="size-32 shrink-0 overflow-hidden rounded-full border-4 border-primary-foreground/30 md:size-36">
             {photo ? (
@@ -227,9 +227,9 @@ function InstructorProfileContent() {
                   Professional
                 </Badge>
               )}
-              {!!instructor.expertise?.length && (
+              {!!expertise.length && (
                 <span className="flex items-center gap-2 opacity-95">
-                  🎯 {instructor.expertise.join(", ")}
+                  🎯 {expertise.join(", ")}
                 </span>
               )}
             </div>
@@ -366,7 +366,6 @@ function InstructorProfileContent() {
         </Card>
       )}
 
-
       {(courses.length > 0 || reviews.length > 0) && (
         <Card variant="panel" className="p-6 md:p-8">
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -403,10 +402,7 @@ function InstructorProfileContent() {
                   <div className="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
                     <div className="min-w-0">
                       <div className="mb-1 flex flex-wrap items-center gap-2 text-base font-semibold text-foreground">
-                        <span>
-                          {`${r.profiles?.first_name ?? ""} ${r.profiles?.last_name ?? ""}`.trim() ||
-                            "Deleted member"}
-                        </span>
+                        <span>{authorName(false, r.profiles)}</span>
                         <Badge variant="secondary" className="text-xs font-normal">
                           Enrolled student
                         </Badge>
@@ -431,19 +427,16 @@ function InstructorProfileContent() {
                     <StarRating rating={r.rating} />
                   </div>
                   <p className="m-0 leading-[1.6] text-muted-foreground">{r.comment}</p>
-                  {r.instructor_reply ? (
+                  {r.reply ? (
                     <div className="mt-3 rounded-xl border border-border bg-muted p-3 text-sm">
                       <p className="mb-1 font-semibold text-foreground">
                         Reply from {instructor.first_name}
                       </p>
-                      <p className="text-muted-foreground">{r.instructor_reply}</p>
+                      <p className="text-muted-foreground">{r.reply}</p>
                     </div>
                   ) : isOwnProfile ? (
                     replyingTo === r.id ? (
-                      <CourseReviewReplyForm
-                        reviewId={r.id}
-                        onDone={() => setReplyingTo(null)}
-                      />
+                      <CourseReviewReplyForm reviewId={r.id} onDone={() => setReplyingTo(null)} />
                     ) : (
                       <Button
                         type="button"

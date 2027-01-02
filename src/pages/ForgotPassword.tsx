@@ -7,6 +7,7 @@ import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { resetPassword } from "@/lib/auth";
+import { clearRecovery, startRecovery } from "@/lib/passwordRecovery";
 import { forgotPasswordSchema, type ForgotPasswordValues } from "@/schema/auth";
 
 export default function ForgotPassword() {
@@ -21,10 +22,10 @@ export default function ForgotPassword() {
     setError("");
     try {
       // App's PasswordRecoveryDetector looks for this when the email link lands on /
-      localStorage.setItem("password_recovery_pending", "true");
+      startRecovery();
       const { error: resetError } = await resetPassword(email);
       if (resetError) {
-        localStorage.removeItem("password_recovery_pending");
+        clearRecovery();
         setError(resetError.message || "Failed to send reset email. Please try again.");
       } else {
         setSentTo(email);
@@ -39,7 +40,7 @@ export default function ForgotPassword() {
   if (sentTo) {
     return (
       <>
-        <SEO noindex />
+        <SEO title="Forgot password | UniqueBrains" noindex />
         <AuthShell title="Check your email" switchTo={back}>
         <AuthNote>
           We've sent a password reset link to <strong>{sentTo}</strong>. Click the link in the email
@@ -64,7 +65,7 @@ export default function ForgotPassword() {
 
   return (
     <>
-      <SEO noindex />
+      <SEO title="Forgot password | UniqueBrains" noindex />
       <AuthShell
         title="Forgot password?"
       subtitle="No worries! Enter your email address and we'll send you a link to reset your password."

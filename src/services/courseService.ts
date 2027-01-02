@@ -1,20 +1,30 @@
-import * as Sentry from "@sentry/react";
-
 import { handleSupabaseError } from "@/lib/errorHandler";
+import type { AuthorProfile } from "@/components/community/format";
+import { addBreadcrumb } from "@/lib/sentry";
 import { supabase } from "@/lib/supabase";
+import { getFullName } from "@/services/accountService";
 import {
   callFunction,
   isValidUrl,
   meetingLink,
+  realExpertise,
   requireOwnCourse,
   WITH_LINK,
+  SHOWN_NAME,
+  withNames,
 } from "@/services/shared";
-import { convertTo24HourFormat, convertTo24HourParts } from "@/utils/timezoneUtils";
+import {
+  convertTo24HourFormat,
+  convertTo24HourParts,
+  inZone,
+  parseDay,
+  zonedTime,
+} from "@/utils/timezoneUtils";
 
 type Row = Record<string, unknown>;
 type NameParts = { first_name: string; last_name: string };
 const instructorName = (p?: NameParts | null) =>
-  p ? `${p.first_name} ${p.last_name}`.trim() : "Unknown Instructor";
+  [p?.first_name, p?.last_name].filter(Boolean).join(" ") || "Unknown Instructor";
 
 async function nextSession(courseId: string, columns: string) {
   const { data, error } = await supabase
@@ -194,6 +204,7 @@ type Schedule = {
   sessionTime?: string | null;
   sessionDuration?: string | number | null;
   frequency?: string | null;
+  timezone?: string | null;
 };
 
 const weekday = (d: Date) => d.toLocaleDateString("en-US", { weekday: "long" });
@@ -212,8 +223,7 @@ async function createCourseSessions(courseId: string, schedule: Schedule) {
   const { hours, minutes } = convertTo24HourParts(schedule.sessionTime);
   const duration = parseInt(String(schedule.sessionDuration));
   const sessionOn = (day: Date, title: string) => {
-    const at = new Date(day);
-    at.setHours(hours, minutes, 0, 0);
+    const at = zonedTime(day, hours, minutes, schedule.timezone);
     return {
       course_id: courseId,
       title,
@@ -224,7 +234,7 @@ async function createCourseSessions(courseId: string, schedule: Schedule) {
     };
   };
 
-  const start = new Date(schedule.startDate);
+  const start = parseDay(schedule.startDate);
   const frequency = schedule.frequency || "weekly";
   const days = schedule.selectedDays || [];
   const sessions: ReturnType<typeof sessionOn>[] = [];
@@ -240,7 +250,7 @@ async function createCourseSessions(courseId: string, schedule: Schedule) {
     }
   } else {
     // weekly or biweekly. open ended courses only get their first 5 sessions up front
-    const endDate = schedule.hasEndDate && schedule.endDate ? new Date(schedule.endDate) : null;
+    const endDate = schedule.hasEndDate && schedule.endDate ? parseDay(schedule.endDate) : null;
     const max = endDate ? 1000 : 5;
     const firstWeek = new Date(start);
     firstWeek.setDate(firstWeek.getDate() - firstWeek.getDay());
@@ -251,7 +261,7 @@ async function createCourseSessions(courseId: string, schedule: Schedule) {
       week.setDate(week.getDate() - week.getDay());
       const onWeek =
         frequency === "weekly" ||
-        (frequency === "biweekly" && Math.floor((+week - +firstWeek) / WEEK_MS) % 2 === 0);
+        (frequency === "biweekly" && Math.round((+week - +firstWeek) / WEEK_MS) % 2 === 0);
       if (onWeek && days.includes(weekday(day)))
         sessions.push(sessionOn(day, `Session ${sessions.length + 1} Topics`));
       day.setDate(day.getDate() + 1);
@@ -271,9 +281,8 @@ export async function getInstructorCourses(instructorId: string) {
   if (!instructorId) throw new Error("Instructor ID is required");
   const { data, error } = await supabase
     .from("courses")
-    .select(`*, enrollments!inner(count), sessions(count), ${WITH_LINK}`)
+    .select(`*, sessions(count), ${WITH_LINK}`)
     .eq("instructor_id", instructorId)
-    .neq("enrollments.status", "dropped")
     .order("created_at", { ascending: false });
   if (error) throw new Error(`Failed to fetch courses: ${error.message}`);
   return (data || []).map((c) => ({ ...c, meeting_link: meetingLink(c) }));
@@ -293,12 +302,12 @@ async function enrollmentCounts(ids: string[]) {
 
 // pass an instructor to get just their courses
 export async function getAllPublishedCourses(instructorId?: string) {
-  Sentry.addBreadcrumb({ category: "api", message: "Fetching published courses", level: "info" });
+  addBreadcrumb({ category: "api", message: "Fetching published courses", level: "info" });
 
   let query = supabase
     .from("courses")
     .select(
-      "*, profiles!instructor_id(id, first_name, last_name, avatar_url, is_verified_professional, professional_title), sessions(count)",
+      `*, profiles!instructor_id(id, ${SHOWN_NAME}, is_verified_professional, professional_title), sessions(count)`,
     )
     .eq("status", "published")
     .eq("is_published", true);
@@ -339,9 +348,9 @@ export type CourseReview = {
   rating: number;
   comment: string;
   created_at: string;
-  instructor_reply?: string | null;
-  replied_at?: string | null;
-  profiles: { first_name: string | null; last_name: string | null } | null;
+  reply?: string | null;
+  reply_at?: string | null;
+  profiles: AuthorProfile;
   courses: { title: string } | null;
 };
 
@@ -361,7 +370,7 @@ export async function getReviewsForCourses(courseIds: string[]) {
   const { data, error } = await supabase
     .from("reviews")
     .select(
-      "*, profiles:student_id (id, first_name, last_name, avatar_url), courses:course_id (id, title)",
+      `*, profiles:student_id (id, ${SHOWN_NAME}, community_handle, identity_mode, public_name), courses:course_id (id, title)`,
     )
     .in("course_id", courseIds)
     .eq("is_published", true)
@@ -378,7 +387,7 @@ export async function getCourseById(courseId: string) {
     data: { session },
   } = await supabase.auth.getSession();
   const hidden = session ? `, ${WITH_LINK}, course_payment(instructions)` : "";
-  const columns = `*, profiles!instructor_id(id, first_name, last_name, avatar_url, bio, expertise, is_verified_professional, professional_title), sessions(*)${hidden}`;
+  const columns = `*, profiles!instructor_id(id, ${SHOWN_NAME}, bio, expertise, is_verified_professional, professional_title), sessions(*)${hidden}`;
 
   const [{ data: course, error }, counts, ratings] = await Promise.all([
     supabase
@@ -392,6 +401,12 @@ export async function getCourseById(courseId: string) {
   ]);
   if (error) throw new Error(`Failed to fetch course: ${error.message}`);
 
+  // an unpublished course's teacher has no shown name, its own people can still ask
+  if (course.profiles && !course.profiles.first_name) {
+    const [named] = await withNames([course], "instructor_id");
+    course.profiles = named.profiles;
+  }
+
   return {
     ...course,
     meeting_link: meetingLink(course),
@@ -401,7 +416,7 @@ export async function getCourseById(courseId: string) {
     instructorVerified: !!course.profiles?.is_verified_professional,
     instructorTitle: (course.profiles?.professional_title as string | null) ?? null,
     instructorBio: course.profiles?.bio || "",
-    instructorExpertise: course.profiles?.expertise || [],
+    instructorExpertise: realExpertise(course.profiles?.expertise),
     currentEnrollment: counts.get(courseId) ?? 0,
     totalSessions: course.sessions?.length || 0,
     ...(ratings.get(courseId) ?? NO_RATING),
@@ -417,9 +432,9 @@ export async function getCourseById(courseId: string) {
 
 type CourseUpdates = Row & {
   title?: string;
-  session_time?: string;
-  session_duration?: number | string;
-  start_date?: string;
+  session_time?: string | null;
+  session_duration?: number | string | null;
+  start_date?: string | null;
   end_date?: string | null;
   selected_days?: string[];
   frequency?: string;
@@ -440,7 +455,6 @@ type CurrentCourse = {
   meeting_link: string;
   course_links?: unknown;
   timezone: string;
-  profiles: { full_name?: string } | null;
 };
 
 export async function updateCourse(courseId: string, updates: CourseUpdates, instructorId: string) {
@@ -452,21 +466,23 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
     courseId,
     instructorId,
     "You can only update your own courses",
-    `instructor_id, title, session_time, session_duration, start_date, end_date, selected_days, frequency, meeting_link, timezone, profiles!instructor_id(full_name), ${WITH_LINK}`,
+    `instructor_id, title, session_time, session_duration, start_date, end_date, selected_days, frequency, meeting_link, timezone, ${WITH_LINK}`,
   )) as unknown as CurrentCourse;
 
   const timeChanged = !!updates.session_time && updates.session_time !== course.session_time;
   const durationChanged =
     !!updates.session_duration && updates.session_duration !== course.session_duration;
+  const zoneChanged =
+    !!updates.timezone && !!course.timezone && updates.timezone !== course.timezone;
   // start, end, days or frequency changing means rebuilding every future session.
   // time or duration alone just shifts the ones already there
   const regenerate =
     (!!updates.start_date && updates.start_date !== course.start_date) ||
     ("end_date" in updates && updates.end_date !== course.end_date) ||
     (!!updates.selected_days &&
-      JSON.stringify(updates.selected_days) !== JSON.stringify(course.selected_days)) ||
-    (!!updates.frequency && updates.frequency !== course.frequency);
-  const shift = !regenerate && (timeChanged || durationChanged);
+      JSON.stringify(updates.selected_days) !== JSON.stringify(course.selected_days ?? [])) ||
+    (!!updates.frequency && updates.frequency !== (course.frequency || "weekly"));
+  const shift = !regenerate && (timeChanged || durationChanged || zoneChanged);
   const scheduleChanged = regenerate || shift;
 
   const oldNextSessionDate = scheduleChanged
@@ -502,6 +518,7 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
         sessionTime: updates.session_time || course.session_time,
         sessionDuration: updates.session_duration || course.session_duration,
         frequency: updates.frequency || course.frequency,
+        timezone: updates.timezone || course.timezone,
       };
       if (schedule.startDate && schedule.selectedDays?.length) {
         await createCourseSessions(courseId, schedule);
@@ -517,10 +534,12 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
     else if (future?.length) {
       const results = await Promise.all(
         future.map((s) => {
-          const date = new Date(s.session_date);
-          if (timeChanged) {
-            const [h, m] = updates.session_time!.split(":");
-            date.setHours(parseInt(h), parseInt(m), 0, 0);
+          let date = new Date(s.session_date);
+          const time = updates.session_time || course.session_time;
+          if ((timeChanged || zoneChanged) && time) {
+            const [h, m] = time.split(":");
+            const day = inZone(date, course.timezone);
+            date = zonedTime(day, parseInt(h), parseInt(m), updates.timezone || course.timezone);
           }
           return supabase
             .from("sessions")
@@ -541,7 +560,7 @@ export async function updateCourse(courseId: string, updates: CourseUpdates, ins
     sendCourseScheduleChangeEmails({
       courseId,
       courseTitle: updates.title || course.title,
-      instructorName: course.profiles?.full_name || "Instructor",
+      instructorName: (await getFullName(instructorId).catch(() => "")) || "Instructor",
       meetingLink: updates.meeting_link || meetingLink(course) || undefined,
       timezone: updates.timezone || course.timezone || "UTC",
       oldNextSessionDate,

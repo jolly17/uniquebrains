@@ -54,6 +54,8 @@ export default function MilestonePage() {
     picked.condition,
   );
   const error = list.error ?? inBounds.error;
+  // prerendered pages start with only the first cards, so hold back counts until the rest arrive
+  const partial = list.dataUpdatedAt === 0 && !!list.data && !inBounds.data;
 
   useEffect(() => {
     if (error) toast.error(error.message || "Failed to load resources");
@@ -188,7 +190,7 @@ export default function MilestonePage() {
           <ResourceListings
             resources={resources}
             loading={list.isLoading && !inBounds.data}
-            icon={info.icon}
+            partial={partial}
             onResourceClick={openResource}
             filtering={filtering}
             hoveredResourceId={hoveredId}
@@ -204,7 +206,7 @@ export default function MilestonePage() {
           />
 
           <MapPanel
-            resources={resources}
+            resources={partial ? [] : resources}
             mapCenter={mapCenter}
             onMapMove={(b, c) => {
               moveTo(c);

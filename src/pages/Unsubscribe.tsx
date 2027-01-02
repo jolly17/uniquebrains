@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 
 import { useUnsubscribe } from "@/apis/notifications";
+import SEO from "@/components/SEO";
 import { PageContainer, PageDescription, PageHeader, PageTitle } from "@/components/page";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ export default function Unsubscribe() {
 
   return (
     <PageContainer>
+      <SEO title="Email preferences | UniqueBrains" noindex />
       <PageHeader>
         <PageTitle>Stop these emails</PageTitle>
         <PageDescription>

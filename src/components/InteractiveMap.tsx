@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import L from "leaflet";
 import icon from "leaflet/dist/images/marker-icon.png";
 import iconShadow from "leaflet/dist/images/marker-shadow.png";
@@ -63,6 +63,16 @@ function MoveHandler({ onMapMove }: { onMapMove?: Props["onMapMove"] }) {
     };
   }, [map, onMapMove]);
   return null;
+}
+
+// a new position array counts as a move, and the cluster re-adds the pin, closing its popup
+function Pin({
+  lat,
+  lng,
+  ...props
+}: { lat: number; lng: number } & Omit<ComponentProps<typeof Marker>, "position">) {
+  const position = useMemo<[number, number]>(() => [lat, lng], [lat, lng]);
+  return <Marker position={position} {...props} />;
 }
 
 // centre of an area circle, so approximate listings still cluster and can be clicked
@@ -194,6 +204,8 @@ export default function InteractiveMap({
             {resources.length > 0 && (
               <MarkerClusterGroup
                 chunkedLoading
+                // phones drop pins at the very edge, which closes the popup that just panned there
+                removeOutsideVisibleBounds={false}
                 maxClusterRadius={50}
                 spiderfyOnMaxZoom
                 showCoverageOnHover={false}
@@ -204,9 +216,11 @@ export default function InteractiveMap({
                   const active =
                     selectedResourceId === r.id || hovered === r.id || hoveredResourceId === r.id;
                   return (
-                    <Marker
+                    <Pin
                       key={r.id}
-                      position={[r.coordinates.lat, r.coordinates.lng]}
+                      title={r.name}
+                      lat={r.coordinates.lat}
+                      lng={r.coordinates.lng}
                       icon={r.radius_m ? areaIcon(active) : markerIcon(active)}
                       eventHandlers={{
                         // on touch the popup opens first, details come from its button
@@ -217,14 +231,18 @@ export default function InteractiveMap({
                     >
                       <Popup>
                         <div className="flex min-w-48 flex-col gap-1">
-                          <h4 className="text-base leading-tight font-bold">{r.name}</h4>
+                          <h4 className="line-clamp-2 text-base leading-tight font-bold">
+                            {r.name}
+                          </h4>
                           {!!r.rating && (
                             <p className="text-base font-bold">
                               ⭐ {r.rating} ({r.reviewCount || 0} reviews)
                             </p>
                           )}
                           {r.address && (
-                            <p className="text-sm text-muted-foreground">{r.address}</p>
+                            <p className="line-clamp-2 text-sm text-muted-foreground">
+                              {r.address}
+                            </p>
                           )}
                           {!!r.radius_m && <p className="text-sm font-bold">Approximate area</p>}
                           {r.verified && <Badge className="w-fit">✓ Verified</Badge>}
@@ -237,7 +255,7 @@ export default function InteractiveMap({
                           </button>
                         </div>
                       </Popup>
-                    </Marker>
+                    </Pin>
                   );
                 })}
               </MarkerClusterGroup>

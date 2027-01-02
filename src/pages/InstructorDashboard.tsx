@@ -71,11 +71,6 @@ function ManageTeamDialog({
         `${m.profiles?.first_name ?? ""} ${m.profiles?.last_name ?? ""}`.trim() || "Member",
     },
     {
-      id: "email",
-      header: "Email",
-      cell: ({ row: { original: m } }) => m.profiles?.email ?? "-",
-    },
-    {
       id: "role",
       header: "Role",
       cell: ({ row: { original: m } }) => (
@@ -424,8 +419,8 @@ export default function InstructorDashboard({ part }: { part?: "courses" | "care
             ) : (
               <div className="flex flex-col gap-4">
                 {courses.map((course) => {
-                  const enrolled = stats?.enrollmentsByCourse?.[course.title]?.active || 0;
-                  const waiting = stats?.enrollmentsByCourse?.[course.title]?.pending || 0;
+                  const enrolled = stats?.enrollmentsByCourse?.[course.id]?.active || 0;
+                  const waiting = stats?.enrollmentsByCourse?.[course.id]?.pending || 0;
                   const limit = course.enrollment_limit;
                   const description = clip(course.description);
                   const isArchived = course.status === "archived";

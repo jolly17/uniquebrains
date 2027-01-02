@@ -12,22 +12,26 @@ export async function getCourseReviewsBy(userId: string) {
   return data ?? [];
 }
 
-// unapproved reviews show only if the database lets authors read their own
-export async function getCareReviewsBy(userId: string) {
+// through an rpc since care_reviews.user_id is private
+export async function getCareReviewsBy() {
   const { data, error } = await supabase
-    .from("care_reviews")
-    .select("id, rating, review_text, is_approved, created_at, care_resources:resource_id (id, name, milestone)")
-    .eq("user_id", userId)
+    .rpc("my_care_reviews")
+    .select(
+      "id, rating, review_text, is_approved, created_at, care_resources:resource_id (id, name, milestone)",
+    )
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return data ?? [];
+  // the untyped client can't tell the rpc returns a list
+  return (data ?? []) as Extract<typeof data, unknown[]>;
 }
 
 export async function getCareReviewsFor(resourceIds: string[]) {
   if (!resourceIds.length) return [];
   const { data, error } = await supabase
     .from("care_reviews")
-    .select("id, rating, review_text, reviewer_name, reply, created_at, care_resources:resource_id (id, name, milestone)")
+    .select(
+      "id, rating, review_text, reviewer_name, reply, created_at, care_resources:resource_id (id, name, milestone)",
+    )
     .in("resource_id", resourceIds)
     .eq("is_approved", true)
     .order("created_at", { ascending: false });
@@ -38,7 +42,10 @@ export async function getCareReviewsFor(resourceIds: string[]) {
 // anonymous posts have no public_author_id, so they don't count here
 export async function getCommunityCounts(userId: string) {
   const count = async (table: "questions" | "answers", best = false) => {
-    let q = supabase.from(table).select("id", { count: "exact", head: true }).eq("public_author_id", userId);
+    let q = supabase
+      .from(table)
+      .select("id", { count: "exact", head: true })
+      .eq("public_author_id", userId);
     if (best) q = q.eq("is_best_answer", true);
     const { count: n, error } = await q;
     if (error) throw error;
@@ -66,7 +73,9 @@ export async function getMyQuestions(userId: string, limit = 50) {
 export async function getMyAnswers(userId: string, limit = 50) {
   const { data, error } = await supabase
     .from("answers")
-    .select("id, content, created_at, question_id, questions:question_id (id, title, topics (slug))")
+    .select(
+      "id, content, created_at, question_id, questions:question_id (id, title, topics (slug))",
+    )
     .eq("public_author_id", userId)
     .order("created_at", { ascending: false })
     .limit(limit);

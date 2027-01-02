@@ -35,7 +35,8 @@ const CHOICES: ChoiceCard[] = [
     id: "claim",
     icon: pushpin,
     headline: "Claim a care page",
-    blurb: "Claim your existing care listing or create a new one, and keep your details up to date.",
+    blurb:
+      "Claim your existing care listing or create a new one, and keep your details up to date.",
     action: "Claim your listing",
     to: "/professional/apply",
     field: "bg-care",
@@ -54,8 +55,9 @@ export default function Professionals() {
 
       <section className="relative overflow-hidden" aria-labelledby="pro-hero">
         <div className="relative mx-auto max-w-page px-6 py-8 md:px-12 md:py-10">
-          <Link to="/" className={cn(TEXT_LINK, TAP, "relative mb-4 inline-flex")}>
-            <span aria-hidden="true">&larr;</span>&nbsp;Back to the main page
+          <Link to="/" className={cn(TAP, "relative mb-4 inline-flex gap-1.5 no-underline")}>
+            <span aria-hidden="true">&larr;</span>
+            <span className={TEXT_LINK}>Back to the main page</span>
           </Link>
           <div className="grid items-center gap-8 md:grid-cols-[1fr_240px] lg:grid-cols-[1fr_320px]">
             <div className="max-w-3xl">
@@ -95,8 +97,8 @@ export default function Professionals() {
               }
         }
       >
-        Claims are reviewed by our team before a badge appears. Your answers, courses and care
-        page link back to your profile.{" "}
+        Claims are reviewed by our team before a badge appears. Your answers, courses and care page
+        link back to your profile.{" "}
         <Link to="/verification" className="font-bold underline underline-offset-4">
           Read how verification works
         </Link>

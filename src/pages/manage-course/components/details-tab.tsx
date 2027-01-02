@@ -22,6 +22,7 @@ import { formatPrice } from "@/lib/pricing";
 import { HEADING } from "@/lib/styles";
 import { cn } from "cn";
 import { courseDetailsSchema, type CourseDetailsValues } from "@/schema/course";
+import { parseDay } from "@/utils/timezoneUtils";
 import type { Course } from "../types";
 import { toDraft } from "../utils";
 
@@ -52,6 +53,7 @@ export function DetailsTab({ course }: { course: Course }) {
       draft.sessionDuration !== course.session_duration ||
       JSON.stringify(draft.selectedDays) !== JSON.stringify(course.selected_days) ||
       draft.endDate !== course.end_date ||
+      draft.timezone !== course.timezone ||
       draft.frequency !== course.frequency;
 
     const updates = {
@@ -59,8 +61,8 @@ export function DetailsTab({ course }: { course: Course }) {
       description: draft.description,
       category: draft.category,
       age_group: draft.ageGroup,
-      session_duration: draft.sessionDuration,
-      session_time: draft.sessionTime,
+      session_duration: draft.sessionDuration || null,
+      session_time: draft.sessionTime || null,
       selected_days: draft.selectedDays,
       timezone: draft.timezone,
       meeting_link: draft.meetingLink,
@@ -70,6 +72,7 @@ export function DetailsTab({ course }: { course: Course }) {
       currency: draft.currency,
       payment_instructions: draft.paymentInstructions,
       end_date: draft.endDate || null,
+      has_end_date: !!draft.endDate,
     };
     update.mutate(
       { updates, userId: user.id, scheduleChanged },
@@ -230,7 +233,7 @@ export function DetailsTab({ course }: { course: Course }) {
               hint="Leave empty for an ongoing course"
               type="date"
             />,
-            course.end_date ? new Date(course.end_date).toLocaleDateString("en-US") : "Ongoing",
+            course.end_date ? parseDay(course.end_date).toLocaleDateString("en-US") : "Ongoing",
           )}
 
           {field(

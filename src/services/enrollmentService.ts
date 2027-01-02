@@ -1,8 +1,7 @@
 import { supabase } from "@/lib/supabase";
-import { requireOwnCourse } from "@/services/shared";
+import { requireOwnCourse, withNames } from "@/services/shared";
 
-const WITH_COURSE_AND_STUDENT =
-  "*, courses!inner(id, title, instructor_id, course_type), profiles!student_id(id, full_name, avatar_url)";
+const WITH_COURSE_AND_STUDENT = "*, courses!inner(id, title, instructor_id, course_type)";
 
 // the function checks the enrollment and finds both email addresses. failures never block anything
 async function sendEnrollmentEmail(
@@ -93,7 +92,7 @@ export async function getStudentEnrollments(studentId: string, status?: unknown)
   let query = supabase
     .from("enrollments")
     .select(
-      "*, courses!inner(id, title, description, category, course_type, instructor_id, is_published, profiles!instructor_id(id, full_name, avatar_url))",
+      "*, courses!inner(id, title, description, category, course_type, instructor_id, is_published, profiles!instructor_id(id, full_name:shown_full_name, avatar_url:shown_avatar_url))",
     )
     .eq("student_id", studentId)
     .neq("status", "dropped")
@@ -115,7 +114,7 @@ export async function getCourseEnrollments(courseId: string, instructorId: strin
 
   const { data, error } = await supabase
     .from("enrollments")
-    .select("*, profiles!student_id(id, full_name, first_name, last_name, avatar_url, bio)")
+    .select("*, profiles!student_id(id, bio)")
     .eq("course_id", courseId)
     .neq("status", "dropped")
     .order("enrolled_at", { ascending: false });
@@ -131,7 +130,7 @@ export async function getCourseEnrollments(courseId: string, instructorId: strin
       n.neurodiversity_profile,
     ]),
   );
-  return (data || []).map((e) => ({
+  return (await withNames(data || [], "student_id")).map((e) => ({
     ...e,
     profiles: e.profiles && { ...e.profiles, neurodiversity_profile: byId.get(e.student_id) },
   }));
@@ -181,7 +180,7 @@ export async function getEnrollmentStats(instructorId: string) {
   const { data, error } = await supabase
     .from("enrollments")
     .select(
-      "id, status, progress, enrolled_at, completed_at, course_id, courses!inner(instructor_id, title)",
+      "id, status, progress, enrolled_at, completed_at, course_id, courses!inner(instructor_id)",
     )
     .eq("courses.instructor_id", instructorId);
   if (error) throw new Error(`Failed to fetch enrollment stats: ${error.message}`);
@@ -190,7 +189,7 @@ export async function getEnrollmentStats(instructorId: string) {
     status: string;
     progress: number | null;
     enrolled_at: string;
-    courses: { title: string };
+    course_id: string;
   }[];
   const now = new Date();
   const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -199,7 +198,7 @@ export async function getEnrollmentStats(instructorId: string) {
 
   const enrollmentsByCourse: Record<string, CourseCounts & Record<string, number>> = {};
   for (const e of rows) {
-    const c = (enrollmentsByCourse[e.courses.title] ??= {
+    const c = (enrollmentsByCourse[e.course_id] ??= {
       total: 0,
       active: 0,
       completed: 0,
