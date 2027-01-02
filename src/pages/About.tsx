@@ -40,10 +40,20 @@ export default function About() {
             volunteer project, with help from other volunteers.
           </p>
         </div>
-        <p>
-          <strong>Abhinav Gupta</strong>, developer. Abhinav volunteers on the design and
-          engineering of UniqueBrains.
-        </p>
+        <div className="not-prose mb-5 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          <img
+            src="/team/abhinav-gupta.jpg"
+            alt="Abhinav Gupta"
+            width={120}
+            height={160}
+            loading="lazy"
+            className="h-40 w-30 shrink-0 rounded-2xl border-2 border-edge object-cover"
+          />
+          <p className="m-0">
+            <strong>Abhinav Gupta</strong>, builder. An IIT Tirupati graduate who lives in India and
+            helps design and build UniqueBrains, as a volunteer.
+          </p>
+        </div>
         <p>
           We would love more help, whether you teach, design, write, code, moderate or spread the
           word. <a href={VOLUNTEER}>Volunteer with us</a>.
