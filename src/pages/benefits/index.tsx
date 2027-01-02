@@ -8,7 +8,7 @@ import { PageField } from "@/components/page/PageField";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BENEFIT_CATEGORIES, BENEFIT_COUNTRIES } from "@/data/benefits";
@@ -117,17 +117,17 @@ export default function Benefits() {
                 />
               </div>
               <div className="flex flex-col gap-6 max-lg:hidden">{filters}</div>
-              <Sheet>
-                <SheetTrigger asChild>
+              <Drawer>
+                <DrawerTrigger asChild>
                   <Button variant="outline" className="lg:hidden">
                     Filters{active > 0 && ` (${active})`}
                   </Button>
-                </SheetTrigger>
-                <SheetContent side="bottom" className="max-h-[85dvh] gap-6 overflow-y-auto p-6">
-                  <SheetTitle>Filters</SheetTitle>
+                </DrawerTrigger>
+                <DrawerContent className="gap-6 overflow-y-auto px-6 pt-2 pb-6">
+                  <DrawerTitle className="mt-2 text-lg font-bold">Filters</DrawerTitle>
                   {filters}
-                </SheetContent>
-              </Sheet>
+                </DrawerContent>
+              </Drawer>
             </aside>
           </Card>
 
