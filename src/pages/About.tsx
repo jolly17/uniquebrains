@@ -41,6 +41,10 @@ export default function About() {
           </p>
         </div>
         <p>
+          <strong>Abhinav Gupta</strong>, developer. Abhinav volunteers on the design and
+          engineering of UniqueBrains.
+        </p>
+        <p>
           We would love more help, whether you teach, design, write, code, moderate or spread the
           word. <a href={VOLUNTEER}>Volunteer with us</a>.
         </p>
